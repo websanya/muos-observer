@@ -1,0 +1,128 @@
+[
+  {
+    "version": 1,
+    "key": "fc/sample-legacy.nes",
+    "path": "/mnt/union/ROMS/FC/Sample Legacy.nes",
+    "name": "Sample Legacy (USA)",
+    "system": "",
+    "launches": 3,
+    "total_time": 1193,
+    "first_played": 1782670009,
+    "last_played": 1792689018,
+    "last_session": 161,
+    "longest_session": 161,
+    "last_core": "fceumm_libretro.so",
+    "last_device": "rg40xx-h",
+    "last_mode": "handheld",
+    "cores": {
+      "fceumm_libretro.so": { "launches": 3, "time": 0 }
+    },
+    "devices": {
+      "rg40xx-h": { "launches": 3, "time": 0 }
+    },
+    "modes": {
+      "handheld": { "launches": 3, "time": 0 }
+    },
+    "endings": {},
+    "sessions": [],
+    "last_runtime": "retroarch",
+    "runtimes": {
+      "retroarch": { "launches": 3, "time": 1193 }
+    }
+  },
+  {
+    "version": 1,
+    "key": "fc/sample-andromeda.nes",
+    "path": "/mnt/sdcard/ROMS/FC/Sample Andromeda.nes",
+    "name": "Sample Andromeda (USA)",
+    "system": "Nintendo NES - Famicom",
+    "launches": 4,
+    "total_time": 754,
+    "first_played": 1796293706,
+    "last_played": 1796310885,
+    "last_session": 636,
+    "longest_session": 636,
+    "last_core": "fceumm_libretro.so",
+    "last_device": "rg40xx-h",
+    "last_mode": "handheld",
+    "cores": {
+      "fceumm_libretro.so": { "launches": 4, "time": 754 }
+    },
+    "devices": {
+      "rg40xx-h": { "launches": 4, "time": 754 }
+    },
+    "modes": {
+      "handheld": { "launches": 4, "time": 754 }
+    },
+    "endings": {
+      "normal": 2,
+      "error": 1
+    },
+    "sessions": [
+      {
+        "start": 1796293706,
+        "length": 57,
+        "core": "fceumm_libretro.so",
+        "runtime": "pickles",
+        "device": "rg40xx-h",
+        "mode": "handheld",
+        "battery": 1,
+        "temperature": 45.6,
+        "governor": "schedutil",
+        "suspends": 0,
+        "ended": "normal",
+        "exit": 0
+      },
+      {
+        "start": 1796310885,
+        "length": 636,
+        "core": "fceumm_libretro.so",
+        "runtime": "retroarch",
+        "device": "rg40xx-h",
+        "mode": "handheld",
+        "battery": null,
+        "temperature": 71.6,
+        "governor": "schedutil",
+        "suspends": 0,
+        "ended": "error",
+        "exit": 1
+      }
+    ],
+    "last_runtime": "retroarch",
+    "runtimes": {
+      "pickles": { "launches": 2, "time": 118 },
+      "retroarch": { "launches": 2, "time": 636 }
+    }
+  },
+  {
+    "version": 1,
+    "key": "psp/sample-external.iso",
+    "path": "/mnt/union/ROMS/PSP/Sample External.iso",
+    "name": "Sample External",
+    "system": "",
+    "launches": 2,
+    "total_time": 389,
+    "first_played": 1773078952,
+    "last_played": 1773078953,
+    "last_session": 46,
+    "longest_session": 46,
+    "last_core": "ext-ppsspp",
+    "last_device": "rg40xx-h",
+    "last_mode": "console",
+    "cores": {
+      "ext-ppsspp": { "launches": 2, "time": 0 }
+    },
+    "devices": {
+      "rg40xx-h": { "launches": 2, "time": 0 }
+    },
+    "modes": {
+      "console": { "launches": 2, "time": 0 }
+    },
+    "endings": {},
+    "sessions": [],
+    "last_runtime": "external",
+    "runtimes": {
+      "external": { "launches": 2, "time": 389 }
+    }
+  }
+]

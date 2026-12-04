@@ -1,0 +1,898 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: 7df96b18c230490a9a0a9e2307226338
+      name: Templates/Applications
+  templates:
+    - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50001
+      template: 'muOS Observer by Zabbix agent'
+      name: 'muOS Observer by Zabbix agent'
+      description: |
+        Zero-install monitoring template for muOS Andromeda handhelds via muos-observer fleet JSON snapshot.
+        Requires UserParameter=fleet.muos.snapshot,cat /var/lib/zabbix-fleet/muos.json (or vfs.file.contents).
+        Compatible with Zabbix 7.0+ and Zabbix 8.0+.
+      groups:
+        - name: Templates/Applications
+      macros:
+        - macro: '{$MUOS.OBSERVER.STALE_S}'
+          value: '180'
+          description: 'Seconds after which observer snapshot timestamp is considered stale.'
+        - macro: '{$MUOS.BATTERY.LOW_PCT}'
+          value: '15'
+          description: 'Low battery warning threshold (%) while online and discharging.'
+        - macro: '{$MUOS.TEMP.HIGH_C}'
+          value: '80'
+          description: 'High SoC temperature warning threshold (C).'
+      valuemaps:
+        - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50101
+          name: 'muOS Online State'
+          mappings:
+            - value: '0'
+              newvalue: Offline
+            - value: '1'
+              newvalue: Online
+        - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50102
+          name: 'muOS Charging State'
+          mappings:
+            - value: '0'
+              newvalue: Discharging
+            - value: '1'
+              newvalue: Charging
+        - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50103
+          name: 'muOS Playing State'
+          mappings:
+            - value: '0'
+              newvalue: Idle
+            - value: '1'
+              newvalue: Playing
+      items:
+        - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50201
+          name: 'muOS Observer: Raw fleet snapshot'
+          key: fleet.muos.snapshot
+          delay: 30s
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          description: 'Master JSON snapshot written atomically by muos-observer to /var/lib/zabbix-fleet/muos.json.'
+          tags:
+            - tag: component
+              value: raw
+        - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50202
+          name: 'muOS Observer: Health'
+          type: DEPENDENT
+          key: muos.observer.ok
+          delay: '0'
+          history: 30d
+          trends: 365d
+          master_item:
+            key: fleet.muos.snapshot
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.observer.ok
+          tags:
+            - tag: component
+              value: observer
+          triggers:
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50901
+              expression: 'last(/muOS Observer by Zabbix agent/muos.observer.ok)=0'
+              name: 'muOS Observer reports unhealthy state'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50203
+          name: 'muOS Observer: Snapshot timestamp'
+          type: DEPENDENT
+          key: muos.observer.at
+          delay: '0'
+          history: 30d
+          trends: 365d
+          units: unixtime
+          master_item:
+            key: fleet.muos.snapshot
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.at
+          tags:
+            - tag: component
+              value: observer
+          triggers:
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50902
+              expression: 'fuzzytime(/muOS Observer by Zabbix agent/muos.observer.at,{$MUOS.OBSERVER.STALE_S})=0 or nodata(/muOS Observer by Zabbix agent/muos.observer.at,{$MUOS.OBSERVER.STALE_S})=1'
+              name: 'muOS Observer snapshot is stale (> {$MUOS.OBSERVER.STALE_S}s)'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50204
+          name: 'muOS Observer: Version'
+          type: DEPENDENT
+          key: muos.observer.version
+          delay: '0'
+          history: 30d
+          trends: '0'
+          value_type: CHAR
+          master_item:
+            key: fleet.muos.snapshot
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.observer.version
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1h
+          tags:
+            - tag: component
+              value: observer
+      discovery_rules:
+        - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50301
+          name: 'muOS Handheld Discovery'
+          type: DEPENDENT
+          key: muos.device.discovery
+          delay: '0'
+          lifetime: 30d
+          master_item:
+            key: fleet.muos.snapshot
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.lld_devices
+          lld_macro_paths:
+            - lld_macro: '{#DEVICE_ID}'
+              path: $.id
+            - lld_macro: '{#DEVICE_NAME}'
+              path: $.name
+            - lld_macro: '{#DEVICE_MODEL}'
+              path: $.model
+          item_prototypes:
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50401
+              name: '{#DEVICE_NAME}: Online'
+              type: DEPENDENT
+              key: 'muos.device.online[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              valuemap:
+                name: 'muOS Online State'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].online'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: presence
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50402
+              name: '{#DEVICE_NAME}: Snapshot valid'
+              type: DEPENDENT
+              key: 'muos.device.valid[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].valid'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: presence
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50403
+              name: '{#DEVICE_NAME}: Source clock valid'
+              type: DEPENDENT
+              key: 'muos.device.source_clock_valid[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].source_clock_valid'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: presence
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50404
+              name: '{#DEVICE_NAME}: Clock skew'
+              type: DEPENDENT
+              key: 'muos.device.clock_skew[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              value_type: FLOAT
+              units: s
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].clock_skew_s'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^-?[0-9]+(\.[0-9]+)?$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: presence
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50405
+              name: '{#DEVICE_NAME}: Last seen'
+              type: DEPENDENT
+              key: 'muos.device.last_seen_at[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: unixtime
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].last_seen_at'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: presence
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50406
+              name: '{#DEVICE_NAME}: Current site'
+              type: DEPENDENT
+              key: 'muos.device.site[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].site'
+                  error_handler: DISCARD_VALUE
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 30m
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: presence
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50407
+              name: '{#DEVICE_NAME}: Last site'
+              type: DEPENDENT
+              key: 'muos.device.last_site[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].last_site'
+                  error_handler: DISCARD_VALUE
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1h
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: presence
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50408
+              name: '{#DEVICE_NAME}: Error class'
+              type: DEPENDENT
+              key: 'muos.device.error[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].error'
+                  error_handler: DISCARD_VALUE
+                - type: JAVASCRIPT
+                  parameters:
+                    - 'return value === "null" ? "" : value;'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 30m
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: presence
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50409
+              name: '{#DEVICE_NAME}: Battery percent'
+              type: DEPENDENT
+              key: 'muos.battery.percent[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: '%'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.battery_percent'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: power
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50410
+              name: '{#DEVICE_NAME}: Battery voltage'
+              type: DEPENDENT
+              key: 'muos.battery.voltage_mv[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: mV
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.battery_voltage_mv'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: power
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50411
+              name: '{#DEVICE_NAME}: Battery charging'
+              type: DEPENDENT
+              key: 'muos.battery.charging[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              valuemap:
+                name: 'muOS Charging State'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.battery_charging'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[01]$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: power
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50412
+              name: '{#DEVICE_NAME}: Power off delta'
+              type: DEPENDENT
+              key: 'muos.power.off_delta_pct[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: '%'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.power_off_delta_pct'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: power
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50413
+              name: '{#DEVICE_NAME}: Power off duration'
+              type: DEPENDENT
+              key: 'muos.power.off_duration_s[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: s
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.power_off_duration_s'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: power
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50414
+              name: '{#DEVICE_NAME}: Sleep drain rate'
+              type: DEPENDENT
+              key: 'muos.power.sleep_drain_rate[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              value_type: FLOAT
+              units: '%/h'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.sleep_drain_rate_pct_per_h'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^-?[0-9]+(\.[0-9]+)?$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: power
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50415
+              name: '{#DEVICE_NAME}: Play drain rate'
+              type: DEPENDENT
+              key: 'muos.power.play_drain_rate[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              value_type: FLOAT
+              units: '%/h'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.play_drain_rate_pct_per_h'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^-?[0-9]+(\.[0-9]+)?$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: power
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50416
+              name: '{#DEVICE_NAME}: Uptime'
+              type: DEPENDENT
+              key: 'muos.runtime.uptime[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: uptime
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.uptime_s'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: hardware
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50417
+              name: '{#DEVICE_NAME}: SoC temperature'
+              type: DEPENDENT
+              key: 'muos.runtime.cpu_temp_c[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              value_type: FLOAT
+              units: '°C'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.cpu_temp_c'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^-?[0-9]+(\.[0-9]+)?$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: hardware
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50418
+              name: '{#DEVICE_NAME}: CPU frequency'
+              type: DEPENDENT
+              key: 'muos.processor.cpu_freq_khz[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: kHz
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.cpu_freq_khz'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: hardware
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50419
+              name: '{#DEVICE_NAME}: Memory used'
+              type: DEPENDENT
+              key: 'muos.runtime.mem_used_pct[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              value_type: FLOAT
+              units: '%'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.mem_used_percent'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^-?[0-9]+(\.[0-9]+)?$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: hardware
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50420
+              name: '{#DEVICE_NAME}: Load average (1m)'
+              type: DEPENDENT
+              key: 'muos.runtime.load1[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              value_type: FLOAT
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.load_1'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^-?[0-9]+(\.[0-9]+)?$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: hardware
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50421
+              name: '{#DEVICE_NAME}: Wi-Fi signal'
+              type: DEPENDENT
+              key: 'muos.network.wifi_signal_dbm[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              value_type: FLOAT
+              units: dBm
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.wifi_signal_dbm'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^-?[0-9]+(\.[0-9]+)?$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: network
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50422
+              name: '{#DEVICE_NAME}: Wi-Fi frequency'
+              type: DEPENDENT
+              key: 'muos.network.wifi_freq_mhz[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: MHz
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.wifi_freq_mhz'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: network
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50423
+              name: '{#DEVICE_NAME}: Playing'
+              type: DEPENDENT
+              key: 'muos.running.playing[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              valuemap:
+                name: 'muOS Playing State'
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.playing'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[01]$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: gameplay
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50424
+              name: '{#DEVICE_NAME}: Active game'
+              type: DEPENDENT
+              key: 'muos.running.active_game[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.active_game'
+                  error_handler: DISCARD_VALUE
+                - type: JAVASCRIPT
+                  parameters:
+                    - 'return value === "null" ? "" : value;'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 30m
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: gameplay
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50425
+              name: '{#DEVICE_NAME}: Active system'
+              type: DEPENDENT
+              key: 'muos.running.active_system[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.active_system'
+                  error_handler: DISCARD_VALUE
+                - type: JAVASCRIPT
+                  parameters:
+                    - 'return value === "null" ? "" : value;'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 30m
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: gameplay
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50426
+              name: '{#DEVICE_NAME}: Active core'
+              type: DEPENDENT
+              key: 'muos.running.active_core[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.active_core'
+                  error_handler: DISCARD_VALUE
+                - type: JAVASCRIPT
+                  parameters:
+                    - 'return value === "null" ? "" : value;'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 30m
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: gameplay
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50427
+              name: '{#DEVICE_NAME}: OS version'
+              type: DEPENDENT
+              key: 'muos.os.version[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].values.os_version'
+                  error_handler: DISCARD_VALUE
+                - type: JAVASCRIPT
+                  parameters:
+                    - 'return value === "null" ? "" : value;'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1h
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: os
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50428
+              name: '{#DEVICE_NAME}: Integrity checks passed'
+              type: DEPENDENT
+              key: 'muos.integrity.passed[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].integrity.passed_count'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: security
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50429
+              name: '{#DEVICE_NAME}: Total playtime'
+              type: DEPENDENT
+              key: 'muos.activity.total_time_s[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              units: s
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].activity.total_time_s'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: gameplay
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50430
+              name: '{#DEVICE_NAME}: Total launches'
+              type: DEPENDENT
+              key: 'muos.activity.launches[{#DEVICE_ID}]'
+              delay: '0'
+              history: 30d
+              trends: 365d
+              master_item:
+                key: fleet.muos.snapshot
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - '$.devices[''{#DEVICE_ID}''].activity.launches'
+                  error_handler: DISCARD_VALUE
+                - type: MATCHES_REGEX
+                  parameters:
+                    - '^[0-9]+$'
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: component
+                  value: gameplay
+          trigger_prototypes:
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50911
+              expression: 'last(/muOS Observer by Zabbix agent/muos.device.online[{#DEVICE_ID}])=1 and last(/muOS Observer by Zabbix agent/muos.battery.charging[{#DEVICE_ID}])=0 and last(/muOS Observer by Zabbix agent/muos.battery.percent[{#DEVICE_ID}])<{$MUOS.BATTERY.LOW_PCT}'
+              name: '{#DEVICE_NAME}: Low battery (< {$MUOS.BATTERY.LOW_PCT}% while discharging)'
+              priority: INFO
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: scope
+                  value: power
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50912
+              expression: 'min(/muOS Observer by Zabbix agent/muos.runtime.cpu_temp_c[{#DEVICE_ID}],3m)>{$MUOS.TEMP.HIGH_C}'
+              name: '{#DEVICE_NAME}: High SoC temperature (> {$MUOS.TEMP.HIGH_C}°C for 3m)'
+              priority: WARNING
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: scope
+                  value: thermal
+            - uuid: a1b2c3d4e5f64789a0b1c2d3e4f50913
+              expression: 'min(/muOS Observer by Zabbix agent/muos.device.online[{#DEVICE_ID}],10m)=1 and max(/muOS Observer by Zabbix agent/muos.device.source_clock_valid[{#DEVICE_ID}],10m)=0'
+              name: '{#DEVICE_NAME}: Device clock out of sync for >10m'
+              priority: INFO
+              tags:
+                - tag: device
+                  value: '{#DEVICE_ID}'
+                - tag: scope
+                  value: clock

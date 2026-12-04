@@ -1,0 +1,12 @@
+.git
+.github
+bin/
+dist/
+tmp/
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+config.yaml
+*.local.yaml
+.DS_Store

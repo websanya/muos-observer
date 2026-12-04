@@ -1,0 +1,64 @@
+{
+  "clock": "14:21",
+  "day": "Fri 04 Dec",
+  "zone": "+05",
+  "epoch": 1796376080,
+  "uptime": 810,
+  "boot": "Fri 04 Dec, 14:07",
+  "address": "192.0.2.50",
+  "device": {
+    "name": "Anbernic RG40-H",
+    "version": "2606.0_ANDROMEDA",
+    "build": "db2a3bd0",
+    "kernel": "Linux 4.9.170",
+    "screen": "640x480"
+  },
+  "battery": {
+    "capacity": 89,
+    "voltage": 4085,
+    "charging": 1
+  },
+  "running": {
+    "process": "muxfrontend",
+    "module": "muxwebserv",
+    "elapsed": null,
+    "content": null
+  },
+  "storage": [
+    {
+      "label": "Primary (SD1)",
+      "mount": "/mnt/mmc",
+      "total": 53806759936,
+      "used": 735182848
+    },
+    {
+      "label": "Secondary (SD2)",
+      "mount": "/mnt/sdcard",
+      "total": 61857595392,
+      "used": 23706730496
+    },
+    {
+      "label": "System",
+      "mount": "/",
+      "total": 8378609664,
+      "used": 4451364864
+    }
+  ],
+  "activity": {
+    "titles": 3,
+    "launches": 12,
+    "total_time": 12500,
+    "top": [
+      {
+        "name": "Sample RPG (USA)",
+        "time": 10000,
+        "launches": 6
+      },
+      {
+        "name": "Sample Action (USA)",
+        "time": 2500,
+        "launches": 6
+      }
+    ]
+  }
+}

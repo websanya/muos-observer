@@ -1,0 +1,373 @@
+package config
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// Duration unmarshals human-readable durations such as "1500ms", "20s", "72h".
+type Duration struct {
+	time.Duration
+}
+
+func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
+	var raw string
+	if err := value.Decode(&raw); err != nil {
+		return err
+	}
+	parsed, err := time.ParseDuration(strings.TrimSpace(raw))
+	if err != nil {
+		return fmt.Errorf("invalid duration %q: %w", raw, err)
+	}
+	d.Duration = parsed
+	return nil
+}
+
+type Config struct {
+	Log       LogConfig       `yaml:"log"`
+	Store     StoreConfig     `yaml:"store"`
+	Devices   []DeviceConfig  `yaml:"devices"`
+	Analytics AnalyticsConfig `yaml:"analytics"`
+	Sinks     SinksConfig     `yaml:"sinks"`
+}
+
+type LogConfig struct {
+	Level  string `yaml:"level"`
+	Format string `yaml:"format"`
+}
+
+type StoreConfig struct {
+	SQLitePath string `yaml:"sqlite_path"`
+}
+
+type DeviceConfig struct {
+	ID           string              `yaml:"id"`
+	Name         string              `yaml:"name"`
+	Model        string              `yaml:"model"`
+	Identity     IdentityConfig      `yaml:"identity"`
+	WebDashboard WebDashboardConfig  `yaml:"web_dashboard"`
+	SyncthingDir SyncthingDirConfig  `yaml:"syncthing_dir"`
+}
+
+type IdentityConfig struct {
+	Serial   string `yaml:"serial"`
+	MAC      string `yaml:"mac"`
+	Hostname string `yaml:"hostname"`
+	Device   string `yaml:"device"`
+}
+
+func (i IdentityConfig) HasConstraint() bool {
+	return i.Serial != "" || i.MAC != "" || i.Hostname != "" || i.Device != ""
+}
+
+type WebDashboardConfig struct {
+	Enabled         bool             `yaml:"enabled"`
+	Timeout         Duration         `yaml:"timeout"`
+	MaxBodyBytes    int64            `yaml:"max_body_bytes"`
+	OnlineInterval  Duration         `yaml:"online_interval"`
+	OfflineInterval Duration         `yaml:"offline_interval"`
+	DetailInterval  Duration         `yaml:"detail_interval"`
+	TrackerInterval Duration         `yaml:"tracker_interval"`
+	FreshnessLimit  Duration         `yaml:"freshness_limit"`
+	MaxClockSkew    Duration         `yaml:"max_clock_skew"`
+	SessionGrace    Duration         `yaml:"session_grace"`
+	ExposeSSID      bool             `yaml:"expose_ssid"`
+	Endpoints       []EndpointConfig `yaml:"endpoints"`
+}
+
+type EndpointConfig struct {
+	Site                  string            `yaml:"site"`
+	URL                   string            `yaml:"url"`
+	Headers               map[string]string `yaml:"headers,omitempty"`
+	TLSInsecureSkipVerify bool              `yaml:"tls_insecure_skip_verify,omitempty"`
+}
+
+type SyncthingDirConfig struct {
+	Enabled      bool     `yaml:"enabled"`
+	Path         string   `yaml:"path"`
+	ScanInterval Duration `yaml:"scan_interval"`
+}
+
+type AnalyticsConfig struct {
+	SleepDrain       SleepDrainConfig       `yaml:"sleep_drain"`
+	PlayDrain        PlayDrainConfig        `yaml:"play_drain"`
+	TrackerReconcile TrackerReconcileConfig `yaml:"tracker_reconcile"`
+}
+
+type SleepDrainConfig struct {
+	MinDuration Duration `yaml:"min_duration"`
+	MaxDuration Duration `yaml:"max_duration"`
+}
+
+type PlayDrainConfig struct {
+	MinSessionDuration Duration `yaml:"min_session_duration"`
+}
+
+type TrackerReconcileConfig struct {
+	DeltaTolerance Duration `yaml:"delta_tolerance"`
+}
+
+type SinksConfig struct {
+	FileSnapshot  FileSnapshotConfig  `yaml:"file_snapshot"`
+	JSONLEvents   JSONLEventsConfig   `yaml:"jsonl_events"`
+	HTTP          HTTPSinkConfig      `yaml:"http"`
+	LokiHTTP      LokiHTTPConfig      `yaml:"loki_http"`
+	ZabbixTrapper ZabbixTrapperConfig `yaml:"zabbix_trapper"`
+	MQTT          MQTTConfig          `yaml:"mqtt"`
+}
+
+type FileSnapshotConfig struct {
+	Enabled bool   `yaml:"enabled"`
+	Path    string `yaml:"path"`
+	Mode    string `yaml:"mode"`
+}
+
+type JSONLEventsConfig struct {
+	Enabled bool   `yaml:"enabled"`
+	Path    string `yaml:"path"`
+	Mode    string `yaml:"mode"`
+}
+
+type HTTPSinkConfig struct {
+	Enabled bool              `yaml:"enabled"`
+	Listen  string            `yaml:"listen"`
+	API     HTTPFeatureConfig `yaml:"api"`
+	Metrics HTTPFeatureConfig `yaml:"metrics"`
+}
+
+type HTTPFeatureConfig struct {
+	Enabled bool `yaml:"enabled"`
+}
+
+type LokiHTTPConfig struct {
+	Enabled            bool              `yaml:"enabled"`
+	URL                string            `yaml:"url"`
+	TenantID           string            `yaml:"tenant_id"`
+	Timeout            Duration          `yaml:"timeout"`
+	StructuredMetadata bool              `yaml:"structured_metadata"`
+	StaticLabels       map[string]string `yaml:"static_labels"`
+}
+
+type ZabbixTrapperConfig struct {
+	Enabled bool              `yaml:"enabled"`
+	Server  string            `yaml:"server"`
+	Timeout Duration          `yaml:"timeout"`
+	HostMap map[string]string `yaml:"host_map"`
+}
+
+type MQTTConfig struct {
+	Enabled         bool   `yaml:"enabled"`
+	Broker          string `yaml:"broker"`
+	DiscoveryPrefix string `yaml:"discovery_prefix"`
+	TopicPrefix     string `yaml:"topic_prefix"`
+}
+
+// Load reads, applies defaults to, and validates a YAML config file.
+func Load(path string) (*Config, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read config %q: %w", path, err)
+	}
+	return Parse(raw)
+}
+
+// Parse decodes YAML bytes strictly, applies defaults, and validates.
+func Parse(raw []byte) (*Config, error) {
+	var cfg Config
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	dec.KnownFields(true)
+	if err := dec.Decode(&cfg); err != nil && !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("decode config yaml: %w", err)
+	}
+	cfg.applyDefaults()
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
+	return &cfg, nil
+}
+
+func (c *Config) applyDefaults() {
+	if c.Log.Level == "" {
+		c.Log.Level = "info"
+	}
+	if c.Log.Format == "" {
+		c.Log.Format = "json"
+	}
+	if c.Store.SQLitePath == "" {
+		c.Store.SQLitePath = "/var/lib/muos-observer/state.db"
+	}
+	if c.Analytics.SleepDrain.MinDuration.Duration == 0 {
+		c.Analytics.SleepDrain.MinDuration.Duration = 30 * time.Minute
+	}
+	if c.Analytics.SleepDrain.MaxDuration.Duration == 0 {
+		c.Analytics.SleepDrain.MaxDuration.Duration = 72 * time.Hour
+	}
+	if c.Analytics.PlayDrain.MinSessionDuration.Duration == 0 {
+		c.Analytics.PlayDrain.MinSessionDuration.Duration = 5 * time.Minute
+	}
+	if c.Analytics.TrackerReconcile.DeltaTolerance.Duration == 0 {
+		c.Analytics.TrackerReconcile.DeltaTolerance.Duration = 60 * time.Second
+	}
+
+	for i := range c.Devices {
+		wd := &c.Devices[i].WebDashboard
+		if wd.Timeout.Duration == 0 {
+			wd.Timeout.Duration = 1500 * time.Millisecond
+		}
+		if wd.MaxBodyBytes == 0 {
+			wd.MaxBodyBytes = 2 << 20 // 2 MiB
+		}
+		if wd.OnlineInterval.Duration == 0 {
+			wd.OnlineInterval.Duration = 20 * time.Second
+		}
+		if wd.OfflineInterval.Duration == 0 {
+			wd.OfflineInterval.Duration = 60 * time.Second
+		}
+		if wd.DetailInterval.Duration == 0 {
+			wd.DetailInterval.Duration = 60 * time.Second
+		}
+		if wd.TrackerInterval.Duration == 0 {
+			wd.TrackerInterval.Duration = 5 * time.Minute
+		}
+		if wd.FreshnessLimit.Duration == 0 {
+			wd.FreshnessLimit.Duration = 180 * time.Second
+		}
+		if wd.MaxClockSkew.Duration == 0 {
+			wd.MaxClockSkew.Duration = 60 * time.Second
+		}
+		if wd.SessionGrace.Duration == 0 {
+			wd.SessionGrace.Duration = 150 * time.Second
+		}
+		for j := range wd.Endpoints {
+			wd.Endpoints[j].URL = strings.TrimRight(strings.TrimSpace(wd.Endpoints[j].URL), "/")
+		}
+	}
+
+	if c.Sinks.FileSnapshot.Mode == "" {
+		c.Sinks.FileSnapshot.Mode = "0644"
+	}
+	if c.Sinks.JSONLEvents.Mode == "" {
+		c.Sinks.JSONLEvents.Mode = "0640"
+	}
+	if c.Sinks.HTTP.Listen == "" {
+		c.Sinks.HTTP.Listen = "127.0.0.1:9477"
+	}
+	if c.Sinks.LokiHTTP.Timeout.Duration == 0 {
+		c.Sinks.LokiHTTP.Timeout.Duration = 5 * time.Second
+	}
+}
+
+func (c *Config) Validate() error {
+	switch strings.ToLower(c.Log.Level) {
+	case "debug", "info", "warn", "error":
+	default:
+		return fmt.Errorf("invalid log.level %q", c.Log.Level)
+	}
+	switch strings.ToLower(c.Log.Format) {
+	case "json", "text":
+	default:
+		return fmt.Errorf("invalid log.format %q", c.Log.Format)
+	}
+	if strings.TrimSpace(c.Store.SQLitePath) == "" {
+		return errors.New("store.sqlite_path must not be empty")
+	}
+	if len(c.Devices) == 0 {
+		return errors.New("at least one device must be configured")
+	}
+
+	seenIDs := make(map[string]struct{}, len(c.Devices))
+	for i, d := range c.Devices {
+		if strings.TrimSpace(d.ID) == "" {
+			return fmt.Errorf("devices[%d].id must not be empty", i)
+		}
+		if _, dup := seenIDs[d.ID]; dup {
+			return fmt.Errorf("duplicate device id %q", d.ID)
+		}
+		seenIDs[d.ID] = struct{}{}
+
+		if !d.WebDashboard.Enabled && !d.SyncthingDir.Enabled {
+			return fmt.Errorf("device %q: at least one source must be enabled", d.ID)
+		}
+		if d.WebDashboard.Enabled {
+			if len(d.WebDashboard.Endpoints) == 0 {
+				return fmt.Errorf("device %q: web_dashboard.endpoints must not be empty", d.ID)
+			}
+			if d.WebDashboard.Timeout.Duration <= 0 {
+				return fmt.Errorf("device %q: web_dashboard.timeout must be positive", d.ID)
+			}
+			if d.WebDashboard.MaxBodyBytes <= 0 {
+				return fmt.Errorf("device %q: web_dashboard.max_body_bytes must be positive", d.ID)
+			}
+			seenSites := make(map[string]struct{}, len(d.WebDashboard.Endpoints))
+			for j, ep := range d.WebDashboard.Endpoints {
+				if strings.TrimSpace(ep.Site) == "" {
+					return fmt.Errorf("device %q: endpoints[%d].site must not be empty", d.ID, j)
+				}
+				if _, dup := seenSites[ep.Site]; dup {
+					return fmt.Errorf("device %q: duplicate endpoint site %q", d.ID, ep.Site)
+				}
+				seenSites[ep.Site] = struct{}{}
+				u, err := url.Parse(ep.URL)
+				if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+					return fmt.Errorf("device %q: endpoints[%d].url %q must be a valid http/https URL", d.ID, j, ep.URL)
+				}
+			}
+		}
+	}
+
+	if c.Analytics.SleepDrain.MinDuration.Duration >= c.Analytics.SleepDrain.MaxDuration.Duration {
+		return errors.New("analytics.sleep_drain.min_duration must be less than max_duration")
+	}
+
+	if c.Sinks.FileSnapshot.Enabled {
+		if strings.TrimSpace(c.Sinks.FileSnapshot.Path) == "" {
+			return errors.New("sinks.file_snapshot.path must not be empty when enabled")
+		}
+		if _, err := ParseFileMode(c.Sinks.FileSnapshot.Mode); err != nil {
+			return fmt.Errorf("sinks.file_snapshot.mode: %w", err)
+		}
+	}
+	if c.Sinks.JSONLEvents.Enabled {
+		if strings.TrimSpace(c.Sinks.JSONLEvents.Path) == "" {
+			return errors.New("sinks.jsonl_events.path must not be empty when enabled")
+		}
+		if _, err := ParseFileMode(c.Sinks.JSONLEvents.Mode); err != nil {
+			return fmt.Errorf("sinks.jsonl_events.mode: %w", err)
+		}
+	}
+	if c.Sinks.LokiHTTP.Enabled {
+		u, err := url.Parse(c.Sinks.LokiHTTP.URL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("sinks.loki_http.url %q must be a valid http/https URL", c.Sinks.LokiHTTP.URL)
+		}
+	}
+	if c.Sinks.ZabbixTrapper.Enabled {
+		for _, d := range c.Devices {
+			if strings.TrimSpace(c.Sinks.ZabbixTrapper.HostMap[d.ID]) == "" {
+				return fmt.Errorf("sinks.zabbix_trapper.host_map missing entry for device %q", d.ID)
+			}
+		}
+	}
+	return nil
+}
+
+// ParseFileMode parses an octal permission string such as "0644" or "0640".
+func ParseFileMode(s string) (os.FileMode, error) {
+	v, err := strconv.ParseUint(strings.TrimSpace(s), 8, 32)
+	if err != nil {
+		return 0, fmt.Errorf("invalid octal file mode %q: %w", s, err)
+	}
+	if v > 0o777 {
+		return 0, fmt.Errorf("file mode %q out of range", s)
+	}
+	return os.FileMode(v), nil
+}

@@ -1,0 +1,301 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/websanya/muos-observer/internal/config"
+	"github.com/websanya/muos-observer/internal/engine"
+	"github.com/websanya/muos-observer/internal/sink/filesnapshot"
+	"github.com/websanya/muos-observer/internal/sink/httpserver"
+	"github.com/websanya/muos-observer/internal/sink/jsonl"
+	"github.com/websanya/muos-observer/internal/sink/lokihttp"
+	"github.com/websanya/muos-observer/internal/source/webdashboard"
+	"github.com/websanya/muos-observer/internal/store"
+)
+
+var version = "0.1.0"
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+
+	var err error
+	switch os.Args[1] {
+	case "run":
+		err = cmdRun(os.Args[2:])
+	case "validate":
+		err = cmdValidate(os.Args[2:])
+	case "probe":
+		err = cmdProbe(os.Args[2:])
+	case "version", "-v", "--version":
+		fmt.Println("muos-observer", version)
+		return
+	case "-h", "--help", "help":
+		usage()
+		return
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n\n", os.Args[1])
+		usage()
+		os.Exit(2)
+	}
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func usage() {
+	fmt.Fprintf(os.Stderr, `muos-observer %s — zero-install observability bridge for muOS Andromeda handhelds
+
+Usage:
+  muos-observer run      -config <path>          Run the polling daemon
+  muos-observer validate -config <path>          Validate YAML configuration
+  muos-observer probe    -url <http://ip>        Probe a handheld and print identity + summary
+  muos-observer version                          Print version
+`, version)
+}
+
+func cmdValidate(args []string) error {
+	fs := flag.NewFlagSet("validate", flag.ContinueOnError)
+	cfgPath := fs.String("config", "", "path to YAML config file")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *cfgPath == "" {
+		return errors.New("-config is required")
+	}
+	cfg, err := config.Load(*cfgPath)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("config OK: %d device(s), store=%s\n", len(cfg.Devices), cfg.Store.SQLitePath)
+	return nil
+}
+
+func cmdProbe(args []string) error {
+	fs := flag.NewFlagSet("probe", flag.ContinueOnError)
+	rawURL := fs.String("url", "", "handheld Web Dashboard base URL (e.g. http://192.168.1.50)")
+	timeout := fs.Duration("timeout", 3*time.Second, "per-request timeout")
+	jsonOut := fs.Bool("json", false, "output raw structured probe summary as JSON")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if strings.TrimSpace(*rawURL) == "" {
+		return errors.New("-url is required")
+	}
+
+	ep := config.EndpointConfig{
+		Site: "probe",
+		URL:  strings.TrimRight(strings.TrimSpace(*rawURL), "/"),
+	}
+	client := webdashboard.NewClient(*timeout, 4<<20)
+	ctx := context.Background()
+
+	status, ferr := client.FetchStatus(ctx, ep)
+	if ferr != nil {
+		return fmt.Errorf("status.json: %w", ferr)
+	}
+	detail, derr := client.FetchDetail(ctx, ep)
+	if derr != nil {
+		return fmt.Errorf("detail.json: %w", derr)
+	}
+	tracker, terr := client.FetchTracker(ctx, ep)
+	trackerCount := 0
+	sessionCount := 0
+	if terr == nil {
+		trackerCount = len(tracker)
+		for _, e := range tracker {
+			sessionCount += len(e.Sessions)
+		}
+	}
+
+	summary := map[string]any{
+		"url": ep.URL,
+		"identity": map[string]any{
+			"serial":   detail.System.Serial,
+			"mac":      detail.Network.MAC,
+			"hostname": detail.Network.Hostname,
+			"device":   detail.System.Device,
+		},
+		"os": map[string]any{
+			"name":    status.Device.Name,
+			"version": status.Device.Version,
+			"build":   status.Device.Build,
+			"kernel":  status.Device.Kernel,
+		},
+		"battery": map[string]any{
+			"capacity":   status.Battery.Capacity,
+			"voltage_mv": status.Battery.Voltage,
+			"charging":   status.Battery.Charging,
+			"health":     detail.Battery.Health,
+		},
+		"temp_c":          detail.TempCelsius(),
+		"uptime_s":        status.Uptime,
+		"running_process": status.Running.Process,
+		"active_content":  status.Running.Content,
+		"tracker_titles":  trackerCount,
+		"tracker_sessions": sessionCount,
+	}
+
+	if *jsonOut {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(summary)
+	}
+
+	fmt.Printf("Connected to %s (%s %s)\n", status.Device.Name, status.Device.Version, status.Device.Build)
+	fmt.Printf("Identity snippet for config:\n")
+	fmt.Printf("  identity:\n")
+	fmt.Printf("    serial: %q\n", detail.System.Serial)
+	fmt.Printf("    mac: %q\n", detail.Network.MAC)
+	fmt.Printf("    hostname: %q\n", detail.Network.Hostname)
+	fmt.Printf("    device: %q\n", detail.System.Device)
+	if temp := detail.TempCelsius(); temp != nil {
+		fmt.Printf("Telemetry: battery=%v%% charging=%v temp=%.1fC uptime=%vs tracker=%d titles (%d sessions)\n",
+			*status.Battery.Capacity, *status.Battery.Charging, *temp, *status.Uptime, trackerCount, sessionCount)
+	}
+	return nil
+}
+
+func cmdRun(args []string) error {
+	fs := flag.NewFlagSet("run", flag.ContinueOnError)
+	cfgPath := fs.String("config", "", "path to YAML config file")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *cfgPath == "" {
+		return errors.New("-config is required")
+	}
+
+	cfg, err := config.Load(*cfgPath)
+	if err != nil {
+		return err
+	}
+	logger := buildLogger(cfg.Log)
+
+	st, err := store.Open(cfg.Store.SQLitePath)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+
+	var sinks []engine.Sink
+	var jsonlSink *jsonl.Sink
+
+	if cfg.Sinks.FileSnapshot.Enabled {
+		mode, err := config.ParseFileMode(cfg.Sinks.FileSnapshot.Mode)
+		if err != nil {
+			return err
+		}
+		fsSink, err := filesnapshot.New(cfg.Sinks.FileSnapshot.Path, mode)
+		if err != nil {
+			return err
+		}
+		sinks = append(sinks, fsSink)
+	}
+
+	if cfg.Sinks.JSONLEvents.Enabled {
+		mode, err := config.ParseFileMode(cfg.Sinks.JSONLEvents.Mode)
+		if err != nil {
+			return err
+		}
+		js, err := jsonl.New(cfg.Sinks.JSONLEvents.Path, mode)
+		if err != nil {
+			return err
+		}
+		jsonlSink = js
+		sinks = append(sinks, js)
+	}
+
+	if cfg.Sinks.LokiHTTP.Enabled {
+		sinks = append(sinks, lokihttp.New(cfg.Sinks.LokiHTTP))
+	}
+
+	defer func() {
+		for _, s := range sinks {
+			_ = s.Close()
+		}
+	}()
+
+	eng, err := engine.New(version, cfg, st, sinks, logger)
+	if err != nil {
+		return err
+	}
+
+	var httpSrv *httpserver.Server
+	if cfg.Sinks.HTTP.Enabled {
+		httpSrv = httpserver.New(cfg.Sinks.HTTP, eng, st)
+		if err := httpSrv.Start(); err != nil {
+			return fmt.Errorf("start http server on %s: %w", cfg.Sinks.HTTP.Listen, err)
+		}
+		logger.Info("http server listening", "addr", cfg.Sinks.HTTP.Listen, "api", cfg.Sinks.HTTP.API.Enabled)
+	}
+
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+
+	// Handle SIGHUP for logrotate file reopen.
+	sighup := make(chan os.Signal, 1)
+	signal.Notify(sighup, syscall.SIGHUP)
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-sighup:
+				if jsonlSink != nil {
+					if err := jsonlSink.Reopen(); err != nil {
+						logger.Error("reopen jsonl log failed", "err", err)
+					} else {
+						logger.Info("reopened jsonl event log on SIGHUP")
+					}
+				}
+			}
+		}
+	}()
+
+	logger.Info("muos-observer started", "version", version, "devices", len(cfg.Devices), "sinks", len(sinks))
+	if err := eng.Run(ctx); err != nil {
+		return err
+	}
+
+	if httpSrv != nil {
+		shutCtx, shutCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer shutCancel()
+		_ = httpSrv.Shutdown(shutCtx)
+	}
+	logger.Info("muos-observer stopped cleanly")
+	return nil
+}
+
+func buildLogger(cfg config.LogConfig) *slog.Logger {
+	var level slog.Level
+	switch strings.ToLower(cfg.Level) {
+	case "debug":
+		level = slog.LevelDebug
+	case "warn":
+		level = slog.LevelWarn
+	case "error":
+		level = slog.LevelError
+	default:
+		level = slog.LevelInfo
+	}
+	opts := &slog.HandlerOptions{Level: level}
+	if strings.EqualFold(cfg.Format, "text") {
+		return slog.New(slog.NewTextHandler(os.Stderr, opts))
+	}
+	return slog.New(slog.NewJSONHandler(os.Stderr, opts))
+}

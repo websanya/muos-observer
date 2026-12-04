@@ -1,0 +1,13 @@
+// Include into your Grafana Alloy configuration on the host running muos-observer.
+local.file_match "muos_observer_events" {
+  path_targets = [{
+    __path__ = "/var/log/muos-observer/events.jsonl",
+    job      = "muos",
+    source   = "observer",
+  }]
+}
+
+loki.source.file "muos_observer_events" {
+  targets    = local.file_match.muos_observer_events.targets
+  forward_to = [loki.write.default.receiver]
+}

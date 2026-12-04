@@ -1,0 +1,25 @@
+# Binaries & build artifacts
+bin/
+dist/
+*.exe
+
+# Local runtime state & logs (never commit private device telemetry)
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+muos.json
+
+# Local configs containing real IPs, serials, MACs, or tokens
+config.yaml
+config.yml
+*.local.yaml
+*.local.yml
+presets/**/config.yaml
+presets/**/config.yml
+tmp/
+
+# OS / IDE noise
+.DS_Store
+.idea/
+.vscode/

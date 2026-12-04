@@ -1,0 +1,527 @@
+{
+  "uid": "muos-observer-overview",
+  "title": "muOS Observer — Handheld Telemetry & Gaming Wrapped",
+  "description": "Zero-install observability dashboard for muOS Andromeda handhelds combining Zabbix live/historical metrics, Loki operational events, and Grafana Infinity long-term SQLite Wrapped.",
+  "tags": ["muos", "handheld", "anbernic", "zabbix", "loki", "infinity"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "DS_ZABBIX",
+        "label": "Zabbix",
+        "type": "datasource",
+        "query": "alexanderzobnin-zabbix-datasource",
+        "refresh": 1,
+        "hide": 0
+      },
+      {
+        "name": "DS_LOKI",
+        "label": "Loki",
+        "type": "datasource",
+        "query": "loki",
+        "refresh": 1,
+        "hide": 0
+      },
+      {
+        "name": "DS_INFINITY",
+        "label": "Infinity",
+        "type": "datasource",
+        "query": "yesoreyeram-infinity-datasource",
+        "refresh": 1,
+        "hide": 0
+      },
+      {
+        "name": "host",
+        "label": "Zabbix Host",
+        "type": "textbox",
+        "query": "monitoring-host",
+        "current": { "text": "monitoring-host", "value": "monitoring-host" }
+      },
+      {
+        "name": "device",
+        "label": "Device ID",
+        "type": "textbox",
+        "query": "rg40xxh",
+        "current": { "text": "rg40xxh", "value": "rg40xxh" }
+      },
+      {
+        "name": "device_name",
+        "label": "Device Name",
+        "type": "textbox",
+        "query": "Anbernic RG40XX H",
+        "current": { "text": "Anbernic RG40XX H", "value": "Anbernic RG40XX H" }
+      },
+      {
+        "name": "api_base",
+        "label": "Observer API URL",
+        "type": "textbox",
+        "query": "http://127.0.0.1:9477",
+        "current": { "text": "http://127.0.0.1:9477", "value": "http://127.0.0.1:9477" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Live Status & Presence (Zabbix)",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Device State",
+      "gridPos": { "x": 0, "y": 1, "w": 3, "h": 4 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Online" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "Offline / Sleep", "color": "text" },
+                "1": { "text": "Online", "color": "green" }
+              }
+            }
+          ]
+        }
+      },
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Current / Last Site",
+      "gridPos": { "x": 3, "y": 1, "w": 4, "h": 4 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Last site" }
+        }
+      ],
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 4,
+      "type": "gauge",
+      "title": "Battery",
+      "gridPos": { "x": 7, "y": 1, "w": 4, "h": 4 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Battery percent" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": 15 },
+              { "color": "green", "value": 35 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Charging",
+      "gridPos": { "x": 11, "y": 1, "w": 3, "h": 4 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Battery charging" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "Battery", "color": "blue" },
+                "1": { "text": "Charging", "color": "yellow" }
+              }
+            }
+          ]
+        }
+      },
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "SoC Temp",
+      "gridPos": { "x": 14, "y": 1, "w": 3, "h": 4 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: SoC temperature" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 65 },
+              { "color": "red", "value": 78 }
+            ]
+          }
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Currently Playing",
+      "gridPos": { "x": 17, "y": 1, "w": 7, "h": 4 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Active game" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Idle (Menu)"
+        }
+      },
+      "options": { "colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Power, Sleep Drain, Thermals & Hardware (Zabbix)",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 5, "w": 24, "h": 1 }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Battery % & Charging History",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Battery percent" }
+        },
+        {
+          "refId": "B",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Battery voltage" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "spanNulls": false }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "SoC Temperature (°C) & CPU Frequency",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: SoC temperature" }
+        },
+        {
+          "refId": "B",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: CPU frequency" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "spanNulls": false }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Drain & Wi-Fi Diagnostics",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 6 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Power off delta" }
+        },
+        {
+          "refId": "B",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Sleep drain rate" }
+        },
+        {
+          "refId": "C",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Play drain rate" }
+        },
+        {
+          "refId": "D",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Wi-Fi signal" }
+        }
+      ],
+      "options": { "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Memory Used % & Load Average (1m)",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 6 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Memory used" }
+        },
+        {
+          "refId": "B",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "$host" },
+          "item": { "filter": "$device_name: Load average (1m)" }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "spanNulls": false }
+        }
+      }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Operational Event Feed (Loki)",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 20, "w": 24, "h": 1 }
+    },
+    {
+      "id": 21,
+      "type": "logs",
+      "title": "muOS Events (Online/Offline, Site Changes, Game Starts/Stops, Sleep Drain, Recorded Sessions)",
+      "gridPos": { "x": 0, "y": 21, "w": 24, "h": 9 },
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"muos\", source=\"observer\"} | json | device_id=\"$device\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 30,
+      "type": "row",
+      "title": "Long-Term Gaming Wrapped (Grafana Infinity → SQLite API)",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 30, "w": 24, "h": 1 }
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "title": "All-Time Gaming Wrapped Totals",
+      "gridPos": { "x": 0, "y": 31, "w": 24, "h": 4 },
+      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}" },
+      "targets": [
+        {
+          "refId": "A",
+          "type": "json",
+          "source": "url",
+          "url": "$api_base/api/v1/wrapped?device=$device",
+          "format": "table",
+          "columns": [
+            { "selector": "total_titles", "text": "Titles", "type": "number" },
+            { "selector": "total_launches", "text": "Launches", "type": "number" },
+            { "selector": "total_playtime_s", "text": "Total Playtime (s)", "type": "number" },
+            { "selector": "session_count", "text": "Detailed Sessions", "type": "number" }
+          ]
+        }
+      ],
+      "options": { "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/.*/" } }
+    },
+    {
+      "id": 32,
+      "type": "table",
+      "title": "Top Games (All Time)",
+      "gridPos": { "x": 0, "y": 35, "w": 14, "h": 10 },
+      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}" },
+      "targets": [
+        {
+          "refId": "A",
+          "type": "json",
+          "source": "url",
+          "url": "$api_base/api/v1/games?device=$device&limit=50",
+          "format": "table",
+          "columns": [
+            { "selector": "name", "text": "Game", "type": "string" },
+            { "selector": "system", "text": "System", "type": "string" },
+            { "selector": "total_time_s", "text": "Playtime", "type": "number" },
+            { "selector": "launches", "text": "Launches", "type": "number" },
+            { "selector": "last_core", "text": "Core", "type": "string" },
+            { "selector": "last_runtime", "text": "Runtime", "type": "string" }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Playtime" },
+            "properties": [{ "id": "unit", "value": "s" }]
+          }
+        ]
+      }
+    },
+    {
+      "id": 33,
+      "type": "table",
+      "title": "Playtime by System",
+      "gridPos": { "x": 14, "y": 35, "w": 10, "h": 10 },
+      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}" },
+      "targets": [
+        {
+          "refId": "A",
+          "type": "json",
+          "source": "url",
+          "url": "$api_base/api/v1/wrapped?device=$device",
+          "root_selector": "by_system",
+          "format": "table",
+          "columns": [
+            { "selector": "name", "text": "System", "type": "string" },
+            { "selector": "time_s", "text": "Playtime", "type": "number" },
+            { "selector": "launches", "text": "Launches", "type": "number" },
+            { "selector": "titles", "text": "Titles", "type": "number" }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Playtime" },
+            "properties": [{ "id": "unit", "value": "s" }]
+          }
+        ]
+      }
+    },
+    {
+      "id": 34,
+      "type": "table",
+      "title": "Recent Andromeda Sessions (Temp, Battery Delta, Suspends, Exit Code)",
+      "gridPos": { "x": 0, "y": 45, "w": 24, "h": 10 },
+      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}" },
+      "targets": [
+        {
+          "refId": "A",
+          "type": "json",
+          "source": "url",
+          "url": "$api_base/api/v1/sessions?device=$device&limit=100",
+          "format": "table",
+          "columns": [
+            { "selector": "start_at", "text": "Started", "type": "timestamp_epoch_s" },
+            { "selector": "game_name", "text": "Game", "type": "string" },
+            { "selector": "system", "text": "System", "type": "string" },
+            { "selector": "length_s", "text": "Duration", "type": "number" },
+            { "selector": "runtime", "text": "Runtime", "type": "string" },
+            { "selector": "core", "text": "Core", "type": "string" },
+            { "selector": "mode", "text": "Mode", "type": "string" },
+            { "selector": "temperature_c", "text": "Temp (°C)", "type": "number" },
+            { "selector": "battery_delta", "text": "Bat Δ%", "type": "number" },
+            { "selector": "suspends", "text": "Suspends", "type": "number" },
+            { "selector": "ended", "text": "Ended", "type": "string" },
+            { "selector": "exit_code", "text": "Exit", "type": "number" }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Duration" },
+            "properties": [{ "id": "unit", "value": "s" }]
+          }
+        ]
+      }
+    }
+  ]
+}

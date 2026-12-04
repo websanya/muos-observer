@@ -1,0 +1,113 @@
+{
+  "system": {
+    "version": "2606.0_ANDROMEDA",
+    "build": "db2a3bd0",
+    "device": "rg40xx-h",
+    "serial": "0000000000000000001",
+    "kernel": "Linux 4.9.170",
+    "arch": "aarch64",
+    "display": "640x480"
+  },
+  "processor": {
+    "cpu": "Cortex-A53",
+    "cores": 4,
+    "cpu_min": 288000,
+    "cpu_max": 1800000,
+    "gpu": "Mali-G31",
+    "gpu_min": 360000000,
+    "gpu_max": 816000000,
+    "speed": 1800000,
+    "governor": "schedutil",
+    "gpu_speed": 360000000,
+    "gpu_governor": "simple_ondemand"
+  },
+  "battery": {
+    "design": 3200,
+    "capacity": 90,
+    "voltage": 4085,
+    "charging": 1,
+    "status": "Charging",
+    "health": "Good"
+  },
+  "network": {
+    "hostname": "muos-demo01",
+    "mac": "02:00:00:00:00:01",
+    "connected": true,
+    "ip": "192.0.2.50",
+    "ssid": "ExampleWiFi",
+    "signal": -39,
+    "frequency": 2437,
+    "gateway": "192.0.2.1",
+    "dns": "192.0.2.1"
+  },
+  "integrity": {
+    "signature": true,
+    "provenance": true,
+    "scripts": false,
+    "frontend": false,
+    "device": false,
+    "kernel": true,
+    "modules": false,
+    "dtb": true,
+    "ramdisk": true,
+    "bootloader": true,
+    "boot_resources": true
+  },
+  "frontend": {
+    "theme": "Default",
+    "language": "English",
+    "zone": "UTC"
+  },
+  "epoch": 1796376502,
+  "runtime": {
+    "uptime": 1233,
+    "load": [
+      "2.57",
+      "2.53",
+      "1.88"
+    ],
+    "tasks": 172,
+    "memory": {
+      "total": 996624,
+      "available": 812288
+    },
+    "swap": {
+      "total": 1020,
+      "free": 1020
+    },
+    "temperature": 49958
+  },
+  "power": {
+    "last_charged": 1796355054,
+    "time_on_battery": 881,
+    "unplug": 100,
+    "shutdown": 93,
+    "boot": 89,
+    "off_duration": 19382,
+    "off_delta": 4
+  },
+  "traffic": {
+    "rx": 33101523,
+    "tx": 4551945
+  },
+  "storage": [
+    {
+      "label": "Primary (SD1)",
+      "mount": "/mnt/mmc",
+      "total": 53806759936,
+      "used": 735182848
+    },
+    {
+      "label": "Secondary (SD2)",
+      "mount": "/mnt/sdcard",
+      "total": 61857595392,
+      "used": 23706730496
+    },
+    {
+      "label": "System",
+      "mount": "/",
+      "total": 8378609664,
+      "used": 4451360768
+    }
+  ]
+}

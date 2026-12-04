@@ -1,0 +1,68 @@
+# muos-observer
+
+Zero-install observability bridge for retro handhelds running **muOS Andromeda (MustardOS 2606.0+)** — built in pure Go (`CGO_ENABLED=0`).
+
+`muos-observer` polls your handheld's built-in **Web Dashboard JSON API** (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`) across multiple networks/sites, tracks presence, battery drain, hardware telemetry, firmware integrity, and durable gaming sessions without installing any agent on the handheld itself.
+
+## Features (v0.1)
+
+- **Zero-install on the handheld:** Just enable *Configuration → Connectivity → Web Services → Web Dashboard* on muOS Andromeda.
+- **Multi-site roaming + identity verification:** Configure candidate endpoints per site (home, office, travel VPN); verifies `serial` / `mac` / `hostname` via `detail.json` so foreign LAN hosts never poison metrics.
+- **Strict freshness & clock-skew safety:** Separates server `at`, device `source_at`, and `last_seen_at`; guards symmetrically against cold-boot past/future clock skew (`max_clock_skew`) and never fakes fresh readings while sleeping.
+- **Battery & sleep analytics:** Combines OS-native `power.off_delta` (shutdown → boot drain) with live S3 `sleep_drain_pct` (guarded against reboots and offline play) and active `play_drain_pct_per_h`.
+- **Idempotent session & "Gaming Wrapped" store:** Embedded pure-Go SQLite ingests Andromeda's `tracker.json -> sessions[]` (`start`, `length`, `core`, `runtime`, `temperature`, `battery`, `suspends`, `ended`, `exit`) with zero double counting and serves `/api/v1/wrapped` for Grafana Infinity (survives short Loki retention).
+- **Universal core, narrow install:** Enable only the sinks you use:
+  - `file_snapshot` — atomic multi-device fleet JSON for Zabbix Agent 2 + LLD
+  - `jsonl_events` — `logrotate`-safe JSONL (`SIGHUP` + `os.SameFile`) for Grafana Alloy / Vector
+  - `http` — unified `/healthz` + `/api/v1/{status,games,sessions,wrapped}`
+  - `loki_http` — direct gzip+JSON push to Loki (with Loki 3.x structured metadata)
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete design and v0.2 roadmap (`syncthing_dir`, `zabbix_trapper`, Prometheus `/metrics`, Home Assistant MQTT).
+
+## Quickstart
+
+### 1. Probe your handheld to get its `identity` snippet
+
+```bash
+muos-observer probe -url http://192.168.1.50
+```
+
+### 2. Create your config
+
+Copy [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml), paste the `identity` fields and your site `endpoints`, and enable only the sinks matching your stack.
+
+Validate before running:
+
+```bash
+muos-observer validate -config /etc/muos-observer/config.yaml
+```
+
+### 3. Deploy with a preset
+
+- **Linux host (Zabbix Agent 2 + Grafana Alloy + Loki):** see `presets/zabbix-alloy-systemd/`
+- **Docker (direct Loki push + Grafana Infinity API):** see `presets/zabbix-loki-docker/`
+
+## Build & Test
+
+With Docker (identical to CI and release builds):
+
+```bash
+make docker-test
+make docker-build
+```
+
+With local Go 1.26+:
+
+```bash
+make vet
+make test
+make build
+```
+
+## Dashboards & Templates
+
+Ready-to-import Zabbix 7.0/8.0 YAML template and Grafana dashboard JSON live in [dashboards/](dashboards/README.md).
+
+## License
+
+[MIT](LICENSE)

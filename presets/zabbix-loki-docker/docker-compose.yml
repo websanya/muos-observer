@@ -1,0 +1,13 @@
+services:
+  muos-observer:
+    image: muos-observer:0.1.0
+    build: ../..
+    restart: unless-stopped
+    volumes:
+      - ./config.yaml:/etc/muos-observer/config.yaml:ro
+      - muos_state:/var/lib/muos-observer
+    ports:
+      - "127.0.0.1:9477:9477"
+
+volumes:
+  muos_state:
