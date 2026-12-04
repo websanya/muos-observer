@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS builder
 WORKDIR /src
 
 COPY go.mod go.sum ./
@@ -14,7 +14,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
     go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
     -o /out/muos-observer ./cmd/muos-observer
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=builder /out/muos-observer /usr/local/bin/muos-observer
 ENTRYPOINT ["/usr/local/bin/muos-observer"]
 CMD ["run", "-config", "/etc/muos-observer/config.yaml"]
