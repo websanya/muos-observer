@@ -1,5 +1,10 @@
 # muos-observer
 
+[![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/websanya/muos-observer)](https://github.com/websanya/muos-observer/releases/latest)
+[![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 Zero-install observability bridge for retro handhelds running **muOS Andromeda (MustardOS 2606.0+)** — built in pure Go (`CGO_ENABLED=0`).
 
 `muos-observer` polls your handheld's built-in **Web Dashboard JSON API** (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`) across multiple networks/sites, tracks presence, battery drain, hardware telemetry, firmware integrity, and durable gaming sessions without installing any agent on the handheld itself.
