@@ -60,16 +60,10 @@ func (s *Sink) PublishEvents(_ context.Context, events []model.Event) error {
 	return nil
 }
 
-// Reopen closes and reopens the underlying log file (e.g. on SIGHUP from logrotate).
 func (s *Sink) Reopen() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.file != nil {
-		_ = s.file.Close()
-		s.file = nil
-		s.info = nil
-	}
-	return s.openLocked()
+	return s.reopenLocked()
 }
 
 func (s *Sink) Close() error {
@@ -91,20 +85,23 @@ func (s *Sink) ensureOpenLocked() error {
 	stat, err := os.Stat(s.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			_ = s.file.Close()
-			s.file = nil
-			s.info = nil
-			return s.openLocked()
+			return s.reopenLocked()
 		}
 		return err
 	}
 	if !os.SameFile(s.info, stat) {
+		return s.reopenLocked()
+	}
+	return nil
+}
+
+func (s *Sink) reopenLocked() error {
+	if s.file != nil {
 		_ = s.file.Close()
 		s.file = nil
 		s.info = nil
-		return s.openLocked()
 	}
-	return nil
+	return s.openLocked()
 }
 
 func (s *Sink) openLocked() error {

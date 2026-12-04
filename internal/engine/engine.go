@@ -45,6 +45,20 @@ type deviceRuntime struct {
 	lastSnapshot      model.DeviceSnapshot
 }
 
+func (dr *deviceRuntime) sessionGrace() time.Duration {
+	if dr.cfg.Push.Enabled && !dr.cfg.WebDashboard.Enabled {
+		return dr.cfg.Push.SessionGrace.Duration
+	}
+	return dr.cfg.WebDashboard.SessionGrace.Duration
+}
+
+func (dr *deviceRuntime) freshnessLimit() time.Duration {
+	if dr.cfg.Push.Enabled && !dr.cfg.WebDashboard.Enabled {
+		return dr.cfg.Push.FreshnessLimit.Duration
+	}
+	return dr.cfg.WebDashboard.FreshnessLimit.Duration
+}
+
 type Engine struct {
 	version string
 	cfg     *config.Config
@@ -97,7 +111,7 @@ func New(version string, cfg *config.Config, st *store.Store, sinks []Sink, logg
 			return nil, fmt.Errorf("load active session for device %q: %w", d.ID, err)
 		}
 		dr.activeSession = active
-		dr.lastSnapshot = e.offlineSnapshot(dr, e.nowFn().Unix(), model.ErrorNone)
+		dr.lastSnapshot = e.offlineSnapshot(dr, model.ErrorNone)
 
 		e.devices[d.ID] = dr
 		e.order = append(e.order, d.ID)
@@ -187,7 +201,7 @@ func (e *Engine) CheckPushExpiry(ctx context.Context, deviceID string) {
 	limit := dr.cfg.Push.FreshnessLimit.Duration
 	if dr.lastPushAt.IsZero() || now.Sub(dr.lastPushAt) > limit {
 		events = append(events, e.handleOffline(ctx, dr, now, model.ErrorOfflineTimeout)...)
-		dr.lastSnapshot = e.offlineSnapshot(dr, nowUnix, model.ErrorOfflineTimeout)
+		dr.lastSnapshot = e.offlineSnapshot(dr, model.ErrorOfflineTimeout)
 	}
 	dr.mu.Unlock()
 
@@ -335,13 +349,12 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 			return true
 		}
 		events = append(events, e.handleOffline(ctx, dr, now, probe.ErrorClass)...)
-		dr.lastSnapshot = e.offlineSnapshot(dr, nowUnix, probe.ErrorClass)
+		dr.lastSnapshot = e.offlineSnapshot(dr, probe.ErrorClass)
 		dr.mu.Unlock()
 		e.publish(ctx, nowUnix, events)
 		return false
 	}
 
-	// Online path.
 	status := probe.Status
 	site := probe.Site
 	siteChanged := dr.state.LastSite != "" && dr.state.LastSite != site
@@ -366,7 +379,7 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 					},
 				})
 				events = append(events, e.handleOffline(ctx, dr, now, model.ErrorIdentityMismatch)...)
-				dr.lastSnapshot = e.offlineSnapshot(dr, nowUnix, model.ErrorIdentityMismatch)
+				dr.lastSnapshot = e.offlineSnapshot(dr, model.ErrorIdentityMismatch)
 				dr.mu.Unlock()
 				e.publish(ctx, nowUnix, events)
 				return false
@@ -441,7 +454,7 @@ func (e *Engine) applyOnlineLocked(
 	}
 
 	if stale {
-		dr.lastSnapshot = e.offlineSnapshot(dr, nowUnix, model.ErrorStaleSource)
+		dr.lastSnapshot = e.offlineSnapshot(dr, model.ErrorStaleSource)
 		dr.lastSnapshot.Online = 1
 		dr.lastSnapshot.Site = site
 		return events
@@ -458,9 +471,9 @@ func (e *Engine) applyOnlineLocked(
 			DeviceName: dr.cfg.Name,
 			Site:       site,
 			Payload: map[string]any{
-				"battery_percent": intPtrVal(status.Battery.Capacity),
-				"charging":        intPtrVal(status.Battery.Charging),
-				"uptime_s":        int64PtrVal(status.Uptime),
+				"battery_percent": ptrVal(status.Battery.Capacity),
+				"charging":        ptrVal(status.Battery.Charging),
+				"uptime_s":        ptrVal(status.Uptime),
 			},
 		})
 	}
@@ -497,13 +510,12 @@ func (e *Engine) applyOnlineLocked(
 		dr.state.LastOSVersion = status.Device.Version
 	}
 
-	// OS-native power.off_delta tracking (shutdown -> boot drain measured by muOS).
 	if detail != nil && detail.Power != nil && detail.Power.OffDuration != nil && detail.Power.OffDelta != nil {
 		sig := fmt.Sprintf("%d:%d:%d:%d",
-			int64PtrVal(detail.Power.OffDuration),
-			intPtrVal(detail.Power.OffDelta),
-			intPtrVal(detail.Power.Shutdown),
-			intPtrVal(detail.Power.Boot),
+			ptrVal(detail.Power.OffDuration),
+			ptrVal(detail.Power.OffDelta),
+			ptrVal(detail.Power.Shutdown),
+			ptrVal(detail.Power.Boot),
 		)
 		if sig != dr.state.LastPowerOffSig && *detail.Power.OffDuration > 0 {
 			if dr.state.LastPowerOffSig != "" {
@@ -516,8 +528,8 @@ func (e *Engine) applyOnlineLocked(
 					Payload: map[string]any{
 						"off_duration_s": *detail.Power.OffDuration,
 						"off_delta_pct":  *detail.Power.OffDelta,
-						"shutdown_pct":   intPtrVal(detail.Power.Shutdown),
-						"boot_pct":       intPtrVal(detail.Power.Boot),
+						"shutdown_pct":   ptrVal(detail.Power.Shutdown),
+						"boot_pct":       ptrVal(detail.Power.Boot),
 					},
 				})
 			}
@@ -548,15 +560,14 @@ func (e *Engine) applyOnlineLocked(
 		dr.state.PreSleepTrackerTotalS = 0
 	}
 
-	// Persist updated device state.
 	dr.state.LastSite = site
 	dr.state.LastSeenAt = nowUnix
 	if status.Uptime != nil {
 		dr.state.LastUptimeS = *status.Uptime
 	}
 	if status.Battery != nil {
-		dr.state.LastBatteryPct = copyIntPtr(status.Battery.Capacity)
-		dr.state.LastCharging = copyIntPtr(status.Battery.Charging)
+		dr.state.LastBatteryPct = copyPtr(status.Battery.Capacity)
+		dr.state.LastCharging = copyPtr(status.Battery.Charging)
 	}
 	dr.state.LastTrackerTotalS = trackerTotalS
 	dr.state.UpdatedAt = nowUnix
@@ -582,17 +593,16 @@ func (e *Engine) handleOffline(ctx context.Context, dr *deviceRuntime, now time.
 			Site:       dr.state.LastSite,
 			Payload: map[string]any{
 				"error":           string(errClass),
-				"battery_percent": intPtrVal(dr.state.LastBatteryPct),
+				"battery_percent": ptrVal(dr.state.LastBatteryPct),
 				"uptime_s":        dr.state.LastUptimeS,
 			},
 		})
-		// Record pre-sleep checkpoint if discharging.
 		if dr.state.LastBatteryPct != nil && dr.state.LastCharging != nil && *dr.state.LastCharging == 0 {
 			dr.state.PreSleepAt = dr.state.LastSeenAt
 			if dr.state.PreSleepAt == 0 {
 				dr.state.PreSleepAt = nowUnix
 			}
-			dr.state.PreSleepBatteryPct = copyIntPtr(dr.state.LastBatteryPct)
+			dr.state.PreSleepBatteryPct = copyPtr(dr.state.LastBatteryPct)
 			dr.state.PreSleepUptimeS = dr.state.LastUptimeS
 			dr.state.PreSleepTrackerTotalS = dr.state.LastTrackerTotalS
 			dr.state.UpdatedAt = nowUnix
@@ -602,8 +612,7 @@ func (e *Engine) handleOffline(ctx context.Context, dr *deviceRuntime, now time.
 
 	// Expire active session only after session_grace elapses (protects against Wi-Fi blips).
 	if dr.activeSession != nil {
-		grace := dr.cfg.WebDashboard.SessionGrace.Duration
-		if time.Duration(nowUnix-dr.activeSession.LastSeenAt)*time.Second > grace {
+		if time.Duration(nowUnix-dr.activeSession.LastSeenAt)*time.Second > dr.sessionGrace() {
 			closed := dr.activeSession
 			dr.activeSession = nil
 			_ = e.store.DeleteActiveSession(ctx, dr.cfg.ID)
@@ -674,13 +683,11 @@ func (e *Engine) updateLiveSession(ctx context.Context, dr *deviceRuntime, now t
 	var events []model.Event
 	nowUnix := now.Unix()
 	content := status.Running.Content
-	bat := copyIntPtr(status.Battery.Capacity)
+	bat := copyPtr(status.Battery.Capacity)
 	charging := status.Battery.Charging != nil && *status.Battery.Charging != 0
 
-	// Check if persisted active session from before a daemon restart has already expired or rebooted.
 	if dr.activeSession != nil {
-		grace := dr.cfg.WebDashboard.SessionGrace.Duration
-		expired := time.Duration(nowUnix-dr.activeSession.LastSeenAt)*time.Second > grace
+		expired := time.Duration(nowUnix-dr.activeSession.LastSeenAt)*time.Second > dr.sessionGrace()
 		rebooted := status.Uptime != nil && dr.state.LastUptimeS > 0 && *status.Uptime < dr.state.LastUptimeS
 		if expired || rebooted {
 			closed := dr.activeSession
@@ -865,12 +872,12 @@ func (e *Engine) ingestTracker(ctx context.Context, dr *deviceRuntime, now time.
 				Runtime:      s.Runtime,
 				Mode:         s.Mode,
 				Site:         site,
-				BatteryDelta: copyIntPtr(s.Battery),
-				TemperatureC: copyFloatPtr(s.Temperature),
+				BatteryDelta: copyPtr(s.Battery),
+				TemperatureC: copyPtr(s.Temperature),
 				Governor:     s.Governor,
 				Suspends:     s.Suspends,
 				Ended:        s.Ended,
-				ExitCode:     copyIntPtr(s.Exit),
+				ExitCode:     copyPtr(s.Exit),
 				Origin:       "tracker",
 				Approximate:  false,
 				RecordedAt:   nowUnix,
@@ -912,7 +919,7 @@ func (e *Engine) ingestTracker(ctx context.Context, dr *deviceRuntime, now time.
 	return totalTimeS, events
 }
 
-func (e *Engine) offlineSnapshot(dr *deviceRuntime, at int64, errClass model.ErrorClass) model.DeviceSnapshot {
+func (e *Engine) offlineSnapshot(dr *deviceRuntime, errClass model.ErrorClass) model.DeviceSnapshot {
 	var errPtr *string
 	if errClass != model.ErrorNone {
 		s := string(errClass)
@@ -930,7 +937,7 @@ func (e *Engine) offlineSnapshot(dr *deviceRuntime, at int64, errClass model.Err
 		Online:           0,
 		Valid:            0,
 		SourceClockValid: 0,
-		FreshnessLimitS:  int64(dr.cfg.WebDashboard.FreshnessLimit.Duration.Seconds()),
+		FreshnessLimitS:  int64(dr.freshnessLimit().Seconds()),
 		LastSeenAt:       lastSeen,
 		Site:             "",
 		LastSite:         dr.state.LastSite,
@@ -970,13 +977,13 @@ func (e *Engine) onlineSnapshot(
 		vals.Kernel = strPtrNonEmpty(status.Device.Kernel)
 	}
 	vals.DeviceIP = strPtrNonEmpty(status.Address)
-	vals.UptimeS = copyInt64Ptr(status.Uptime)
+	vals.UptimeS = copyPtr(status.Uptime)
 	setValid("uptime_s", vals.UptimeS != nil)
 
 	if status.Battery != nil {
-		vals.BatteryPercent = copyIntPtr(status.Battery.Capacity)
-		vals.BatteryVoltageMV = copyIntPtr(status.Battery.Voltage)
-		vals.BatteryCharging = copyIntPtr(status.Battery.Charging)
+		vals.BatteryPercent = copyPtr(status.Battery.Capacity)
+		vals.BatteryVoltageMV = copyPtr(status.Battery.Voltage)
+		vals.BatteryCharging = copyPtr(status.Battery.Charging)
 	}
 	setValid("battery_percent", vals.BatteryPercent != nil)
 	setValid("battery_voltage_mv", vals.BatteryVoltageMV != nil)
@@ -1000,9 +1007,9 @@ func (e *Engine) onlineSnapshot(
 		}
 	}
 
-	vals.SleepDrainPct = copyFloatPtr(dr.lastSleepDrain)
-	vals.SleepDrainRatePctPerH = copyFloatPtr(dr.lastSleepRate)
-	vals.PlayDrainRatePctPerH = copyFloatPtr(dr.lastPlayRate)
+	vals.SleepDrainPct = copyPtr(dr.lastSleepDrain)
+	vals.SleepDrainRatePctPerH = copyPtr(dr.lastSleepRate)
+	vals.PlayDrainRatePctPerH = copyPtr(dr.lastPlayRate)
 
 	var detailSourceAt *int64
 	var integrity *model.IntegritySnapshot
@@ -1012,19 +1019,19 @@ func (e *Engine) onlineSnapshot(
 			detailSourceAt = &v
 		}
 		if detail.Battery != nil {
-			vals.BatteryDesignMAH = copyIntPtr(detail.Battery.Design)
+			vals.BatteryDesignMAH = copyPtr(detail.Battery.Design)
 			vals.BatteryStatus = strPtrNonEmpty(detail.Battery.Status)
 			vals.BatteryHealth = strPtrNonEmpty(detail.Battery.Health)
 		}
 		if detail.Processor != nil {
-			vals.CPUFreqKHz = copyInt64Ptr(detail.Processor.Speed)
+			vals.CPUFreqKHz = copyPtr(detail.Processor.Speed)
 			vals.CPUGovernor = strPtrNonEmpty(detail.Processor.Governor)
-			vals.GPUFreqHz = copyInt64Ptr(detail.Processor.GPUSpeed)
+			vals.GPUFreqHz = copyPtr(detail.Processor.GPUSpeed)
 			vals.GPUGovernor = strPtrNonEmpty(detail.Processor.GPUGovernor)
 		}
 		if detail.Runtime != nil {
 			vals.CPUTempC = detail.TempCelsius()
-			vals.Tasks = copyIntPtr(detail.Runtime.Tasks)
+			vals.Tasks = copyPtr(detail.Runtime.Tasks)
 			if len(detail.Runtime.Load) >= 3 {
 				l1, l5, l15 := float64(detail.Runtime.Load[0]), float64(detail.Runtime.Load[1]), float64(detail.Runtime.Load[2])
 				vals.Load1, vals.Load5, vals.Load15 = &l1, &l5, &l15
@@ -1046,24 +1053,24 @@ func (e *Engine) onlineSnapshot(
 		}
 		if detail.Network != nil {
 			vals.Hostname = strPtrNonEmpty(detail.Network.Hostname)
-			vals.WiFiSignalDBM = copyIntPtr(detail.Network.Signal)
-			vals.WiFiFreqMHz = copyIntPtr(detail.Network.Frequency)
+			vals.WiFiSignalDBM = copyPtr(detail.Network.Signal)
+			vals.WiFiFreqMHz = copyPtr(detail.Network.Frequency)
 			if dr.cfg.WebDashboard.ExposeSSID || dr.cfg.Push.ExposeSSID {
 				vals.WiFiSSID = strPtrNonEmpty(detail.Network.SSID)
 			}
 		}
 		if detail.Traffic != nil {
-			vals.TrafficRxBytes = copyInt64Ptr(detail.Traffic.RX)
-			vals.TrafficTxBytes = copyInt64Ptr(detail.Traffic.TX)
+			vals.TrafficRxBytes = copyPtr(detail.Traffic.RX)
+			vals.TrafficTxBytes = copyPtr(detail.Traffic.TX)
 		}
 		if detail.Frontend != nil {
 			vals.Theme = strPtrNonEmpty(detail.Frontend.Theme)
 		}
 		if detail.Power != nil {
-			vals.PowerLastChargedAt = copyInt64Ptr(detail.Power.LastCharged)
-			vals.PowerTimeOnBatteryS = copyInt64Ptr(detail.Power.TimeOnBattery)
-			vals.PowerOffDurationS = copyInt64Ptr(detail.Power.OffDuration)
-			vals.PowerOffDeltaPct = copyIntPtr(detail.Power.OffDelta)
+			vals.PowerLastChargedAt = copyPtr(detail.Power.LastCharged)
+			vals.PowerTimeOnBatteryS = copyPtr(detail.Power.TimeOnBattery)
+			vals.PowerOffDurationS = copyPtr(detail.Power.OffDuration)
+			vals.PowerOffDeltaPct = copyPtr(detail.Power.OffDelta)
 		}
 		if detail.Integrity != nil {
 			passed, total := detail.Integrity.IntegrityCounts()
@@ -1137,7 +1144,7 @@ func (e *Engine) onlineSnapshot(
 		Valid:            1,
 		SourceClockValid: clockValidInt,
 		ClockSkewS:       &skewCopy,
-		FreshnessLimitS:  int64(dr.cfg.WebDashboard.FreshnessLimit.Duration.Seconds()),
+		FreshnessLimitS:  int64(dr.freshnessLimit().Seconds()),
 		SourceAt:         &srcAt,
 		DetailSourceAt:   detailSourceAt,
 		LastSeenAt:       &lastSeen,
@@ -1210,23 +1217,7 @@ func round2(v float64) float64 {
 	return math.Round(v*100) / 100
 }
 
-func copyIntPtr(p *int) *int {
-	if p == nil {
-		return nil
-	}
-	v := *p
-	return &v
-}
-
-func copyInt64Ptr(p *int64) *int64 {
-	if p == nil {
-		return nil
-	}
-	v := *p
-	return &v
-}
-
-func copyFloatPtr(p *float64) *float64 {
+func copyPtr[T any](p *T) *T {
 	if p == nil {
 		return nil
 	}
@@ -1247,14 +1238,7 @@ func strPtrNonEmpty(s string) *string {
 	return &v
 }
 
-func intPtrVal(p *int) any {
-	if p == nil {
-		return nil
-	}
-	return *p
-}
-
-func int64PtrVal(p *int64) any {
+func ptrVal[T any](p *T) any {
 	if p == nil {
 		return nil
 	}

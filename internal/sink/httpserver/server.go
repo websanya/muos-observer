@@ -200,26 +200,20 @@ func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ing
 		deviceID := r.PathValue("device_id")
 		remoteIP := clientIP(r)
 
-		// Strict auth failure rate limit per IP (defense against token brute force).
-		auth, exists := authMap[deviceID]
-		if !exists {
+		rejectAuth := func() {
 			if !rl.allow("authfail:"+remoteIP, 15) {
 				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 				return
 			}
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-			return
 		}
 
-		// Constant-time SHA-256 comparison of Bearer token scoped to this specific device_id.
+		// Constant-time SHA-256 check scoped to device_id (always hash to avoid device enumeration timing).
+		auth, exists := authMap[deviceID]
 		bearer := extractBearer(r.Header.Get("Authorization"))
 		gotHash := sha256.Sum256([]byte(bearer))
-		if bearer == "" || subtle.ConstantTimeCompare(gotHash[:], auth.tokenHash[:]) != 1 {
-			if !rl.allow("authfail:"+remoteIP, 15) {
-				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
-				return
-			}
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		if !exists || bearer == "" || subtle.ConstantTimeCompare(gotHash[:], auth.tokenHash[:]) != 1 {
+			rejectAuth()
 			return
 		}
 
@@ -353,9 +347,7 @@ func (s *Server) Start() error {
 		return err
 	}
 	go func() {
-		if err := s.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			// Lifecycle managed by caller shutdown.
-		}
+		_ = s.srv.Serve(ln)
 	}()
 	return nil
 }

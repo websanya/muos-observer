@@ -96,7 +96,7 @@ func (c *Client) getBytes(ctx context.Context, ep config.EndpointConfig, path st
 	if err != nil {
 		return nil, &FetchError{Class: model.ErrorHTTPStatus, Err: err}
 	}
-	req.Header.Set("User-Agent", "muos-observer/0.1")
+	req.Header.Set("User-Agent", "muos-observer/1.0")
 	for k, v := range ep.Headers {
 		req.Header.Set(k, v)
 	}

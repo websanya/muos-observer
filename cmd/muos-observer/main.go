@@ -61,7 +61,7 @@ func usage() {
 	fmt.Fprintf(os.Stderr, `muos-observer %s — zero-install observability bridge for muOS Andromeda handhelds
 
 Usage:
-  muos-observer run      -config <path>          Run the polling daemon
+  muos-observer run      -config <path>          Run the observer daemon
   muos-observer validate -config <path>          Validate YAML configuration
   muos-observer probe    -url <http://ip>        Probe a handheld and print identity + summary
   muos-observer version                          Print version
@@ -163,8 +163,8 @@ func cmdProbe(args []string) error {
 	fmt.Printf("    mac: %q\n", detail.Network.MAC)
 	fmt.Printf("    hostname: %q\n", detail.Network.Hostname)
 	fmt.Printf("    device: %q\n", detail.System.Device)
-	if temp := detail.TempCelsius(); temp != nil {
-		fmt.Printf("Telemetry: battery=%v%% charging=%v temp=%.1fC uptime=%vs tracker=%d titles (%d sessions)\n",
+	if temp := detail.TempCelsius(); temp != nil && status.Battery.Capacity != nil && status.Battery.Charging != nil && status.Uptime != nil {
+		fmt.Printf("Telemetry: battery=%d%% charging=%d temp=%.1fC uptime=%ds tracker=%d titles (%d sessions)\n",
 			*status.Battery.Capacity, *status.Battery.Charging, *temp, *status.Uptime, trackerCount, sessionCount)
 	}
 	return nil
@@ -259,9 +259,9 @@ func cmdRun(args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	// Handle SIGHUP for logrotate file reopen.
 	sighup := make(chan os.Signal, 1)
 	signal.Notify(sighup, syscall.SIGHUP)
+	defer signal.Stop(sighup)
 	go func() {
 		for {
 			select {

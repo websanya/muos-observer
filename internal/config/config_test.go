@@ -63,3 +63,21 @@ devices:
 		t.Fatal("expected error for duplicate endpoint site, got nil")
 	}
 }
+
+func TestParseRejectsUnimplementedSinksWhenEnabled(t *testing.T) {
+	_, err := Parse([]byte(`
+devices:
+  - id: rg40xxh
+    web_dashboard:
+      enabled: true
+      endpoints:
+        - site: home
+          url: http://192.0.2.50
+sinks:
+  mqtt:
+    enabled: true
+`))
+	if err == nil {
+		t.Fatal("expected error when enabling unimplemented mqtt sink, got nil")
+	}
+}

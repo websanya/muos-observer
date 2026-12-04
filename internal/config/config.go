@@ -360,8 +360,11 @@ func (c *Config) Validate() error {
 		}
 		seenIDs[d.ID] = struct{}{}
 
-		if !d.WebDashboard.Enabled && !d.Push.Enabled && !d.SyncthingDir.Enabled {
-			return fmt.Errorf("device %q: at least one source (web_dashboard, push, or syncthing_dir) must be enabled", d.ID)
+		if d.SyncthingDir.Enabled {
+			return fmt.Errorf("device %q: syncthing_dir source is planned but not yet implemented", d.ID)
+		}
+		if !d.WebDashboard.Enabled && !d.Push.Enabled {
+			return fmt.Errorf("device %q: at least one source (web_dashboard or push) must be enabled", d.ID)
 		}
 		if d.Push.Enabled {
 			if !c.Sinks.HTTP.Enabled || !c.Sinks.HTTP.Ingest.Enabled {
@@ -431,12 +434,14 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("sinks.loki_http.url %q must be a valid http/https URL", c.Sinks.LokiHTTP.URL)
 		}
 	}
+	if c.Sinks.HTTP.Enabled && c.Sinks.HTTP.Metrics.Enabled {
+		return errors.New("sinks.http.metrics is planned but not yet implemented")
+	}
 	if c.Sinks.ZabbixTrapper.Enabled {
-		for _, d := range c.Devices {
-			if strings.TrimSpace(c.Sinks.ZabbixTrapper.HostMap[d.ID]) == "" {
-				return fmt.Errorf("sinks.zabbix_trapper.host_map missing entry for device %q", d.ID)
-			}
-		}
+		return errors.New("sinks.zabbix_trapper is planned but not yet implemented")
+	}
+	if c.Sinks.MQTT.Enabled {
+		return errors.New("sinks.mqtt is planned but not yet implemented")
 	}
 	return nil
 }
