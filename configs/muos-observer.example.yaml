@@ -63,6 +63,13 @@ analytics:
     min_session_duration: 5m
   tracker_reconcile:
     delta_tolerance: 60s
+  # Automatically map legacy pre-Andromeda folder prefixes (FC, GBA, SFC, MD, ...)
+  # to canonical Andromeda system names so playtime charts don't split across upgrades.
+  normalize_legacy_systems: true
+  # Optional custom overrides (case-insensitive, applied on top of built-in mapping):
+  # system_aliases:
+  #   "Nintendo NES - Famicom": "NES"
+  #   "FC": "NES"
 
 # ---------------------------------------------------------------------------
 # Pluggable Sinks — keep disabled anything not present in your stack

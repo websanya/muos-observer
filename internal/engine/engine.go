@@ -525,13 +525,17 @@ func (e *Engine) updateLiveSession(ctx context.Context, dr *deviceRuntime, now t
 		return false, events
 	}
 
-	liveKey := muos.NormalizeLiveGameKey(content.System, content.Name)
+	sys := ""
+	if content.System != "" {
+		sys = muos.NormalizeSystemName(content.System, e.cfg.Analytics.ShouldNormalizeLegacySystems(), e.cfg.Analytics.SystemAliases)
+	}
+	liveKey := muos.NormalizeLiveGameKey(sys, content.Name)
 	if dr.activeSession == nil {
 		sess := &store.ActiveSession{
 			DeviceID:     dr.cfg.ID,
 			LiveKey:      liveKey,
 			GameName:     content.Name,
-			System:       content.System,
+			System:       sys,
 			Core:         content.Core,
 			Process:      status.Running.Process,
 			Site:         site,
@@ -551,7 +555,7 @@ func (e *Engine) updateLiveSession(ctx context.Context, dr *deviceRuntime, now t
 			Site:       site,
 			Payload: map[string]any{
 				"game":    content.Name,
-				"system":  content.System,
+				"system":  sys,
 				"core":    content.Core,
 				"process": status.Running.Process,
 			},
@@ -579,7 +583,7 @@ func (e *Engine) updateLiveSession(ctx context.Context, dr *deviceRuntime, now t
 		DeviceID:     dr.cfg.ID,
 		LiveKey:      liveKey,
 		GameName:     content.Name,
-		System:       content.System,
+		System:       sys,
 		Core:         content.Core,
 		Process:      status.Running.Process,
 		Site:         site,
@@ -600,7 +604,7 @@ func (e *Engine) updateLiveSession(ctx context.Context, dr *deviceRuntime, now t
 		Payload: map[string]any{
 			"previous_game": prev.GameName,
 			"game":          content.Name,
-			"system":        content.System,
+			"system":        sys,
 			"core":          content.Core,
 			"process":       status.Running.Process,
 		},
@@ -650,7 +654,7 @@ func (e *Engine) ingestTracker(ctx context.Context, dr *deviceRuntime, now time.
 
 	for _, entry := range entries {
 		totalTimeS += entry.TotalTime
-		sys := muos.InferSystem(entry)
+		sys := muos.ResolveSystem(entry, e.cfg.Analytics.ShouldNormalizeLegacySystems(), e.cfg.Analytics.SystemAliases)
 		rec := model.GameRecord{
 			DeviceID:      dr.cfg.ID,
 			GameKey:       entry.Key,
@@ -809,7 +813,10 @@ func (e *Engine) onlineSnapshot(
 			one := 1
 			vals.Playing = &one
 			vals.ActiveGame = strPtrNonEmpty(status.Running.Content.Name)
-			vals.ActiveSystem = strPtrNonEmpty(status.Running.Content.System)
+			if status.Running.Content.System != "" {
+				normSys := muos.NormalizeSystemName(status.Running.Content.System, e.cfg.Analytics.ShouldNormalizeLegacySystems(), e.cfg.Analytics.SystemAliases)
+				vals.ActiveSystem = strPtrNonEmpty(normSys)
+			}
 			vals.ActiveCore = strPtrNonEmpty(status.Running.Content.Core)
 		} else {
 			zero := 0

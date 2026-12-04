@@ -92,6 +92,18 @@ func TestParseTracker(t *testing.T) {
 	if got := InferSystem(entries[0]); got != "FC" {
 		t.Fatalf("expected inferred system FC, got %q", got)
 	}
+	if got := ResolveSystem(entries[0], true, nil); got != "Nintendo NES - Famicom" {
+		t.Fatalf("expected normalized legacy system 'Nintendo NES - Famicom', got %q", got)
+	}
+	if got := ResolveSystem(entries[0], false, nil); got != "FC" {
+		t.Fatalf("expected raw inferred system FC when normalization disabled, got %q", got)
+	}
+	if got := ResolveSystem(entries[0], true, map[string]string{"fc": "NES"}); got != "NES" {
+		t.Fatalf("expected user alias override 'NES', got %q", got)
+	}
+	if got := ResolveSystem(entries[1], true, map[string]string{"Nintendo NES - Famicom": "NES"}); got != "NES" {
+		t.Fatalf("expected user alias override on explicit Andromeda system, got %q", got)
+	}
 	if got := InferSystem(entries[1]); got != "Nintendo NES - Famicom" {
 		t.Fatalf("expected explicit system, got %q", got)
 	}

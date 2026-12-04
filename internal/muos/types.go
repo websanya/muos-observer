@@ -340,6 +340,45 @@ func (i *DetailIntegrity) IntegrityCounts() (int, int) {
 	return passed, len(flags)
 }
 
+// DefaultLegacySystemAliases maps common muOS ROM folder prefixes (used by legacy
+// pre-Andromeda tracker entries with empty `system`) to canonical Andromeda display names.
+var DefaultLegacySystemAliases = map[string]string{
+	"FC":       "Nintendo NES - Famicom",
+	"NES":      "Nintendo NES - Famicom",
+	"SFC":      "Nintendo SNES - SFC",
+	"SNES":     "Nintendo SNES - SFC",
+	"GB":       "Nintendo Game Boy",
+	"GBC":      "Nintendo Game Boy Color",
+	"GBA":      "Nintendo Game Boy Advance",
+	"N64":      "Nintendo 64",
+	"NDS":      "Nintendo DS",
+	"MD":       "Sega Mega Drive - Genesis",
+	"GENESIS":  "Sega Mega Drive - Genesis",
+	"MDCD":     "Sega Mega-CD - Sega CD",
+	"SEGA32X":  "Sega 32X",
+	"SMS":      "Sega Master System",
+	"GG":       "Sega Game Gear",
+	"DC":       "Sega Dreamcast",
+	"PS":       "Sony PlayStation",
+	"PSX":      "Sony PlayStation",
+	"PSP":      "Sony PlayStation Portable",
+	"PCE":      "NEC PC Engine",
+	"PCECD":    "NEC PC Engine CD",
+	"NGP":      "SNK Neo Geo Pocket",
+	"NGPC":     "SNK Neo Geo Pocket Color",
+	"NEOGEO":   "SNK Neo Geo",
+	"ARCADE":   "Arcade",
+	"FBNEO":    "Arcade",
+	"MAME":     "Arcade",
+	"VARCADE":  "Arcade",
+	"DOS":      "DOS",
+	"DOOM":     "Doom",
+	"PORTS":    "Ports",
+	"SCUMMVM":  "ScummVM",
+	"PICO8":    "PICO-8",
+	"PICO-8":   "PICO-8",
+}
+
 // InferSystem returns the explicit Andromeda system label when populated,
 // falling back to the canonical prefix in tracker entry key (e.g. "fc/..." -> "FC").
 func InferSystem(entry TrackerEntry) string {
@@ -350,6 +389,34 @@ func InferSystem(entry TrackerEntry) string {
 		return strings.ToUpper(strings.TrimSpace(entry.Key[:idx]))
 	}
 	return "UNKNOWN"
+}
+
+// ResolveSystem resolves a tracker entry's display system name using optional built-in
+// legacy prefix normalization and user-defined case-insensitive system_aliases.
+func ResolveSystem(entry TrackerEntry, normalizeLegacy bool, userAliases map[string]string) string {
+	return NormalizeSystemName(InferSystem(entry), normalizeLegacy, userAliases)
+}
+
+// NormalizeSystemName applies user aliases (highest priority, case-insensitive) and,
+// if enabled, built-in DefaultLegacySystemAliases.
+func NormalizeSystemName(raw string, normalizeLegacy bool, userAliases map[string]string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "UNKNOWN"
+	}
+	for k, v := range userAliases {
+		if strings.EqualFold(strings.TrimSpace(k), trimmed) {
+			if mapped := strings.TrimSpace(v); mapped != "" {
+				return mapped
+			}
+		}
+	}
+	if normalizeLegacy {
+		if mapped, ok := DefaultLegacySystemAliases[strings.ToUpper(trimmed)]; ok {
+			return mapped
+		}
+	}
+	return trimmed
 }
 
 // NormalizeLiveGameKey builds a stable key for matching live running.content values.

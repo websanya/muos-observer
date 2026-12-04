@@ -1,4 +1,4 @@
-VERSION ?= 0.1.0
+VERSION ?= 0.2.0
 GO_IMAGE ?= golang:1.26-bookworm
 
 .PHONY: test vet build docker-test docker-vuln docker-build

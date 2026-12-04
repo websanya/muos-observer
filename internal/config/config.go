@@ -98,9 +98,18 @@ type SyncthingDirConfig struct {
 }
 
 type AnalyticsConfig struct {
-	SleepDrain       SleepDrainConfig       `yaml:"sleep_drain"`
-	PlayDrain        PlayDrainConfig        `yaml:"play_drain"`
-	TrackerReconcile TrackerReconcileConfig `yaml:"tracker_reconcile"`
+	SleepDrain             SleepDrainConfig       `yaml:"sleep_drain"`
+	PlayDrain              PlayDrainConfig        `yaml:"play_drain"`
+	TrackerReconcile       TrackerReconcileConfig `yaml:"tracker_reconcile"`
+	NormalizeLegacySystems *bool                  `yaml:"normalize_legacy_systems"`
+	SystemAliases          map[string]string      `yaml:"system_aliases"`
+}
+
+func (a AnalyticsConfig) ShouldNormalizeLegacySystems() bool {
+	if a.NormalizeLegacySystems == nil {
+		return true
+	}
+	return *a.NormalizeLegacySystems
 }
 
 type SleepDrainConfig struct {

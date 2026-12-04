@@ -4,13 +4,13 @@ Zero-install observability bridge for retro handhelds running **muOS Andromeda (
 
 `muos-observer` polls your handheld's built-in **Web Dashboard JSON API** (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`) across multiple networks/sites, tracks presence, battery drain, hardware telemetry, firmware integrity, and durable gaming sessions without installing any agent on the handheld itself.
 
-## Features (v0.1)
+## Features (v0.2)
 
 - **Zero-install on the handheld:** Just enable *Configuration → Connectivity → Web Services → Web Dashboard* on muOS Andromeda.
 - **Multi-site roaming + identity verification:** Configure candidate endpoints per site (home, office, travel VPN); verifies `serial` / `mac` / `hostname` via `detail.json` so foreign LAN hosts never poison metrics.
 - **Strict freshness & clock-skew safety:** Separates server `at`, device `source_at`, and `last_seen_at`; guards symmetrically against cold-boot past/future clock skew (`max_clock_skew`) and never fakes fresh readings while sleeping.
 - **Battery & sleep analytics:** Combines OS-native `power.off_delta` (shutdown → boot drain) with live S3 `sleep_drain_pct` (guarded against reboots and offline play) and active `play_drain_pct_per_h`.
-- **Idempotent session & "Gaming Wrapped" store:** Embedded pure-Go SQLite ingests Andromeda's `tracker.json -> sessions[]` (`start`, `length`, `core`, `runtime`, `temperature`, `battery`, `suspends`, `ended`, `exit`) with zero double counting and serves `/api/v1/wrapped` for Grafana Infinity (survives short Loki retention).
+- **Idempotent session & "Gaming Wrapped" store:** Embedded pure-Go SQLite ingests Andromeda's `tracker.json -> sessions[]` (`start`, `length`, `core`, `runtime`, `temperature`, `battery`, `suspends`, `ended`, `exit`) with zero double counting, automatically normalizes legacy pre-Andromeda system prefixes (`FC` → `Nintendo NES - Famicom`, plus custom `system_aliases`), and serves `/api/v1/wrapped` for Grafana Infinity (survives short Loki retention).
 - **Universal core, narrow install:** Enable only the sinks you use:
   - `file_snapshot` — atomic multi-device fleet JSON for Zabbix Agent 2 + LLD
   - `jsonl_events` — `logrotate`-safe JSONL (`SIGHUP` + `os.SameFile`) for Grafana Alloy / Vector
