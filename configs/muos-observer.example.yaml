@@ -68,7 +68,7 @@ devices:
         "192.168.1.1": home
         "172.20.10.1": mobile-hotspot
 
-    # (v0.4) Optional offline catch-up from a Syncthing-synced MUOS/info/track
+    # (planned) Optional offline catch-up from a Syncthing-synced MUOS/info/track
     # directory (recommended: Send Only on handheld -> Receive Only on server).
     syncthing_dir:
       enabled: false
@@ -95,20 +95,23 @@ analytics:
 # Pluggable Sinks — keep disabled anything not present in your stack
 # ---------------------------------------------------------------------------
 sinks:
-  # 1. (v0.1) Atomic multi-device fleet JSON snapshot (Zabbix Agent 2 + LLD)
+  # 1. Atomic multi-device fleet JSON snapshot (Zabbix Agent 2 + LLD)
   file_snapshot:
     enabled: true
     path: /var/lib/zabbix-fleet/muos.json
+    # Optional: atomically export Gaming Wrapped JSON alongside the snapshot for
+    # air-gapped / internal-network Grafana Infinity proxies.
+    # wrapped_path: /var/lib/zabbix-fleet/wrapped.json
     mode: "0644"
 
-  # 2. (v0.1) Structured JSONL event log (Grafana Alloy / Vector / Promtail)
+  # 2. Structured JSONL event log (Grafana Alloy / Vector / Promtail)
   # Use 0640 + shared group (e.g. alloy/adm) and logrotate create+delaycompress.
   jsonl_events:
     enabled: true
     path: /var/log/muos-observer/events.jsonl
     mode: "0640"
 
-  # 3. Unified HTTP server (/healthz, Grafana Infinity API, HTTPS Push ingest, v0.4 /metrics)
+  # 3. Unified HTTP server (/healthz, Grafana Infinity API, HTTPS Push ingest)
   http:
     enabled: true
     listen: 127.0.0.1:9477
@@ -117,9 +120,9 @@ sinks:
     ingest:
       enabled: false            # POST /api/v1/ingest/{device_id} (enable when push.enabled is true)
     metrics:
-      enabled: false            # (v0.4) /metrics for Prometheus (low-cardinality only)
+      enabled: false            # (planned) /metrics for Prometheus (low-cardinality only)
 
-  # 4. (v0.1) Direct Loki HTTP push (JSON+gzip; use if you don't run local Alloy)
+  # 4. Direct Loki HTTP push (JSON+gzip; use if you don't run local Alloy)
   loki_http:
     enabled: false
     url: http://127.0.0.1:3100/loki/api/v1/push
@@ -130,7 +133,7 @@ sinks:
       job: muos
       source: observer
 
-  # 5. (v0.2) Direct Zabbix Trapper (TCP 10051, standalone Zabbix hosts)
+  # 5. (planned) Direct Zabbix Trapper (TCP 10051, standalone Zabbix hosts)
   zabbix_trapper:
     enabled: false
     server: 127.0.0.1:10051
@@ -138,7 +141,7 @@ sinks:
     host_map:
       rg40xxh: "Anbernic RG40XX H"
 
-  # 6. (v0.2) Home Assistant MQTT Auto-Discovery
+  # 6. (planned) Home Assistant MQTT Auto-Discovery
   mqtt:
     enabled: false
     broker: tcp://127.0.0.1:1883

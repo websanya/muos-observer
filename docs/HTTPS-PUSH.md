@@ -138,6 +138,21 @@ muos.example.com {
 
 The script self-daemonizes so boot is never delayed, stores temporary buffers strictly in `/tmp` (zero microSD writes), skips immediately when Wi-Fi is off, and sends `tracker.json` only when its hash changes.
 
+## Optional: Serving Wrapped JSON to an Isolated Grafana Container
+
+If your Grafana runs inside an internal Docker network without host-bridge access to `127.0.0.1:9477`, enable static atomic export in `sinks.file_snapshot`:
+
+```yaml
+sinks:
+  file_snapshot:
+    enabled: true
+    path: /var/lib/zabbix-fleet/muos/muos.json
+    wrapped_path: /var/lib/zabbix-fleet/muos/wrapped.json
+    mode: "0644"
+```
+
+Mount `/var/lib/zabbix-fleet/muos` read-only into an internal nginx container (e.g., alongside Loki query proxy) and serve `wrapped.json` to Grafana Infinity without opening any host firewall ports.
+
 ## Alternative: Outbound SSH Reverse Tunnel
 
 If you prefer not to expose an HTTPS endpoint at all, you can keep `web_dashboard.enabled: true` with `url: http://127.0.0.1:18080` and run a restricted outbound SSH reverse tunnel (`ssh -N -R 127.0.0.1:18080:127.0.0.1:80`) from the handheld to your server.

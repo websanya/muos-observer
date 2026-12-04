@@ -4,21 +4,21 @@ Zero-install observability bridge for retro handhelds running **muOS Andromeda (
 
 `muos-observer` polls your handheld's built-in **Web Dashboard JSON API** (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`) across multiple networks/sites, tracks presence, battery drain, hardware telemetry, firmware integrity, and durable gaming sessions without installing any agent on the handheld itself.
 
-## Features (v0.3)
+## Features
 
 - **Two transport modes (pull, push, or hybrid):**
   - **Zero-install Pull (LAN / VPN):** Polls muOS Andromeda's built-in Web Dashboard JSON API across multiple sites with deterministic priority and `identity` checks.
-  - **Anywhere HTTPS Push (`POST /api/v1/ingest/{device_id}`):** Works from *any* Wi-Fi, hotel, or mobile hotspot over port 443 using a tiny POSIX BusyBox script ([scripts/muos-push.sh](scripts/muos-push.sh)) in `MUOS/init/` — gzip (~1 KB/tick), zero SD writes, per-device Bearer tokens (constant-time SHA-256 auth), gzip-bomb caps, automatic `site_by_gateway` tagging, and offline watchdog.
+  - **Anywhere HTTPS Push (`POST /api/v1/ingest/{device_id}`):** Works from *any* Wi-Fi, hotel, or mobile hotspot over port 443 using a tiny 5 KB POSIX BusyBox script ([scripts/muos-push.sh](scripts/muos-push.sh)) in `MUOS/init/` — gzip (~1 KB/tick), <1 MB RAM, zero SD writes, no cross-compiled handheld binary needed, per-device Bearer tokens (constant-time SHA-256 auth), gzip-bomb caps, sticky `site_by_gateway` tagging, and offline watchdog.
 - **Strict freshness & clock-skew safety:** Separates server `at`, device `source_at`, and `last_seen_at`; guards symmetrically against cold-boot past/future clock skew (`max_clock_skew`) and never fakes fresh readings while sleeping.
 - **Battery & sleep analytics:** Combines OS-native `power.off_delta` (shutdown → boot drain) with live S3 `sleep_drain_pct` (guarded against reboots and offline play) and active `play_drain_pct_per_h`.
-- **Idempotent session & "Gaming Wrapped" store:** Embedded pure-Go SQLite ingests Andromeda's `tracker.json -> sessions[]` (`start`, `length`, `core`, `runtime`, `temperature`, `battery`, `suspends`, `ended`, `exit`) with zero double counting, automatically normalizes legacy pre-Andromeda system prefixes (`FC` → `Nintendo NES - Famicom`, plus custom `system_aliases`), and serves `/api/v1/wrapped` for Grafana Infinity (survives short Loki retention).
+- **Idempotent session & "Gaming Wrapped" store:** Embedded pure-Go SQLite ingests Andromeda's `tracker.json -> sessions[]` (`start`, `length`, `core`, `runtime`, `temperature`, `battery`, `suspends`, `ended`, `exit`) with zero double counting, automatically normalizes legacy pre-Andromeda system prefixes (`FC` → `Nintendo NES - Famicom`, plus custom `system_aliases`), and serves `/api/v1/wrapped` (plus optional static `wrapped_path` export) for Grafana Infinity (survives short Loki retention).
 - **Universal core, narrow install:** Enable only the sinks you use:
-  - `file_snapshot` — atomic multi-device fleet JSON for Zabbix Agent 2 + LLD
+  - `file_snapshot` — atomic multi-device fleet JSON for Zabbix Agent 2 + LLD, plus optional static `wrapped_path` export for air-gapped / internal-network Grafana containers
   - `jsonl_events` — `logrotate`-safe JSONL (`SIGHUP` + `os.SameFile`) for Grafana Alloy / Vector
-  - `http` — unified `/healthz` + `/api/v1/{status,games,sessions,wrapped}`
+  - `http` — unified `/healthz`, `/api/v1/{status,games,sessions,wrapped}`, and `POST /api/v1/ingest/{device_id}`
   - `loki_http` — direct gzip+JSON push to Loki (with Loki 3.x structured metadata)
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete design, [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for setting up anywhere HTTPS push behind Nginx/Caddy, and the roadmap (`syncthing_dir`, `zabbix_trapper`, Prometheus `/metrics`, Home Assistant MQTT).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete design, [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for setting up anywhere HTTPS push behind Nginx/Caddy, [CHANGELOG.md](CHANGELOG.md) for release history, and planned integrations (`syncthing_dir`, `zabbix_trapper`, Prometheus `/metrics`, Home Assistant MQTT).
 
 ## Quickstart
 
