@@ -18,7 +18,7 @@ Zero-install observability bridge for retro handhelds running **muOS Andromeda (
   - `http` — unified `/healthz` + `/api/v1/{status,games,sessions,wrapped}`
   - `loki_http` — direct gzip+JSON push to Loki (with Loki 3.x structured metadata)
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete design and v0.2 roadmap (`syncthing_dir`, `zabbix_trapper`, Prometheus `/metrics`, Home Assistant MQTT).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete design, [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for setting up anywhere HTTPS push behind Nginx/Caddy, and the roadmap (`syncthing_dir`, `zabbix_trapper`, Prometheus `/metrics`, Home Assistant MQTT).
 
 ## Quickstart
 
