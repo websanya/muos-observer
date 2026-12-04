@@ -194,7 +194,7 @@ sinks:
 		t.Fatalf("expected 3 titles & 2 sessions from pushed tracker, got %+v", wrapped)
 	}
 
-	// 6. Subsequent status-only push now succeeds (identity already confirmed).
+	// 6. Subsequent status-only push now succeeds (identity already confirmed) and preserves gateway site when IP is unchanged.
 	req, _ = http.NewRequest(http.MethodPost, ts.URL+"/api/v1/ingest/rg40xxh", gzipBytes(t, bodyNoDetail))
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Encoding", "gzip")
@@ -205,5 +205,28 @@ sinks:
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusAccepted {
 		t.Fatalf("expected 202 for status-only push after identity confirmation, got %d", resp.StatusCode)
+	}
+	snap = eng.LatestSnapshot().Devices["rg40xxh"]
+	if snap.Site != "home" {
+		t.Fatalf("expected sticky site='home' on status-only push with unchanged IP, got %q", snap.Site)
+	}
+
+	// 7. Status-only push from a different IP drops stale gateway site and falls back to default_site ("roaming").
+	roamStatus := strings.Replace(string(freshStatus), `"192.0.2.50"`, `"198.51.100.42"`, 1)
+	bodyRoam, _ := json.Marshal(map[string]any{"status": json.RawMessage(roamStatus)})
+	req, _ = http.NewRequest(http.MethodPost, ts.URL+"/api/v1/ingest/rg40xxh", gzipBytes(t, bodyRoam))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Encoding", "gzip")
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("roam push failed: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("expected 202 for roam push, got %d", resp.StatusCode)
+	}
+	snap = eng.LatestSnapshot().Devices["rg40xxh"]
+	if snap.Site != "roaming" {
+		t.Fatalf("expected site='roaming' after IP change on status-only push, got %q", snap.Site)
 	}
 }

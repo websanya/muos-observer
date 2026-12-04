@@ -23,7 +23,7 @@ import (
 	"github.com/websanya/muos-observer/internal/store"
 )
 
-var version = "0.3.0"
+var version = "0.3.1"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -203,6 +203,11 @@ func cmdRun(args []string) error {
 		fsSink, err := filesnapshot.New(cfg.Sinks.FileSnapshot.Path, mode)
 		if err != nil {
 			return err
+		}
+		if strings.TrimSpace(cfg.Sinks.FileSnapshot.WrappedPath) != "" {
+			if err := fsSink.SetWrappedExport(strings.TrimSpace(cfg.Sinks.FileSnapshot.WrappedPath), st); err != nil {
+				return err
+			}
 		}
 		sinks = append(sinks, fsSink)
 	}

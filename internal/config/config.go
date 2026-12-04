@@ -167,9 +167,10 @@ type SinksConfig struct {
 }
 
 type FileSnapshotConfig struct {
-	Enabled bool   `yaml:"enabled"`
-	Path    string `yaml:"path"`
-	Mode    string `yaml:"mode"`
+	Enabled     bool   `yaml:"enabled"`
+	Path        string `yaml:"path"`
+	WrappedPath string `yaml:"wrapped_path"`
+	Mode        string `yaml:"mode"`
 }
 
 type JSONLEventsConfig struct {

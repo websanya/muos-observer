@@ -254,10 +254,19 @@ func (e *Engine) IngestPush(
 	}
 	dr.lastPushAt = now
 
-	// Resolve site: gateway mapping > client-supplied site > default_site ("roaming").
+	// Resolve site: gateway mapping (fresh detail, or cached detail when IP is unchanged)
+	// > client-supplied site > default_site ("roaming").
 	site := strings.TrimSpace(clientSite)
-	if detail != nil && detail.Network != nil && detail.Network.Gateway != "" {
-		if mapped, found := dr.cfg.Push.SiteByGateway[strings.TrimSpace(detail.Network.Gateway)]; found && strings.TrimSpace(mapped) != "" {
+	gwDetail := detail
+	if gwDetail == nil && dr.lastDetail != nil && dr.lastDetail.Network != nil {
+		statusIP := strings.TrimSpace(status.Address)
+		detailIP := strings.TrimSpace(dr.lastDetail.Network.IP)
+		if statusIP == "" || detailIP == "" || statusIP == detailIP {
+			gwDetail = dr.lastDetail
+		}
+	}
+	if gwDetail != nil && gwDetail.Network != nil && gwDetail.Network.Gateway != "" {
+		if mapped, found := dr.cfg.Push.SiteByGateway[strings.TrimSpace(gwDetail.Network.Gateway)]; found && strings.TrimSpace(mapped) != "" {
 			site = strings.TrimSpace(mapped)
 		}
 	}

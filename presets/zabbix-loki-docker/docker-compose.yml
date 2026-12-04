@@ -1,6 +1,6 @@
 services:
   muos-observer:
-    image: muos-observer:0.3.0
+    image: muos-observer:0.3.1
     build: ../..
     restart: unless-stopped
     volumes:
