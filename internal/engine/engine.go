@@ -2,9 +2,11 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
+	"strings"
 	"sync"
 	"time"
 
@@ -15,6 +17,13 @@ import (
 	"github.com/websanya/muos-observer/internal/store"
 )
 
+var (
+	ErrUnknownDevice    = errors.New("unknown device")
+	ErrPushDisabled     = errors.New("push ingest disabled for device")
+	ErrIdentityRequired = errors.New("detail payload required to verify device identity")
+	ErrIdentityMismatch = errors.New("device identity mismatch")
+)
+
 type deviceRuntime struct {
 	cfg               config.DeviceConfig
 	client            *webdashboard.Client
@@ -23,6 +32,7 @@ type deviceRuntime struct {
 	activeSession     *store.ActiveSession
 	wasOnline         bool
 	identityConfirmed bool
+	lastPushAt        time.Time
 	lastDetail        *muos.DetailPayload
 	lastDetailAt      time.Time
 	lastTrackerAt     time.Time
@@ -104,16 +114,24 @@ func (e *Engine) LatestSnapshot() model.FleetSnapshot {
 	return e.lastFleet
 }
 
-// Run executes single-flight polling loops per device until ctx is cancelled.
+// Run executes single-flight polling loops and push offline watchdogs until ctx is cancelled.
 func (e *Engine) Run(ctx context.Context) error {
 	var wg sync.WaitGroup
 	for _, id := range e.order {
 		dr := e.devices[id]
-		wg.Add(1)
-		go func(dr *deviceRuntime) {
-			defer wg.Done()
-			e.runDeviceLoop(ctx, dr)
-		}(dr)
+		if dr.cfg.WebDashboard.Enabled {
+			wg.Add(1)
+			go func(dr *deviceRuntime) {
+				defer wg.Done()
+				e.runDeviceLoop(ctx, dr)
+			}(dr)
+		} else if dr.cfg.Push.Enabled {
+			wg.Add(1)
+			go func(dr *deviceRuntime) {
+				defer wg.Done()
+				e.runPushWatchdog(ctx, dr)
+			}(dr)
+		}
 	}
 	<-ctx.Done()
 	wg.Wait()
@@ -136,6 +154,127 @@ func (e *Engine) runDeviceLoop(ctx context.Context, dr *deviceRuntime) {
 		case <-timer.C:
 		}
 	}
+}
+
+func (e *Engine) runPushWatchdog(ctx context.Context, dr *deviceRuntime) {
+	// Emit an initial snapshot immediately so Zabbix sees observer.ok=1 & lld_devices right away.
+	e.publish(ctx, e.nowFn().Unix(), nil)
+
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			e.CheckPushExpiry(ctx, dr.cfg.ID)
+		}
+	}
+}
+
+// CheckPushExpiry transitions a push-sourced device to offline once freshness_limit elapses without a push,
+// and refreshes the fleet snapshot timestamp (`at`) so observer liveness stays green.
+func (e *Engine) CheckPushExpiry(ctx context.Context, deviceID string) {
+	dr, ok := e.devices[deviceID]
+	if !ok {
+		return
+	}
+	dr.mu.Lock()
+	now := e.nowFn()
+	nowUnix := now.Unix()
+	var events []model.Event
+
+	limit := dr.cfg.Push.FreshnessLimit.Duration
+	if dr.lastPushAt.IsZero() || now.Sub(dr.lastPushAt) > limit {
+		events = append(events, e.handleOffline(ctx, dr, now, model.ErrorOfflineTimeout)...)
+		dr.lastSnapshot = e.offlineSnapshot(dr, nowUnix, model.ErrorOfflineTimeout)
+	}
+	dr.mu.Unlock()
+
+	e.publish(ctx, nowUnix, events)
+}
+
+// IngestPush processes an authenticated HTTPS push observation from a roaming handheld.
+func (e *Engine) IngestPush(
+	ctx context.Context,
+	deviceID string,
+	clientSite string,
+	status *muos.StatusPayload,
+	detail *muos.DetailPayload,
+	tracker []muos.TrackerEntry,
+) error {
+	dr, ok := e.devices[deviceID]
+	if !ok {
+		return ErrUnknownDevice
+	}
+	if !dr.cfg.Push.Enabled {
+		return ErrPushDisabled
+	}
+
+	dr.mu.Lock()
+	now := e.nowFn()
+	nowUnix := now.Unix()
+	var events []model.Event
+
+	// Enforce device identity constraints on push payloads.
+	if dr.cfg.Identity.HasConstraint() {
+		if detail != nil {
+			if !detail.MatchesIdentity(dr.cfg.Identity) {
+				if last, seen := dr.lastMismatchEvent["push"]; !seen || now.Sub(last) >= 5*time.Minute {
+					dr.lastMismatchEvent["push"] = now
+					events = append(events, model.Event{
+						TS:         now,
+						Event:      "push_identity_mismatch",
+						DeviceID:   dr.cfg.ID,
+						DeviceName: dr.cfg.Name,
+						Site:       dr.cfg.Push.DefaultSite,
+						Payload: map[string]any{
+							"observed_serial": detail.System.Serial,
+							"observed_mac":    detail.Network.MAC,
+							"observed_host":   detail.Network.Hostname,
+						},
+					})
+				}
+				dr.mu.Unlock()
+				if len(events) > 0 {
+					e.publish(ctx, nowUnix, events)
+				}
+				return ErrIdentityMismatch
+			}
+			dr.identityConfirmed = true
+		} else if !dr.identityConfirmed {
+			dr.mu.Unlock()
+			return ErrIdentityRequired
+		}
+	}
+
+	if detail != nil {
+		dr.lastDetail = detail
+		dr.lastDetailAt = now
+	}
+	dr.lastPushAt = now
+
+	// Resolve site: gateway mapping > client-supplied site > default_site ("roaming").
+	site := strings.TrimSpace(clientSite)
+	if detail != nil && detail.Network != nil && detail.Network.Gateway != "" {
+		if mapped, found := dr.cfg.Push.SiteByGateway[strings.TrimSpace(detail.Network.Gateway)]; found && strings.TrimSpace(mapped) != "" {
+			site = strings.TrimSpace(mapped)
+		}
+	}
+	if site == "" {
+		site = dr.cfg.Push.DefaultSite
+	}
+
+	events = append(events, e.applyOnlineLocked(ctx, dr, now, site, status, detail, func(_ bool) ([]muos.TrackerEntry, bool) {
+		if tracker != nil {
+			return tracker, true
+		}
+		return nil, false
+	}, dr.cfg.Push.MaxClockSkew.Duration, dr.cfg.Push.FreshnessLimit.Duration)...)
+	dr.mu.Unlock()
+
+	e.publish(ctx, nowUnix, events)
+	return nil
 }
 
 // PollOnce synchronously polls every configured device once (useful in tests and one-shot checks).
@@ -179,7 +318,13 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 		}
 	}
 
+	// In hybrid mode (both pull and push enabled), skip marking offline if a fresh push arrived recently.
 	if !probe.Found {
+		if dr.cfg.Push.Enabled && !dr.lastPushAt.IsZero() && now.Sub(dr.lastPushAt) <= dr.cfg.Push.FreshnessLimit.Duration {
+			dr.mu.Unlock()
+			e.publish(ctx, nowUnix, events)
+			return true
+		}
 		events = append(events, e.handleOffline(ctx, dr, now, probe.ErrorClass)...)
 		dr.lastSnapshot = e.offlineSnapshot(dr, nowUnix, probe.ErrorClass)
 		dr.mu.Unlock()
@@ -226,10 +371,42 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 		dr.identityConfirmed = true
 	}
 
+	events = append(events, e.applyOnlineLocked(ctx, dr, now, site, status, detail, func(needTracker bool) ([]muos.TrackerEntry, bool) {
+		if !needTracker {
+			return nil, false
+		}
+		entries, terr := dr.client.FetchTracker(ctx, probe.Endpoint)
+		if terr != nil {
+			e.logger.Warn("tracker fetch failed", "device", dr.cfg.ID, "error_class", terr.Class)
+			return nil, false
+		}
+		return entries, true
+	}, dr.cfg.WebDashboard.MaxClockSkew.Duration, dr.cfg.WebDashboard.FreshnessLimit.Duration)...)
+	dr.mu.Unlock()
+
+	e.publish(ctx, nowUnix, events)
+	return true
+}
+
+func (e *Engine) applyOnlineLocked(
+	ctx context.Context,
+	dr *deviceRuntime,
+	now time.Time,
+	site string,
+	status *muos.StatusPayload,
+	detail *muos.DetailPayload,
+	getTracker func(needTracker bool) ([]muos.TrackerEntry, bool),
+	maxSkewDur time.Duration,
+	freshLimitDur time.Duration,
+) []model.Event {
+	nowUnix := now.Unix()
+	var events []model.Event
+	siteChanged := dr.state.LastSite != "" && dr.state.LastSite != site
+
 	// Symmetric clock-skew guard and stalled-source detection.
 	skew := status.Epoch - nowUnix
-	maxSkew := int64(dr.cfg.WebDashboard.MaxClockSkew.Duration.Seconds())
-	freshLimit := int64(dr.cfg.WebDashboard.FreshnessLimit.Duration.Seconds())
+	maxSkew := int64(maxSkewDur.Seconds())
+	freshLimit := int64(freshLimitDur.Seconds())
 	sourceClockValid := abs64(skew) <= maxSkew
 
 	stale := false
@@ -239,7 +416,7 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 		}
 	} else if status.Uptime != nil {
 		if dr.prevUptime != nil && *dr.prevUptime == *status.Uptime {
-			if !dr.sameUptimeSince.IsZero() && now.Sub(dr.sameUptimeSince) > dr.cfg.WebDashboard.FreshnessLimit.Duration {
+			if !dr.sameUptimeSince.IsZero() && now.Sub(dr.sameUptimeSince) > freshLimitDur {
 				stale = true
 			}
 		} else {
@@ -258,9 +435,7 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 		dr.lastSnapshot = e.offlineSnapshot(dr, nowUnix, model.ErrorStaleSource)
 		dr.lastSnapshot.Online = 1
 		dr.lastSnapshot.Site = site
-		dr.mu.Unlock()
-		e.publish(ctx, nowUnix, events)
-		return true
+		return events
 	}
 
 	wokeUp := !dr.wasOnline
@@ -345,19 +520,14 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 	sessionChanged, liveEvs := e.updateLiveSession(ctx, dr, now, site, status)
 	events = append(events, liveEvs...)
 
-	// Sync tracker.json on wake, on game switch/stop, or every tracker_interval.
+	// Sync tracker.json on wake, on game switch/stop, every tracker_interval, or whenever pushed.
 	needTracker := wokeUp || sessionChanged || dr.lastTrackerAt.IsZero() || now.Sub(dr.lastTrackerAt) >= dr.cfg.WebDashboard.TrackerInterval.Duration
 	var trackerTotalS int64 = dr.state.LastTrackerTotalS
-	if needTracker {
-		entries, terr := dr.client.FetchTracker(ctx, probe.Endpoint)
-		if terr == nil {
-			dr.lastTrackerAt = now
-			total, trEvs := e.ingestTracker(ctx, dr, now, site, entries)
-			trackerTotalS = total
-			events = append(events, trEvs...)
-		} else {
-			e.logger.Warn("tracker fetch failed", "device", dr.cfg.ID, "error_class", terr.Class)
-		}
+	if entries, ok := getTracker(needTracker); ok {
+		dr.lastTrackerAt = now
+		total, trEvs := e.ingestTracker(ctx, dr, now, site, entries)
+		trackerTotalS = total
+		events = append(events, trEvs...)
 	}
 
 	// Evaluate sleep drain on offline -> online transition (guarded against reboot and offline play).
@@ -386,10 +556,7 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 	}
 
 	dr.lastSnapshot = e.onlineSnapshot(ctx, dr, nowUnix, site, status, dr.lastDetail, sourceClockValid, skew)
-	dr.mu.Unlock()
-
-	e.publish(ctx, nowUnix, events)
-	return true
+	return events
 }
 
 func (e *Engine) handleOffline(ctx context.Context, dr *deviceRuntime, now time.Time, errClass model.ErrorClass) []model.Event {
@@ -872,7 +1039,7 @@ func (e *Engine) onlineSnapshot(
 			vals.Hostname = strPtrNonEmpty(detail.Network.Hostname)
 			vals.WiFiSignalDBM = copyIntPtr(detail.Network.Signal)
 			vals.WiFiFreqMHz = copyIntPtr(detail.Network.Frequency)
-			if dr.cfg.WebDashboard.ExposeSSID {
+			if dr.cfg.WebDashboard.ExposeSSID || dr.cfg.Push.ExposeSSID {
 				vals.WiFiSSID = strPtrNonEmpty(detail.Network.SSID)
 			}
 		}

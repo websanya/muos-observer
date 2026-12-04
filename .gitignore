@@ -10,11 +10,14 @@ dist/
 *.jsonl
 muos.json
 
-# Local configs containing real IPs, serials, MACs, or tokens
+# Local configs & secrets containing real IPs, serials, MACs, or tokens
 config.yaml
 config.yml
 *.local.yaml
 *.local.yml
+*.env
+*.token
+!scripts/*.env.example
 presets/**/config.yaml
 presets/**/config.yml
 tmp/

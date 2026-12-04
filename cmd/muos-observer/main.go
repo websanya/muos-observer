@@ -23,7 +23,7 @@ import (
 	"github.com/websanya/muos-observer/internal/store"
 )
 
-var version = "0.2.0"
+var version = "0.3.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -237,11 +237,18 @@ func cmdRun(args []string) error {
 
 	var httpSrv *httpserver.Server
 	if cfg.Sinks.HTTP.Enabled {
-		httpSrv = httpserver.New(cfg.Sinks.HTTP, eng, st)
+		httpSrv, err = httpserver.New(cfg.Sinks.HTTP, cfg.Devices, eng, eng, st)
+		if err != nil {
+			return fmt.Errorf("init http server: %w", err)
+		}
 		if err := httpSrv.Start(); err != nil {
 			return fmt.Errorf("start http server on %s: %w", cfg.Sinks.HTTP.Listen, err)
 		}
-		logger.Info("http server listening", "addr", cfg.Sinks.HTTP.Listen, "api", cfg.Sinks.HTTP.API.Enabled)
+		logger.Info("http server listening",
+			"addr", cfg.Sinks.HTTP.Listen,
+			"api", cfg.Sinks.HTTP.API.Enabled,
+			"ingest", cfg.Sinks.HTTP.Ingest.Enabled,
+		)
 	}
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

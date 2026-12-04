@@ -50,12 +50,44 @@ type StoreConfig struct {
 }
 
 type DeviceConfig struct {
-	ID           string              `yaml:"id"`
-	Name         string              `yaml:"name"`
-	Model        string              `yaml:"model"`
-	Identity     IdentityConfig      `yaml:"identity"`
-	WebDashboard WebDashboardConfig  `yaml:"web_dashboard"`
-	SyncthingDir SyncthingDirConfig  `yaml:"syncthing_dir"`
+	ID           string             `yaml:"id"`
+	Name         string             `yaml:"name"`
+	Model        string             `yaml:"model"`
+	Identity     IdentityConfig     `yaml:"identity"`
+	WebDashboard WebDashboardConfig `yaml:"web_dashboard"`
+	Push         PushConfig         `yaml:"push"`
+	SyncthingDir SyncthingDirConfig `yaml:"syncthing_dir"`
+}
+
+type PushConfig struct {
+	Enabled              bool              `yaml:"enabled"`
+	Token                string            `yaml:"token"`
+	TokenFile            string            `yaml:"token_file"`
+	TokenEnv             string            `yaml:"token_env"`
+	DefaultSite          string            `yaml:"default_site"`
+	FreshnessLimit       Duration          `yaml:"freshness_limit"`
+	MaxClockSkew         Duration          `yaml:"max_clock_skew"`
+	SessionGrace         Duration          `yaml:"session_grace"`
+	ExposeSSID           bool              `yaml:"expose_ssid"`
+	MaxCompressedBytes   int64             `yaml:"max_compressed_bytes"`
+	MaxUncompressedBytes int64             `yaml:"max_uncompressed_bytes"`
+	RateLimitPerMin      int               `yaml:"rate_limit_per_min"`
+	SiteByGateway        map[string]string `yaml:"site_by_gateway"`
+}
+
+// ResolveToken loads the device push bearer token from token_file, token_env, or inline token.
+func (p PushConfig) ResolveToken() (string, error) {
+	if p.TokenFile != "" {
+		raw, err := os.ReadFile(p.TokenFile)
+		if err != nil {
+			return "", fmt.Errorf("read push.token_file %q: %w", p.TokenFile, err)
+		}
+		return strings.TrimSpace(string(raw)), nil
+	}
+	if p.TokenEnv != "" {
+		return strings.TrimSpace(os.Getenv(p.TokenEnv)), nil
+	}
+	return strings.TrimSpace(p.Token), nil
 }
 
 type IdentityConfig struct {
@@ -150,6 +182,7 @@ type HTTPSinkConfig struct {
 	Enabled bool              `yaml:"enabled"`
 	Listen  string            `yaml:"listen"`
 	API     HTTPFeatureConfig `yaml:"api"`
+	Ingest  HTTPFeatureConfig `yaml:"ingest"`
 	Metrics HTTPFeatureConfig `yaml:"metrics"`
 }
 
@@ -259,6 +292,29 @@ func (c *Config) applyDefaults() {
 		for j := range wd.Endpoints {
 			wd.Endpoints[j].URL = strings.TrimRight(strings.TrimSpace(wd.Endpoints[j].URL), "/")
 		}
+
+		p := &c.Devices[i].Push
+		if p.DefaultSite == "" {
+			p.DefaultSite = "roaming"
+		}
+		if p.FreshnessLimit.Duration == 0 {
+			p.FreshnessLimit.Duration = wd.FreshnessLimit.Duration
+		}
+		if p.MaxClockSkew.Duration == 0 {
+			p.MaxClockSkew.Duration = wd.MaxClockSkew.Duration
+		}
+		if p.SessionGrace.Duration == 0 {
+			p.SessionGrace.Duration = wd.SessionGrace.Duration
+		}
+		if p.MaxCompressedBytes == 0 {
+			p.MaxCompressedBytes = 1 << 20 // 1 MiB compressed cap
+		}
+		if p.MaxUncompressedBytes == 0 {
+			p.MaxUncompressedBytes = 4 << 20 // 4 MiB uncompressed cap (anti gzip-bomb)
+		}
+		if p.RateLimitPerMin == 0 {
+			p.RateLimitPerMin = 30
+		}
 	}
 
 	if c.Sinks.FileSnapshot.Mode == "" {
@@ -303,8 +359,23 @@ func (c *Config) Validate() error {
 		}
 		seenIDs[d.ID] = struct{}{}
 
-		if !d.WebDashboard.Enabled && !d.SyncthingDir.Enabled {
-			return fmt.Errorf("device %q: at least one source must be enabled", d.ID)
+		if !d.WebDashboard.Enabled && !d.Push.Enabled && !d.SyncthingDir.Enabled {
+			return fmt.Errorf("device %q: at least one source (web_dashboard, push, or syncthing_dir) must be enabled", d.ID)
+		}
+		if d.Push.Enabled {
+			if !c.Sinks.HTTP.Enabled || !c.Sinks.HTTP.Ingest.Enabled {
+				return fmt.Errorf("device %q: push.enabled requires sinks.http.enabled and sinks.http.ingest.enabled", d.ID)
+			}
+			tok, err := d.Push.ResolveToken()
+			if err != nil {
+				return fmt.Errorf("device %q: %w", d.ID, err)
+			}
+			if len(tok) < 32 {
+				return fmt.Errorf("device %q: push bearer token must be at least 32 characters (use token_file, token_env, or token)", d.ID)
+			}
+			if d.Push.MaxCompressedBytes <= 0 || d.Push.MaxUncompressedBytes <= 0 {
+				return fmt.Errorf("device %q: push body limits must be positive", d.ID)
+			}
 		}
 		if d.WebDashboard.Enabled {
 			if len(d.WebDashboard.Endpoints) == 0 {

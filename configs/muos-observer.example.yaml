@@ -48,7 +48,27 @@ devices:
         - site: travel
           url: http://10.10.0.50
 
-    # (v0.2) Optional offline catch-up from a Syncthing-synced MUOS/info/track
+    # Optional HTTPS Push mode (works from ANY internet / hotel / hotspot over port 443).
+    # Drop scripts/muos-push.sh + scripts/muos-observer.env into MUOS/init/ on the handheld.
+    # Can be used standalone (web_dashboard.enabled: false) or hybrid alongside pull endpoints.
+    push:
+      enabled: false
+      token_file: /etc/muos-observer/rg40xxh.token
+      # token_env: MUOS_RG40XXH_TOKEN
+      default_site: roaming
+      freshness_limit: 180s
+      max_clock_skew: 60s
+      session_grace: 150s
+      expose_ssid: false
+      max_compressed_bytes: 1048576
+      max_uncompressed_bytes: 4194304
+      rate_limit_per_min: 30
+      # Optional: automatically tag site by handheld's reported network.gateway
+      site_by_gateway:
+        "192.168.1.1": home
+        "172.20.10.1": mobile-hotspot
+
+    # (v0.4) Optional offline catch-up from a Syncthing-synced MUOS/info/track
     # directory (recommended: Send Only on handheld -> Receive Only on server).
     syncthing_dir:
       enabled: false
@@ -88,14 +108,16 @@ sinks:
     path: /var/log/muos-observer/events.jsonl
     mode: "0640"
 
-  # 3. (v0.1) Unified HTTP server (/healthz, Grafana Infinity API, v0.2 /metrics)
+  # 3. Unified HTTP server (/healthz, Grafana Infinity API, HTTPS Push ingest, v0.4 /metrics)
   http:
     enabled: true
     listen: 127.0.0.1:9477
     api:
       enabled: true             # /api/v1/status, /games, /sessions, /wrapped
+    ingest:
+      enabled: false            # POST /api/v1/ingest/{device_id} (enable when push.enabled is true)
     metrics:
-      enabled: false            # (v0.2) /metrics for Prometheus (low-cardinality only)
+      enabled: false            # (v0.4) /metrics for Prometheus (low-cardinality only)
 
   # 4. (v0.1) Direct Loki HTTP push (JSON+gzip; use if you don't run local Alloy)
   loki_http:
