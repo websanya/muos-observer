@@ -8,6 +8,8 @@
 
 Self-hosted playtime tracker, Gaming Wrapped card generator, and battery telemetry daemon for handhelds running muOS Andromeda (2606.0+). All data stays in a local SQLite database on your own machine, with zero cloud accounts and zero microSD writes on the handheld.
 
+Interactive preview and documentation site: [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/)
+
 <p align="center">
   <img src="docs/assets/wrapped-card-demo.svg" alt="muOS Gaming Wrapped sample card" width="420">
 </p>
