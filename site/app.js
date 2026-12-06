@@ -6,9 +6,9 @@
 (function () {
   "use strict";
 
-  // Centralized links. Flip neoretroUrl to "https://websanya.github.io/muos-neoretro/" once live.
+  // Centralized links (synced with https://websanya.github.io/muos-neoretro/).
   const ECOSYSTEM_LINKS = {
-    neoretroUrl: "https://github.com/websanya/muos-neoretro",
+    neoretroUrl: "https://websanya.github.io/muos-neoretro/",
     repoUrl: "https://github.com/websanya/muos-observer",
     releaseUrl: "https://github.com/websanya/muos-observer/releases/tag/v1.1.1",
     docsArchUrl: "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md",
@@ -730,7 +730,7 @@
           kicker: "Companion project",
           title: "NeoRetro Theme for muOS",
           body: "Match your handheld screen to this page with Daylight paper and Midnight plum themes built for muOS.",
-          cta: "View muos-neoretro on GitHub"
+          cta: "Explore NeoRetro for muOS"
         },
         repoTitle: "muos-observer v1.1.1",
         repoBody: "Open source under the MIT License. Written in Go with pure-Go SQLite and zero runtime CGO dependencies.",
@@ -1154,7 +1154,7 @@
           kicker: "Парный проект",
           title: "Тема NeoRetro для muOS",
           body: "Оформите экран самой портативной консоли в тех же палитрах Daylight и Midnight, которые использованы на этой странице.",
-          cta: "Открыть muos-neoretro на GitHub"
+          cta: "Открыть NeoRetro для muOS"
         },
         repoTitle: "muos-observer v1.1.1",
         repoBody: "Открытый исходный код под лицензией MIT. Написан на Go со встроенным SQLite без зависимости от CGO.",
