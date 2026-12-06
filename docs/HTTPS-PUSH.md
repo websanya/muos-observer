@@ -1,5 +1,7 @@
 # Anywhere Telemetry via HTTPS Push (`POST /api/v1/ingest/{device_id}`)
 
+**English** | [Русский](HTTPS-PUSH.ru.md)
+
 If your muOS handheld travels across home, office, hotels, or mobile hotspots, **HTTPS Push mode** lets it send telemetry from **any internet connection over port 443** without opening LAN ports, configuring router DNAT, or running 24/7 VPN/Tailscale on the handheld.
 
 ## How It Works

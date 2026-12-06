@@ -17,6 +17,19 @@
     licenseUrl: "https://github.com/websanya/muos-observer/blob/main/LICENSE"
   };
 
+  const LOCALIZED_DOC_LINKS = {
+    en: {
+      docsArchUrl: "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md",
+      docsPushUrl: "https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md",
+      docsDashboardsUrl: "https://github.com/websanya/muos-observer/blob/main/dashboards/README.md"
+    },
+    ru: {
+      docsArchUrl: "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.ru.md",
+      docsPushUrl: "https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.ru.md",
+      docsDashboardsUrl: "https://github.com/websanya/muos-observer/blob/main/dashboards/README.ru.md"
+    }
+  };
+
   // Literal canonical system strings match muOS Andromeda tracker.json and cmd/muos-observer/demo.go.
   const WRAPPED_DATA = {
     rg40xxh: {
@@ -1212,9 +1225,13 @@
   }
 
   function applyEcosystemLinks() {
+    const localized = LOCALIZED_DOC_LINKS[state.lang] || LOCALIZED_DOC_LINKS.en;
     document.querySelectorAll("[data-eco-link]").forEach(function (el) {
       const key = el.getAttribute("data-eco-link");
-      if (key && ECOSYSTEM_LINKS[key]) {
+      if (!key) return;
+      if (localized[key]) {
+        el.setAttribute("href", localized[key]);
+      } else if (ECOSYSTEM_LINKS[key]) {
         el.setAttribute("href", ECOSYSTEM_LINKS[key]);
       }
     });
@@ -1636,6 +1653,7 @@
       clearUrlParam("lang");
     }
 
+    applyEcosystemLinks();
     renderWrappedPlayground();
     renderSleepWidget();
     renderStackPanel();

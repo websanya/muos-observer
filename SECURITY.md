@@ -1,5 +1,7 @@
 # Security policy
 
+**English** | [Русский](SECURITY.ru.md)
+
 ## Supported versions
 
 Security fixes apply to the `v1.1.x` release series on the `main` branch.

@@ -1,5 +1,7 @@
 # Dashboards and Zabbix templates
 
+**English** | [Русский](README.ru.md)
+
 ## 1. Standalone Prometheus + Grafana dashboard (`grafana-prometheus-only.json`)
 
 Use this dashboard if you run Prometheus and Grafana without Zabbix or Loki.

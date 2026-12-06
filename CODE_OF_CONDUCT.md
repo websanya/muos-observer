@@ -1,5 +1,7 @@
 # Code of conduct
 
+**English** | [Русский](CODE_OF_CONDUCT.ru.md)
+
 ## Expected behavior
 
 Treat contributors and users with respect in issues, pull requests, and discussions. Aim technical feedback at the code and fixtures rather than the author.

@@ -1,5 +1,7 @@
 # Changelog
 
+**English** | [Русский](CHANGELOG.ru.md)
+
 All notable changes to `muos-observer` are documented in this file.
 
 ## [1.1.1] - 2026-12-06

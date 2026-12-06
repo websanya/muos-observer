@@ -1,5 +1,7 @@
 # `muos-observer` — Architecture & Design
 
+**English** | [Русский](ARCHITECTURE.ru.md)
+
 `muos-observer` is a static Go daemon (`CGO_ENABLED=0`) that connects retro gaming handhelds running **muOS Andromeda (`2606.0+`)** to **Zabbix, Loki, and Grafana** without requiring a heavy exporter on the handheld.
 
 ## 1. Design Principles

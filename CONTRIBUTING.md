@@ -1,5 +1,7 @@
 # Contributing to muos-observer
 
+**English** | [Русский](CONTRIBUTING.ru.md)
+
 Submit bug reports, sanitized fixtures from new muOS releases or handheld models, and pull requests.
 
 ## Sharing fixtures from new muOS builds or handhelds
