@@ -136,7 +136,7 @@ muos.example.com {
    ```
    Copy `muos-observer-rg40xxh.muxzip` into `/ARCHIVE` on your SD card, then run **Applications -> Archive Manager** on the handheld and reboot. Keep this `.muxzip` private because it contains your Bearer token.
 3. **Option B (Manual SSH install):**
-   Copy [`scripts/muos-push.sh`](../scripts/muos-push.sh) to `/mnt/mmc/MUOS/init/muos-observer-push.sh` (`chmod +x`), create `/mnt/mmc/MUOS/init/muos-observer.env` (`chmod 600`) based on [`scripts/muos-observer.env.example`](../scripts/muos-observer.env.example), and run `/mnt/mmc/MUOS/init/muos-observer-push.sh`.
+   Copy [`scripts/muos-push.sh`](../scripts/muos-push.sh) to `/run/muos/storage/init/muos-observer-push.sh` (`chmod +x`), create `/run/muos/storage/init/muos-observer.env` (`chmod 600`) based on [`scripts/muos-observer.env.example`](../scripts/muos-observer.env.example), and run `/run/muos/storage/init/muos-observer-push.sh`. (Using `/run/muos/storage/init/` works automatically on both single-SD and dual-SD muOS setups.)
 
 The script self-daemonizes so boot is never delayed, stores temporary buffers strictly in `/tmp` (zero microSD writes), skips immediately when Wi-Fi is off, and sends `tracker.json` only when its hash changes.
 

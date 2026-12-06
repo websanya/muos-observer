@@ -2,15 +2,27 @@
 # muos-observer push daemon for muOS Andromeda (BusyBox / POSIX sh)
 #
 # Install on handheld:
-#   1. Copy this file to /mnt/mmc/MUOS/init/muos-observer-push.sh (chmod +x)
-#   2. Copy scripts/muos-observer.env.example to /mnt/mmc/MUOS/init/muos-observer.env
-#      and set INGEST_URL and INGEST_TOKEN (chmod 600)
+#   Option A (recommended, no SSH): build a .muxzip with `muos-observer pack-muxzip`,
+#     copy it to /ARCHIVE on your SD card, and install via Applications -> Archive Manager.
+#   Option B (manual SSH):
+#     1. Copy this file to /run/muos/storage/init/muos-observer-push.sh (chmod +x)
+#     2. Copy scripts/muos-observer.env.example to /run/muos/storage/init/muos-observer.env
+#        and set INGEST_URL and INGEST_TOKEN (chmod 600)
 #   3. Enable: Configuration -> General Settings -> Advanced -> User Init Scripts
 #   4. Enable: Configuration -> Connectivity -> Web Services -> Web Dashboard
 #
 # Zero writes to microSD (uses /tmp tmpfs only); skips immediately when Wi-Fi is offline.
 
-ENV_FILE="${MUOS_OBSERVER_ENV:-/mnt/mmc/MUOS/init/muos-observer.env}"
+SCRIPT_DIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo "/run/muos/storage/init")
+if [ -n "${MUOS_OBSERVER_ENV:-}" ]; then
+    ENV_FILE="$MUOS_OBSERVER_ENV"
+elif [ -r "${SCRIPT_DIR}/muos-observer.env" ]; then
+    ENV_FILE="${SCRIPT_DIR}/muos-observer.env"
+elif [ -r "/run/muos/storage/init/muos-observer.env" ]; then
+    ENV_FILE="/run/muos/storage/init/muos-observer.env"
+else
+    ENV_FILE="/mnt/mmc/MUOS/init/muos-observer.env"
+fi
 PID_FILE="/tmp/muos-observer-push.pid"
 
 # Self-daemonize when invoked by muOS User Init Scripts so boot is never blocked.

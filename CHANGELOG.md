@@ -2,6 +2,11 @@
 
 All notable changes to `muos-observer` are documented in this file.
 
+## [1.1.1] - 2026-12-06
+
+### Fixed
+- **Dual-SD muOS support in `scripts/muos-push.sh` and `pack-muxzip`:** `muos-push.sh` now resolves `muos-observer.env` relative to its own script directory (`dirname "$0"`), falling back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`. Verified on live dual-SD muOS Andromeda (`2606.0_ANDROMEDA`) where Archive Manager extracts `init/` to `/run/muos/storage/init/` (SD2).
+
 ## [1.1.0] - 2026-12-06
 
 ### Added
