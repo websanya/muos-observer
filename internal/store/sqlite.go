@@ -172,8 +172,22 @@ CREATE TABLE IF NOT EXISTS sessions (
 	PRIMARY KEY (device_id, game_key, start_at)
 );
 
+CREATE TABLE IF NOT EXISTS sleep_drain_events (
+	device_id TEXT NOT NULL,
+	measured_at INTEGER NOT NULL,
+	site TEXT NOT NULL DEFAULT '',
+	sleep_duration_s INTEGER NOT NULL,
+	battery_before_pct INTEGER NOT NULL,
+	battery_after_pct INTEGER NOT NULL,
+	drain_pct REAL NOT NULL,
+	drain_rate_pct_per_h REAL NOT NULL,
+	PRIMARY KEY (device_id, measured_at)
+);
+
 CREATE INDEX IF NOT EXISTS idx_sessions_start_desc ON sessions (device_id, start_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sessions_start_all ON sessions (start_at DESC);
 CREATE INDEX IF NOT EXISTS idx_games_total_time ON games (device_id, total_time_s DESC);
+CREATE INDEX IF NOT EXISTS idx_sleep_drain_at ON sleep_drain_events (measured_at DESC);
 `
 	if _, err := s.db.Exec(ddl); err != nil {
 		return fmt.Errorf("migrate sqlite schema: %w", err)
@@ -430,51 +444,263 @@ FROM sessions ORDER BY start_at DESC LIMIT ?`, limit)
 	return out, rows.Err()
 }
 
+// WrappedFilter scopes a Wrapped query by optional device and [From, To) Unix timestamp range.
+type WrappedFilter struct {
+	DeviceID string
+	Period   string
+	From     int64
+	To       int64
+}
+
+func (s *Store) InsertSleepDrain(ctx context.Context, r model.SleepDrainRecord) error {
+	_, err := s.db.ExecContext(ctx, `
+INSERT OR IGNORE INTO sleep_drain_events (
+	device_id, measured_at, site, sleep_duration_s,
+	battery_before_pct, battery_after_pct, drain_pct, drain_rate_pct_per_h
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		r.DeviceID, r.MeasuredAt, r.Site, r.SleepDurationS,
+		r.BatteryBeforePct, r.BatteryAfterPct, r.DrainPct, r.DrainRatePctPerH,
+	)
+	return err
+}
+
 func (s *Store) Wrapped(ctx context.Context, deviceID string) (*model.WrappedSummary, error) {
+	return s.WrappedFiltered(ctx, WrappedFilter{DeviceID: deviceID, Period: "all"})
+}
+
+func (s *Store) WrappedFiltered(ctx context.Context, f WrappedFilter) (*model.WrappedSummary, error) {
+	period := f.Period
+	if period == "" {
+		period = "all"
+	}
+	filtered := f.From > 0 || f.To > 0
+
 	out := &model.WrappedSummary{
-		GeneratedAt: time.Now().UTC().Unix(),
-		DeviceID:    deviceID,
-		BySystem:    make([]model.BreakdownItem, 0),
-		ByCore:      make([]model.BreakdownItem, 0),
-		ByRuntime:   make([]model.BreakdownItem, 0),
+		GeneratedAt:        time.Now().UTC().Unix(),
+		DeviceID:           f.DeviceID,
+		Period:             period,
+		From:               f.From,
+		To:                 f.To,
+		SessionHistoryOnly: filtered,
+		BySystem:           make([]model.BreakdownItem, 0),
+		ByCore:             make([]model.BreakdownItem, 0),
+		ByRuntime:          make([]model.BreakdownItem, 0),
+		BySite:             make([]model.BreakdownItem, 0),
+		TopGames:           make([]model.GameRecord, 0),
+		RecentSessions:     make([]model.SessionRecord, 0),
 	}
 
-	where := ""
-	var args []any
-	if deviceID != "" {
-		where = " WHERE device_id = ?"
-		args = append(args, deviceID)
-	}
+	sessWhere, sessArgs := buildRangeWhere("device_id", "start_at", f.DeviceID, f.From, f.To)
 
+	var sessCount int
+	var sessLongest int64
+	var sessSuspends int
 	if err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*), COALESCE(SUM(launches),0), COALESCE(SUM(total_time_s),0) FROM games`+where, args...,
-	).Scan(&out.TotalTitles, &out.TotalLaunches, &out.TotalPlaytimeS); err != nil {
+		`SELECT COUNT(*), COALESCE(MAX(length_s), 0), COALESCE(SUM(suspends), 0) FROM sessions`+sessWhere,
+		sessArgs...,
+	).Scan(&sessCount, &sessLongest, &sessSuspends); err != nil {
 		return nil, err
 	}
-
-	if err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM sessions`+where, args...,
-	).Scan(&out.SessionCount); err != nil {
-		return nil, err
-	}
+	out.SessionCount = sessCount
+	out.LongestSessionS = sessLongest
+	out.TotalSuspends = sessSuspends
 
 	var err error
-	if out.BySystem, err = s.breakdown(ctx, "system", where, args); err != nil {
+	if !filtered {
+		gWhere, gArgs := buildRangeWhere("device_id", "", f.DeviceID, 0, 0)
+		var gameLongest int64
+		if err := s.db.QueryRowContext(ctx,
+			`SELECT COUNT(*), COALESCE(SUM(launches),0), COALESCE(SUM(total_time_s),0), COALESCE(MAX(longest_session_s),0) FROM games`+gWhere,
+			gArgs...,
+		).Scan(&out.TotalTitles, &out.TotalLaunches, &out.TotalPlaytimeS, &gameLongest); err != nil {
+			return nil, err
+		}
+		if gameLongest > out.LongestSessionS {
+			out.LongestSessionS = gameLongest
+		}
+		if out.BySystem, err = s.breakdown(ctx, "system", gWhere, gArgs); err != nil {
+			return nil, err
+		}
+		if out.ByCore, err = s.breakdown(ctx, "last_core", gWhere, gArgs); err != nil {
+			return nil, err
+		}
+		if out.ByRuntime, err = s.breakdown(ctx, "last_runtime", gWhere, gArgs); err != nil {
+			return nil, err
+		}
+		if out.TopGames, err = s.ListGames(ctx, f.DeviceID, 25); err != nil {
+			return nil, err
+		}
+	} else {
+		if err := s.db.QueryRowContext(ctx,
+			`SELECT COUNT(DISTINCT game_key), COUNT(*), COALESCE(SUM(length_s), 0) FROM sessions`+sessWhere,
+			sessArgs...,
+		).Scan(&out.TotalTitles, &out.TotalLaunches, &out.TotalPlaytimeS); err != nil {
+			return nil, err
+		}
+		if out.BySystem, err = s.sessionBreakdown(ctx, "system", sessWhere, sessArgs); err != nil {
+			return nil, err
+		}
+		if out.ByCore, err = s.sessionBreakdown(ctx, "core", sessWhere, sessArgs); err != nil {
+			return nil, err
+		}
+		if out.ByRuntime, err = s.sessionBreakdown(ctx, "runtime", sessWhere, sessArgs); err != nil {
+			return nil, err
+		}
+		if out.TopGames, err = s.topGamesFromSessions(ctx, sessWhere, sessArgs, 25); err != nil {
+			return nil, err
+		}
+	}
+
+	if out.BySite, err = s.sessionBreakdown(ctx, "site", sessWhere, sessArgs); err != nil {
 		return nil, err
 	}
-	if out.ByCore, err = s.breakdown(ctx, "last_core", where, args); err != nil {
+	for _, b := range out.BySite {
+		if b.Name != "" && b.Name != "unknown" {
+			out.FavoriteSite = b.Name
+			break
+		}
+	}
+
+	if out.RecentSessions, err = s.listSessionsFiltered(ctx, sessWhere, sessArgs, 50); err != nil {
 		return nil, err
 	}
-	if out.ByRuntime, err = s.breakdown(ctx, "last_runtime", where, args); err != nil {
+
+	drainWhere, drainArgs := buildRangeWhere("device_id", "measured_at", f.DeviceID, f.From, f.To)
+	var drainSamples int
+	var avgDrain sql.NullFloat64
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*), AVG(drain_rate_pct_per_h) FROM sleep_drain_events`+drainWhere,
+		drainArgs...,
+	).Scan(&drainSamples, &avgDrain); err != nil {
 		return nil, err
 	}
-	if out.TopGames, err = s.ListGames(ctx, deviceID, 25); err != nil {
-		return nil, err
+	out.SleepDrainSamples = drainSamples
+	if avgDrain.Valid && drainSamples > 0 {
+		v := float64(int64(avgDrain.Float64*100+0.5)) / 100
+		out.AvgSleepDrainPctPerH = &v
 	}
-	if out.RecentSessions, err = s.ListSessions(ctx, deviceID, 50); err != nil {
-		return nil, err
-	}
+
 	return out, nil
+}
+
+func buildRangeWhere(devCol, tsCol, deviceID string, from, to int64) (string, []any) {
+	var clauses []string
+	var args []any
+	if deviceID != "" {
+		clauses = append(clauses, devCol+" = ?")
+		args = append(args, deviceID)
+	}
+	if tsCol != "" && from > 0 {
+		clauses = append(clauses, tsCol+" >= ?")
+		args = append(args, from)
+	}
+	if tsCol != "" && to > 0 {
+		clauses = append(clauses, tsCol+" < ?")
+		args = append(args, to)
+	}
+	if len(clauses) == 0 {
+		return "", nil
+	}
+	out := " WHERE " + clauses[0]
+	for _, c := range clauses[1:] {
+		out += " AND " + c
+	}
+	return out, args
+}
+
+func (s *Store) sessionBreakdown(ctx context.Context, col, where string, args []any) ([]model.BreakdownItem, error) {
+	q := fmt.Sprintf(`
+SELECT COALESCE(NULLIF(%s, ''), 'unknown') AS grp,
+       COALESCE(SUM(length_s), 0),
+       COUNT(*),
+       COUNT(DISTINCT game_key)
+FROM sessions%s
+GROUP BY grp
+ORDER BY SUM(length_s) DESC, grp ASC`, col, where)
+
+	rows, err := s.db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]model.BreakdownItem, 0)
+	for rows.Next() {
+		var item model.BreakdownItem
+		if err := rows.Scan(&item.Name, &item.TimeS, &item.Launches, &item.Titles); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) topGamesFromSessions(ctx context.Context, where string, args []any, limit int) ([]model.GameRecord, error) {
+	q := `
+SELECT device_id, game_key, MAX(game_name), MAX(system), COUNT(*),
+       COALESCE(SUM(length_s), 0), MIN(start_at), MAX(end_at),
+       MAX(length_s), MAX(core), MAX(runtime), MAX(mode), MAX(recorded_at)
+FROM sessions` + where + `
+GROUP BY device_id, game_key
+ORDER BY SUM(length_s) DESC, MAX(end_at) DESC
+LIMIT ?`
+	qArgs := append(append([]any{}, args...), limit)
+	rows, err := s.db.QueryContext(ctx, q, qArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]model.GameRecord, 0)
+	for rows.Next() {
+		var g model.GameRecord
+		if err := rows.Scan(
+			&g.DeviceID, &g.GameKey, &g.Name, &g.System, &g.Launches,
+			&g.TotalTimeS, &g.FirstPlayedAt, &g.LastPlayedAt,
+			&g.LongestSessS, &g.LastCore, &g.LastRuntime, &g.LastMode, &g.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, g)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) listSessionsFiltered(ctx context.Context, where string, args []any, limit int) ([]model.SessionRecord, error) {
+	q := `
+SELECT device_id, game_key, game_name, system, start_at, end_at, length_s,
+       core, runtime, mode, site, battery_delta, temperature_c, governor,
+       suspends, ended, exit_code, origin, approximate, recorded_at
+FROM sessions` + where + `
+ORDER BY start_at DESC
+LIMIT ?`
+	qArgs := append(append([]any{}, args...), limit)
+	rows, err := s.db.QueryContext(ctx, q, qArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]model.SessionRecord, 0)
+	for rows.Next() {
+		var r model.SessionRecord
+		var bat, exitCode sql.NullInt64
+		var temp sql.NullFloat64
+		var approx int
+		if err := rows.Scan(
+			&r.DeviceID, &r.GameKey, &r.GameName, &r.System, &r.StartAt, &r.EndAt, &r.LengthS,
+			&r.Core, &r.Runtime, &r.Mode, &r.Site, &bat, &temp, &r.Governor,
+			&r.Suspends, &r.Ended, &exitCode, &r.Origin, &approx, &r.RecordedAt,
+		); err != nil {
+			return nil, err
+		}
+		r.BatteryDelta = nullIntPtr(bat)
+		r.TemperatureC = nullFloatPtr(temp)
+		r.ExitCode = nullIntPtr(exitCode)
+		r.Approximate = approx != 0
+		out = append(out, r)
+	}
+	return out, rows.Err()
 }
 
 func (s *Store) breakdown(ctx context.Context, col, where string, args []any) ([]model.BreakdownItem, error) {

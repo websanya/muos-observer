@@ -17,6 +17,7 @@ config.yml
 *.local.yml
 *.env
 *.token
+*.muxzip
 !scripts/*.env.example
 presets/**/config.yaml
 presets/**/config.yml

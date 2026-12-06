@@ -1,7 +1,6 @@
 services:
   muos-observer:
-    image: muos-observer:1.0.0
-    build: ../..
+    image: ghcr.io/websanya/muos-observer:latest
     restart: unless-stopped
     volumes:
       - ./config.yaml:/etc/muos-observer/config.yaml:ro

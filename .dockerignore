@@ -9,4 +9,5 @@ tmp/
 *.jsonl
 config.yaml
 *.local.yaml
+*.muxzip
 .DS_Store

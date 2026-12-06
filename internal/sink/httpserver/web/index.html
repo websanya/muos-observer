@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>muos-observer</title>
+  <style>
+    :root { --bg: #0b1020; --card: #111827; --border: #1f2937; --fg: #f3f4f6; --muted: #9ca3af; --blue: #38bdf8; --green: #4ade80; --orange: #fb923c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.02em; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .btn { display: inline-block; padding: 10px 18px; border-radius: 10px; background: var(--blue); color: #0b1020; font-weight: 700; text-decoration: none; font-size: 0.95rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .on { background: rgba(74, 222, 128, 0.16); color: var(--green); }
+    .off { background: rgba(156, 163, 175, 0.16); color: var(--muted); }
+    .row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 0.94rem; }
+    .k { color: var(--muted); }
+    .game { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>muos-observer</h1>
+        <div class="sub mono" id="meta">Loading status...</div>
+      </div>
+      <a class="btn" href="/wrapped">Open Gaming Wrapped &rarr;</a>
+    </header>
+
+    <div class="grid" id="devices"></div>
+
+    <div class="card">
+      <h2>Top Played Games</h2>
+      <table>
+        <thead><tr><th>Game</th><th>System</th><th>Launches</th><th>Playtime</th></tr></thead>
+        <tbody id="top-games"><tr><td colspan="4" class="k">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    function fmtDur(s) {
+      if (!s || s <= 0) return '0m';
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    }
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+    async function refresh() {
+      const [st, wr] = await Promise.all([
+        fetch('/api/v1/status').then(r => r.json()),
+        fetch('/api/v1/wrapped').then(r => r.json()),
+      ]);
+      document.getElementById('meta').textContent =
+        `v${st.observer.version} | ${Object.keys(st.devices || {}).length} device(s) | ${wr.total_titles} titles | ${fmtDur(wr.total_playtime_s)} total`;
+
+      const devBox = document.getElementById('devices');
+      devBox.innerHTML = '';
+      for (const dev of Object.values(st.devices || {})) {
+        const c = el('div', 'card');
+        const top = el('div', 'row');
+        top.append(el('strong', '', dev.name || dev.id));
+        top.append(el('span', 'pill ' + (dev.online ? 'on' : 'off'), dev.online ? 'Online' : 'Sleeping'));
+        c.append(top);
+        const v = dev.values || {};
+        const addRow = (k, val) => {
+          const r = el('div', 'row');
+          r.append(el('span', 'k', k), el('span', 'mono', val));
+          c.append(r);
+        };
+        addRow('Site', dev.site || dev.last_site || 'n/a');
+        addRow('Battery', v.battery_percent != null ? `${v.battery_percent}%${v.battery_charging ? ' (charging)' : ''}` : 'sleeping');
+        addRow('SoC Temp', v.cpu_temp_c != null ? `${v.cpu_temp_c.toFixed(1)} C` : 'n/a');
+        addRow('Wi-Fi', v.wifi_signal_dbm != null ? `${v.wifi_signal_dbm} dBm` : 'n/a');
+        if (v.sleep_drain_rate_pct_per_h != null) addRow('Sleep Drain', `${v.sleep_drain_rate_pct_per_h.toFixed(2)}%/h`);
+        if (v.active_game) {
+          const g = el('div', 'game');
+          g.append(el('div', 'k', 'Now Playing'), el('strong', '', v.active_game));
+          c.append(g);
+        }
+        devBox.append(c);
+      }
+
+      const tbody = document.getElementById('top-games');
+      tbody.innerHTML = '';
+      const games = (wr.top_games || []).slice(0, 12);
+      if (!games.length) {
+        const tr = el('tr'); tr.append(el('td', 'k', 'No games recorded yet.')); tbody.append(tr);
+      } else {
+        for (const g of games) {
+          const tr = el('tr');
+          tr.append(el('td', '', g.name), el('td', 'k', g.system), el('td', 'mono', String(g.launches)), el('td', 'mono', fmtDur(g.total_time_s)));
+          tbody.append(tr);
+        }
+      }
+    }
+    refresh();
+    setInterval(refresh, 20000);
+  </script>
+</body>
+</html>

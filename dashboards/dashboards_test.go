@@ -10,6 +10,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/websanya/muos-observer/internal/model"
+	"github.com/websanya/muos-observer/internal/sink/httpserver"
 )
 
 type zabbixExport struct {
@@ -279,6 +280,78 @@ func TestZabbixTemplateAndGrafanaDashboardContract(t *testing.T) {
 				wantProto := strings.Replace(tgt.Item.Filter, "$device_name", "{#DEVICE_NAME}", 1)
 				if !protoNames[wantProto] {
 					t.Errorf("grafana panel %q references Zabbix item %q, not found in template prototypes", p.Title, wantProto)
+				}
+			}
+		}
+	}
+}
+
+func TestPrometheusGrafanaDashboardContract(t *testing.T) {
+	raw, err := os.ReadFile("grafana-prometheus-only.json")
+	if err != nil {
+		t.Fatalf("read prometheus grafana dashboard: %v", err)
+	}
+	var dash struct {
+		UID    string `json:"uid"`
+		Title  string `json:"title"`
+		Panels []struct {
+			ID      int    `json:"id"`
+			Title   string `json:"title"`
+			GridPos struct {
+				X int `json:"x"`
+				Y int `json:"y"`
+				W int `json:"w"`
+				H int `json:"h"`
+			} `json:"gridPos"`
+			Targets []struct {
+				Expr string `json:"expr"`
+			} `json:"targets"`
+		} `json:"panels"`
+	}
+	if err := json.Unmarshal(raw, &dash); err != nil {
+		t.Fatalf("unmarshal prometheus dashboard: %v", err)
+	}
+	if dash.UID == "" || dash.Title == "" || len(dash.Panels) == 0 {
+		t.Fatal("prometheus dashboard missing uid/title/panels")
+	}
+
+	// Render metrics from a fully populated snapshot and collect every exported metric name.
+	bat, chg, playing, wifi := 80, 0, 1, -45
+	temp, memPct, sleepRate := 48.0, 25.0, 0.4
+	up, skew, seen := int64(600), int64(0), int64(1796376080)
+	exported := httpserver.RenderPrometheusMetrics(model.FleetSnapshot{
+		SchemaVersion: 1, At: seen, Observer: model.ObserverInfo{OK: 1, Version: "1.1.0"},
+		Devices: map[string]model.DeviceSnapshot{
+			"rg40xxh": {
+				ID: "rg40xxh", Name: "RG40XX H", Model: "rg40xx-h",
+				Online: 1, Valid: 1, SourceClockValid: 1, ClockSkewS: &skew, LastSeenAt: &seen, Site: "home",
+				Values: model.DeviceValues{
+					BatteryPercent: &bat, BatteryCharging: &chg, Playing: &playing,
+					CPUTempC: &temp, MemUsedPercent: &memPct, UptimeS: &up,
+					WiFiSignalDBM: &wifi, SleepDrainRatePctPerH: &sleepRate,
+				},
+				Activity: &model.ActivitySummary{
+					Titles: 5, Launches: 10, TotalTimeS: 3600,
+					PlaytimeBySys: map[string]int64{"Nintendo Game Boy Advance": 3600},
+				},
+			},
+		},
+	})
+
+	metricRe := regexp.MustCompile(`muos_[a-z0-9_]+`)
+	seenIDs := make(map[int]bool)
+	for _, p := range dash.Panels {
+		if seenIDs[p.ID] {
+			t.Errorf("duplicate panel id %d", p.ID)
+		}
+		seenIDs[p.ID] = true
+		if p.GridPos.X < 0 || p.GridPos.W <= 0 || p.GridPos.X+p.GridPos.W > 24 || p.GridPos.H <= 0 {
+			t.Errorf("panel %d (%q) invalid gridPos: %+v", p.ID, p.Title, p.GridPos)
+		}
+		for _, tgt := range p.Targets {
+			for _, metric := range metricRe.FindAllString(tgt.Expr, -1) {
+				if !strings.Contains(exported, "# TYPE "+metric+" ") {
+					t.Errorf("panel %q references PromQL metric %q not exported by RenderPrometheusMetrics", p.Title, metric)
 				}
 			}
 		}

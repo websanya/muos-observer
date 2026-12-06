@@ -434,9 +434,6 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("sinks.loki_http.url %q must be a valid http/https URL", c.Sinks.LokiHTTP.URL)
 		}
 	}
-	if c.Sinks.HTTP.Enabled && c.Sinks.HTTP.Metrics.Enabled {
-		return errors.New("sinks.http.metrics is planned but not yet implemented")
-	}
 	if c.Sinks.ZabbixTrapper.Enabled {
 		return errors.New("sinks.zabbix_trapper is planned but not yet implemented")
 	}

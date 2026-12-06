@@ -123,18 +123,20 @@ muos.example.com {
 ## Step 4: Install the Lightweight Push Script on muOS Andromeda
 
 1. On your handheld, enable:
-   - **Configuration → Connectivity → Web Services → Web Dashboard**
-   - **Configuration → General Settings → Advanced → User Init Scripts**
-2. Copy [`scripts/muos-push.sh`](../scripts/muos-push.sh) to `/mnt/mmc/MUOS/init/muos-observer-push.sh` and mark it executable (`chmod +x`).
-3. Create `/mnt/mmc/MUOS/init/muos-observer.env` (`chmod 600`) based on [`scripts/muos-observer.env.example`](../scripts/muos-observer.env.example):
-   ```sh
-   INGEST_URL="https://muos.example.com/api/v1/ingest/rg40xxh"
-   INGEST_TOKEN="<paste 64-char token from /etc/muos-observer/rg40xxh.token>"
+   - **Configuration -> Connectivity -> Web Services -> Web Dashboard**
+   - **Configuration -> General Settings -> Advanced -> User Init Scripts**
+2. **Option A (Recommended, no SSH): install via `.muxzip`**
+   Generate a personalized archive on your server:
+   ```bash
+   muos-observer pack-muxzip \
+     -config /etc/muos-observer/config.yaml \
+     -device rg40xxh \
+     -base-url https://muos.example.com \
+     -out muos-observer-rg40xxh.muxzip
    ```
-4. Start it immediately over SSH (or simply reboot the handheld):
-   ```sh
-   /mnt/mmc/MUOS/init/muos-observer-push.sh
-   ```
+   Copy `muos-observer-rg40xxh.muxzip` into `/ARCHIVE` on your SD card, then run **Applications -> Archive Manager** on the handheld and reboot. Keep this `.muxzip` private because it contains your Bearer token.
+3. **Option B (Manual SSH install):**
+   Copy [`scripts/muos-push.sh`](../scripts/muos-push.sh) to `/mnt/mmc/MUOS/init/muos-observer-push.sh` (`chmod +x`), create `/mnt/mmc/MUOS/init/muos-observer.env` (`chmod 600`) based on [`scripts/muos-observer.env.example`](../scripts/muos-observer.env.example), and run `/mnt/mmc/MUOS/init/muos-observer-push.sh`.
 
 The script self-daemonizes so boot is never delayed, stores temporary buffers strictly in `/tmp` (zero microSD writes), skips immediately when Wi-Fi is off, and sends `tracker.json` only when its hash changes.
 

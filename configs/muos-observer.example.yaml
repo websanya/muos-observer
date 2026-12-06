@@ -111,16 +111,16 @@ sinks:
     path: /var/log/muos-observer/events.jsonl
     mode: "0640"
 
-  # 3. Unified HTTP server (/healthz, Grafana Infinity API, HTTPS Push ingest)
+  # 3. Unified HTTP server (/healthz, Web UI, Gaming Wrapped, /metrics, HTTPS Push ingest)
   http:
     enabled: true
     listen: 127.0.0.1:9477
     api:
-      enabled: true             # /api/v1/status, /games, /sessions, /wrapped
+      enabled: true             # /, /wrapped, /wrapped/card.svg, /api/v1/{status,games,sessions,wrapped}
     ingest:
       enabled: false            # POST /api/v1/ingest/{device_id} (enable when push.enabled is true)
     metrics:
-      enabled: false            # (planned) /metrics for Prometheus (low-cardinality only)
+      enabled: false            # GET /metrics for Prometheus (strictly low-cardinality labels)
 
   # 4. Direct Loki HTTP push (JSON+gzip; use if you don't run local Alloy)
   loki_http:

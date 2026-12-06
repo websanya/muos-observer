@@ -9,12 +9,14 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/websanya/muos-observer/internal/config"
 	"github.com/websanya/muos-observer/internal/engine"
+	"github.com/websanya/muos-observer/internal/muos"
 	"github.com/websanya/muos-observer/internal/sink/filesnapshot"
 	"github.com/websanya/muos-observer/internal/sink/httpserver"
 	"github.com/websanya/muos-observer/internal/sink/jsonl"
@@ -23,7 +25,7 @@ import (
 	"github.com/websanya/muos-observer/internal/store"
 )
 
-var version = "1.0.0"
+var version = "1.1.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -35,6 +37,10 @@ func main() {
 	switch os.Args[1] {
 	case "run":
 		err = cmdRun(os.Args[2:])
+	case "demo":
+		err = cmdDemo(os.Args[2:])
+	case "pack-muxzip":
+		err = cmdPackMuxzip(os.Args[2:])
 	case "validate":
 		err = cmdValidate(os.Args[2:])
 	case "probe":
@@ -58,13 +64,15 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, `muos-observer %s — zero-install observability bridge for muOS Andromeda handhelds
+	fmt.Fprintf(os.Stderr, `muos-observer %s — self-hosted observability & Gaming Wrapped for muOS Andromeda handhelds
 
 Usage:
-  muos-observer run      -config <path>          Run the observer daemon
-  muos-observer validate -config <path>          Validate YAML configuration
-  muos-observer probe    -url <http://ip>        Probe a handheld and print identity + summary
-  muos-observer version                          Print version
+  muos-observer run         -config <path>              Run the observer daemon
+  muos-observer demo        [-listen 0.0.0.0:9477]      Run an in-memory live demo with sample fixtures
+  muos-observer pack-muxzip -url <url> -token <tok>     Build a .muxzip Archive Manager installer
+  muos-observer validate    -config <path>              Validate YAML configuration
+  muos-observer probe       -url <http://ip>            Probe a handheld (add -dump-sanitized <dir> for bug reports)
+  muos-observer version                                 Print version
 `, version)
 }
 
@@ -90,6 +98,7 @@ func cmdProbe(args []string) error {
 	rawURL := fs.String("url", "", "handheld Web Dashboard base URL (e.g. http://192.168.1.50)")
 	timeout := fs.Duration("timeout", 3*time.Second, "per-request timeout")
 	jsonOut := fs.Bool("json", false, "output raw structured probe summary as JSON")
+	dumpDir := fs.String("dump-sanitized", "", "write redacted status.json, detail.json, and tracker.json into this directory")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -101,8 +110,13 @@ func cmdProbe(args []string) error {
 		Site: "probe",
 		URL:  strings.TrimRight(strings.TrimSpace(*rawURL), "/"),
 	}
-	client := webdashboard.NewClient(*timeout, 4<<20)
 	ctx := context.Background()
+
+	if dir := strings.TrimSpace(*dumpDir); dir != "" {
+		return dumpSanitizedFixtures(ctx, ep, *timeout, dir)
+	}
+
+	client := webdashboard.NewClient(*timeout, 4<<20)
 
 	status, ferr := client.FetchStatus(ctx, ep)
 	if ferr != nil {
@@ -167,6 +181,58 @@ func cmdProbe(args []string) error {
 		fmt.Printf("Telemetry: battery=%d%% charging=%d temp=%.1fC uptime=%ds tracker=%d titles (%d sessions)\n",
 			*status.Battery.Capacity, *status.Battery.Charging, *temp, *status.Uptime, trackerCount, sessionCount)
 	}
+	return nil
+}
+
+func dumpSanitizedFixtures(ctx context.Context, ep config.EndpointConfig, timeout time.Duration, dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("create output directory %q: %w", dir, err)
+	}
+	// Use a 16 MiB cap so handhelds with large tracker.json histories dump cleanly.
+	client := webdashboard.NewClient(timeout, 16<<20)
+
+	rawStatus, ferr := client.FetchRaw(ctx, ep, "/state/status.json")
+	if ferr != nil {
+		return fmt.Errorf("fetch /state/status.json: %w", ferr)
+	}
+	cleanStatus, err := muos.SanitizeStatus(rawStatus)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "status.json"), cleanStatus, 0o644); err != nil {
+		return err
+	}
+
+	rawDetail, derr := client.FetchRaw(ctx, ep, "/state/detail.json")
+	if derr != nil {
+		return fmt.Errorf("fetch /state/detail.json: %w", derr)
+	}
+	cleanDetail, err := muos.SanitizeDetail(rawDetail)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "detail.json"), cleanDetail, 0o644); err != nil {
+		return err
+	}
+
+	wroteTracker := false
+	if rawTracker, terr := client.FetchRaw(ctx, ep, "/state/tracker.json"); terr == nil {
+		cleanTracker, err := muos.SanitizeTracker(rawTracker)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, "tracker.json"), cleanTracker, 0o644); err != nil {
+			return err
+		}
+		wroteTracker = true
+	}
+
+	fmt.Printf("Wrote sanitized fixtures to %s (status.json, detail.json", dir)
+	if wroteTracker {
+		fmt.Print(", tracker.json")
+	}
+	fmt.Println(").")
+	fmt.Println("Please review the files before posting publicly in case a newer muOS version added new private fields.")
 	return nil
 }
 

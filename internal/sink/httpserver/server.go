@@ -145,14 +145,21 @@ func New(
 			writeJSON(w, http.StatusOK, sessions)
 		})
 		mux.HandleFunc("GET /api/v1/wrapped", func(w http.ResponseWriter, r *http.Request) {
-			deviceID := r.URL.Query().Get("device")
-			wrapped, err := st.Wrapped(r.Context(), deviceID)
+			filter := parseWrappedFilter(r, time.Now().UTC())
+			wrapped, err := st.WrappedFiltered(r.Context(), filter)
 			if err != nil {
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "query_failed"})
 				return
 			}
 			writeJSON(w, http.StatusOK, wrapped)
 		})
+		mux.HandleFunc("GET /{$}", makeStaticHTMLHandler("index.html"))
+		mux.HandleFunc("GET /wrapped", makeStaticHTMLHandler("wrapped.html"))
+		mux.HandleFunc("GET /wrapped/card.svg", makeWrappedCardSVGHandler(st, snaps))
+	}
+
+	if cfg.Metrics.Enabled {
+		mux.HandleFunc("GET /metrics", makeMetricsHandler(snaps))
 	}
 
 	if cfg.Ingest.Enabled && ingester != nil {

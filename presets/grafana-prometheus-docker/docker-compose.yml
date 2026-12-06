@@ -1,0 +1,41 @@
+services:
+  muos-observer:
+    image: ghcr.io/websanya/muos-observer:latest
+    restart: unless-stopped
+    volumes:
+      - ./config.yaml:/etc/muos-observer/config.yaml:ro
+      - muos_state:/var/lib/muos-observer
+    ports:
+      - "127.0.0.1:9477:9477"
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=30d"
+    depends_on:
+      - muos-observer
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    restart: unless-stopped
+    environment:
+      - GF_INSTALL_PLUGINS=yesoreyeram-infinity-datasource
+    volumes:
+      - ./grafana-datasources.yaml:/etc/grafana/provisioning/datasources/muos.yaml:ro
+      - ../../dashboards/grafana-prometheus-only.json:/var/lib/grafana/dashboards/muos.json:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+      - muos-observer
+
+volumes:
+  muos_state:
+  prometheus_data:
+  grafana_data:

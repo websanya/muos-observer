@@ -195,19 +195,41 @@ type SessionRecord struct {
 	RecordedAt   int64    `json:"recorded_at"`
 }
 
-// WrappedSummary is returned by GET /api/v1/wrapped for Grafana Infinity dashboards.
+// SleepDrainRecord stores a validated S3 sleep drain sample in SQLite.
+type SleepDrainRecord struct {
+	DeviceID         string  `json:"device_id"`
+	MeasuredAt       int64   `json:"measured_at"`
+	Site             string  `json:"site,omitempty"`
+	SleepDurationS   int64   `json:"sleep_duration_s"`
+	BatteryBeforePct int     `json:"battery_before_pct"`
+	BatteryAfterPct  int     `json:"battery_after_pct"`
+	DrainPct         float64 `json:"drain_pct"`
+	DrainRatePctPerH float64 `json:"drain_rate_pct_per_h"`
+}
+
+// WrappedSummary is returned by GET /api/v1/wrapped and rendered on /wrapped.
 type WrappedSummary struct {
-	GeneratedAt    int64             `json:"generated_at"`
-	DeviceID       string            `json:"device_id,omitempty"`
-	TotalTitles    int               `json:"total_titles"`
-	TotalLaunches  int               `json:"total_launches"`
-	TotalPlaytimeS int64             `json:"total_playtime_s"`
-	SessionCount   int               `json:"session_count"`
-	BySystem       []BreakdownItem   `json:"by_system"`
-	ByCore         []BreakdownItem   `json:"by_core"`
-	ByRuntime      []BreakdownItem   `json:"by_runtime"`
-	TopGames       []GameRecord      `json:"top_games"`
-	RecentSessions []SessionRecord   `json:"recent_sessions"`
+	GeneratedAt          int64           `json:"generated_at"`
+	DeviceID             string          `json:"device_id,omitempty"`
+	Period               string          `json:"period,omitempty"`
+	From                 int64           `json:"from,omitempty"`
+	To                   int64           `json:"to,omitempty"`
+	SessionHistoryOnly   bool            `json:"session_history_only,omitempty"`
+	TotalTitles          int             `json:"total_titles"`
+	TotalLaunches        int             `json:"total_launches"`
+	TotalPlaytimeS       int64           `json:"total_playtime_s"`
+	SessionCount         int             `json:"session_count"`
+	LongestSessionS      int64           `json:"longest_session_s,omitempty"`
+	TotalSuspends        int             `json:"total_suspends,omitempty"`
+	FavoriteSite         string          `json:"favorite_site,omitempty"`
+	AvgSleepDrainPctPerH *float64        `json:"avg_sleep_drain_pct_per_h,omitempty"`
+	SleepDrainSamples    int             `json:"sleep_drain_samples,omitempty"`
+	BySystem             []BreakdownItem `json:"by_system"`
+	ByCore               []BreakdownItem `json:"by_core"`
+	ByRuntime            []BreakdownItem `json:"by_runtime"`
+	BySite               []BreakdownItem `json:"by_site,omitempty"`
+	TopGames             []GameRecord    `json:"top_games"`
+	RecentSessions       []SessionRecord `json:"recent_sessions"`
 }
 
 type BreakdownItem struct {

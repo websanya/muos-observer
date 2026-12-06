@@ -128,6 +128,11 @@ func (c *Client) getBytes(ctx context.Context, ep config.EndpointConfig, path st
 	return data, nil
 }
 
+// FetchRaw retrieves the raw JSON response bytes from a handheld endpoint path (used by probe -dump-sanitized).
+func (c *Client) FetchRaw(ctx context.Context, ep config.EndpointConfig, path string) ([]byte, *FetchError) {
+	return c.getBytes(ctx, ep, path)
+}
+
 func (c *Client) FetchStatus(ctx context.Context, ep config.EndpointConfig) (*muos.StatusPayload, *FetchError) {
 	raw, ferr := c.getBytes(ctx, ep, "/state/status.json")
 	if ferr != nil {

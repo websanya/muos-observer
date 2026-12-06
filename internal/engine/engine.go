@@ -553,7 +553,7 @@ func (e *Engine) applyOnlineLocked(
 
 	// Evaluate sleep drain on offline -> online transition (guarded against reboot and offline play).
 	if wokeUp && dr.state.PreSleepAt > 0 {
-		events = append(events, e.evaluateSleepDrain(dr, now, site, status, trackerTotalS)...)
+		events = append(events, e.evaluateSleepDrain(ctx, dr, now, site, status, trackerTotalS)...)
 		dr.state.PreSleepAt = 0
 		dr.state.PreSleepBatteryPct = nil
 		dr.state.PreSleepUptimeS = 0
@@ -623,7 +623,7 @@ func (e *Engine) handleOffline(ctx context.Context, dr *deviceRuntime, now time.
 	return events
 }
 
-func (e *Engine) evaluateSleepDrain(dr *deviceRuntime, now time.Time, site string, status *muos.StatusPayload, currentTrackerTotalS int64) []model.Event {
+func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now time.Time, site string, status *muos.StatusPayload, currentTrackerTotalS int64) []model.Event {
 	var events []model.Event
 	if dr.state.PreSleepBatteryPct == nil || status.Battery == nil || status.Battery.Capacity == nil || status.Battery.Charging == nil {
 		return nil
@@ -661,6 +661,17 @@ func (e *Engine) evaluateSleepDrain(dr *deviceRuntime, now time.Time, site strin
 	rate := round2(delta / dur.Hours())
 	dr.lastSleepDrain = &delta
 	dr.lastSleepRate = &rate
+
+	_ = e.store.InsertSleepDrain(ctx, model.SleepDrainRecord{
+		DeviceID:         dr.cfg.ID,
+		MeasuredAt:       now.Unix(),
+		Site:             site,
+		SleepDurationS:   int64(dur.Seconds()),
+		BatteryBeforePct: *dr.state.PreSleepBatteryPct,
+		BatteryAfterPct:  *status.Battery.Capacity,
+		DrainPct:         delta,
+		DrainRatePctPerH: rate,
+	})
 
 	events = append(events, model.Event{
 		TS:         now,
