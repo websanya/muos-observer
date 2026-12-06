@@ -1,6 +1,6 @@
 # Contributing to muos-observer
 
-Bug reports, sanitized fixtures from new muOS releases or handheld models, and focused pull requests are welcome.
+Submit bug reports, sanitized fixtures from new muOS releases or handheld models, and pull requests.
 
 ## Sharing fixtures from new muOS builds or handhelds
 
@@ -14,14 +14,14 @@ Review the generated JSON files to confirm no personal data remains, then attach
 
 ## Development workflow
 
-Run checks locally with Go 1.26+ or Docker:
+Run checks locally with Docker:
 
 ```bash
 make docker-test
 make docker-vuln
 ```
 
-Or natively:
+Or run them with local Go 1.26+:
 
 ```bash
 go vet ./...
@@ -31,6 +31,6 @@ go test -race -count=1 ./...
 ## Guidelines
 
 - Keep `CGO_ENABLED=0` compatibility and avoid unnecessary third-party dependencies.
-- Keep Prometheus labels, Loki stream labels, and Zabbix discovery keys strictly low-cardinality (never put ROM titles, hostnames, IPs, or SSIDs in labels).
+- Keep Prometheus labels, Loki stream labels, and Zabbix discovery keys low-cardinality. Never put ROM titles, hostnames, IPs, or SSIDs in labels.
 - Never commit real serial numbers, MAC addresses, SSIDs, LAN IPs, domains, or tokens. Use RFC 5737 documentation IPs (`192.0.2.x`, `198.51.100.x`) and synthetic IDs in tests and fixtures.
-- Update or add tests when changing parsers, state machine logic, HTTP endpoints, or dashboard contracts (`dashboards/dashboards_test.go`).
+- Update or add tests when changing parsers, state machine logic, HTTP endpoints, or dashboard contracts in `dashboards/dashboards_test.go`.

@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What problem does this solve?
-      description: Describe the setup or use case (for example Home Assistant, RetroAchievements, or another firmware).
+      description: Describe the setup or use case, such as Home Assistant, RetroAchievements, or another firmware.
     validations:
       required: true
   - type: textarea
