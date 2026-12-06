@@ -163,6 +163,7 @@ jobs:
           format: sarif
           output: trivy-config.sarif
           severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
           exit-code: "1"
           hide-progress: true
 
@@ -181,6 +182,7 @@ jobs:
           format: sarif
           output: trivy-image-latest.sarif
           severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
           ignore-unfixed: true
           exit-code: "1"
           hide-progress: true
