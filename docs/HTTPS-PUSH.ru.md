@@ -1,30 +1,28 @@
-# Телеметрия из любой сети через HTTPS-пуш (`POST /api/v1/ingest/{device_id}`)
+# Телеметрия из любой сети через HTTPS-пуш по `POST /api/v1/ingest/{device_id}`
 
 [English](HTTPS-PUSH.md) | **Русский**
 
-Если ваша портативная консоль на muOS бывает дома, в офисе, в отелях или на мобильной точке доступа, **режим HTTPS-пуша** позволяет отправлять телеметрию через **любой интернет по порту 443** без проброса портов на роутере, настройки DNAT и постоянного VPN или Tailscale на консоли.
+Когда портативная консоль на muOS перемещается между домом, офисом, отелями или мобильной точкой доступа, режим HTTPS-пуша отправляет телеметрию через любое интернет-соединение по порту 443 без проброса портов на роутере, настройки DNAT и постоянного VPN или Tailscale на консоли.
 
 ## Как это работает
 
 ```text
-Консоль (MUOS/init/muos-observer-push.sh)
+Консоль (/run/muos/storage/init/muos-observer-push.sh)
   |  POST https://muos.example.com/api/v1/ingest/rg40xxh
   |  Authorization: Bearer <64-hex-token>
-  |  Content-Encoding: gzip (~1 КБ/тик)
+  |  Content-Encoding: gzip, около 1 КБ за тик
   v
-Обратный прокси (Nginx / Caddy, TLS :443, только POST + лимит частоты)
+Обратный прокси (Nginx или Caddy, TLS на порту 443, только POST и лимит частоты)
   |  proxy_pass на http://127.0.0.1:9477
   v
 muos-observer (127.0.0.1:9477)
-  |- Проверяет Bearer-токен устройства (SHA-256 за постоянное время)
-  |- Ограничивает сжатый и распакованный размер (защита от gzip-бомб)
-  |- Сверяет аппаратный ID устройства (serial / MAC из detail.json)
+  |- Проверяет Bearer-токен устройства через SHA-256 за постоянное время
+  |- Ограничивает сжатый и распакованный размер тела запроса
+  |- Сверяет серийный номер и MAC устройства через detail.json
   `- Обновляет снимок Zabbix, события Loki/JSONL и базу SQLite Wrapped
 ```
 
-Наружу через обратный прокси открывается только `POST /api/v1/ingest/{device_id}`. Все маршруты чтения (`/healthz`, `/`, `/wrapped`, `/metrics`, `/api/v1/status`, `/api/v1/wrapped`) остаются строго локальными на `127.0.0.1:9477`.
-
----
+Наружу через обратный прокси открывается только `POST /api/v1/ingest/{device_id}`. Маршруты чтения `/healthz`, `/`, `/wrapped`, `/wrapped/card.svg`, `/metrics` и `/api/v1/*` остаются привязанными к `127.0.0.1:9477`.
 
 ## Шаг 1. Создайте Bearer-токен устройства на сервере
 
@@ -84,7 +82,7 @@ muos-observer validate -config /etc/muos-observer/config.yaml
 limit_req_zone $binary_remote_addr zone=muos_ingest:5m rate=10r/m;
 ```
 
-Внутри HTTPS-блока `server {}` (`muos.example.com`):
+Внутри HTTPS-блока `server {}` для домена `muos.example.com`:
 
 ```nginx
 location ~ ^/api/v1/ingest/[a-zA-Z0-9_-]+$ {
@@ -122,27 +120,36 @@ muos.example.com {
 }
 ```
 
-## Шаг 4. Установите легкий скрипт пуша на muOS Andromeda
+## Шаг 4. Установите скрипт пуша на muOS Andromeda
 
-1. На портативной консоли включите две опции:
-   - **Configuration > Connectivity > Web Services > Web Dashboard**
-   - **Configuration > General Settings > Advanced > User Init Scripts**
-2. **Вариант A (рекомендуемый, без SSH): установка через `.muxzip`.**
-   Соберите персональный архив на сервере:
-   ```bash
-   muos-observer pack-muxzip \
-     -config /etc/muos-observer/config.yaml \
-     -device rg40xxh \
-     -base-url https://muos.example.com \
-     -out muos-observer-rg40xxh.muxzip
-   ```
-   Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти, затем откройте **Applications > Archive Manager** на консоли, установите архив и перезагрузите устройство. Не публикуйте этот `.muxzip`, так как внутри хранится Bearer-токен.
-3. **Вариант B (ручная установка по SSH).**
-   Скопируйте [`scripts/muos-push.sh`](../scripts/muos-push.sh) в `/run/muos/storage/init/muos-observer-push.sh` (`chmod +x`), создайте `/run/muos/storage/init/muos-observer.env` (`chmod 600`) на основе [`scripts/muos-observer.env.example`](../scripts/muos-observer.env.example) и запустите `/run/muos/storage/init/muos-observer-push.sh`. Путь `/run/muos/storage/init/` автоматически работает в конфигурациях с одной и двумя картами SD.
+На портативной консоли включите две настройки:
 
-Скрипт сам уходит в фон, чтобы не задерживать загрузку консоли, хранит временные буферы строго в `/tmp` (ноль записей на microSD), сразу пропускает тик без Wi-Fi и отправляет `tracker.json` только при изменении хеша.
+1. Откройте **Configuration**, выберите **Connectivity**, затем **Web Services** и включите **Web Dashboard**.
+2. Откройте **Configuration**, выберите **General Settings**, затем **Advanced** и включите **User Init Scripts**.
 
-## Опционально: отдача Wrapped JSON в изолированный контейнер Grafana
+### Вариант A. Установка через `.muxzip` без SSH
+
+Это рекомендуемый способ установки. Соберите персональный архив на сервере:
+
+```bash
+muos-observer pack-muxzip \
+  -config /etc/muos-observer/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out muos-observer-rg40xxh.muxzip
+```
+
+Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти, затем откройте **Applications**, запустите **Archive Manager** на консоли, установите архив и перезагрузите устройство. Не публикуйте этот `.muxzip`, так как внутри хранится Bearer-токен.
+
+На конфигурациях muOS Andromeda с двумя картами SD приложение Archive Manager распаковывает `init/` в каталог `/run/muos/storage/init/` на SD2, а `muos-observer-push.sh` сначала ищет `muos-observer.env` в собственном каталоге скрипта, затем в `/run/muos/storage/init/` и `/mnt/mmc/MUOS/init/`.
+
+### Вариант B. Ручная установка по SSH
+
+Скопируйте [scripts/muos-push.sh](../scripts/muos-push.sh) в `/run/muos/storage/init/muos-observer-push.sh` с правами `chmod +x`. Создайте `/run/muos/storage/init/muos-observer.env` с правами `chmod 600` на основе [scripts/muos-observer.env.example](../scripts/muos-observer.env.example) и запустите `/run/muos/storage/init/muos-observer-push.sh`. Размещение файлов в `/run/muos/storage/init/` автоматически работает в конфигурациях с одной и двумя картами SD.
+
+Скрипт запускается в фоне, чтобы не задерживать загрузку консоли, хранит временные буферы в `/tmp` без записей на карту microSD, сразу пропускает тик при отсутствии Wi-Fi и отправляет `tracker.json` только после изменения хеша.
+
+## Опционально. Раздача Wrapped JSON изолированному контейнеру Grafana
 
 Если Grafana запущена во внутренней сети Docker без доступа к `127.0.0.1:9477` хоста, включите статический атомарный экспорт в `sinks.file_snapshot`:
 
@@ -155,8 +162,8 @@ sinks:
     mode: "0644"
 ```
 
-Примонтируйте `/var/lib/zabbix-fleet/muos` в режиме только для чтения во внутренний контейнер nginx (например, рядом с прокси запросов Loki) и отдавайте `wrapped.json` плагину Grafana Infinity без открытия портов хоста в файрволе.
+Примонтируйте `/var/lib/zabbix-fleet/muos` в режиме только для чтения во внутренний контейнер Nginx, например рядом с прокси запросов Loki, и отдавайте `wrapped.json` плагину Grafana Infinity без открытия портов хоста в файрволе.
 
-## Альтернатива: исходящий обратный SSH-туннель
+## Альтернатива. Исходящий обратный SSH-туннель
 
-Если вы не хотите открывать HTTPS-эндпоинт вообще, оставьте `web_dashboard.enabled: true` с адресом `url: http://127.0.0.1:18080` и поднимайте ограниченный исходящий обратный SSH-туннель (`ssh -N -R 127.0.0.1:18080:127.0.0.1:80`) с консоли на ваш сервер.
+Если вы не хотите открывать HTTPS-эндпоинт вообще, оставьте `web_dashboard.enabled: true` с адресом `url: http://127.0.0.1:18080` и запустите ограниченный исходящий обратный SSH-туннель командой `ssh -N -R 127.0.0.1:18080:127.0.0.1:80` с консоли на ваш сервер.

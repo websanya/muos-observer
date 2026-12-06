@@ -2,34 +2,34 @@
 
 [English](CHANGELOG.md) | **Русский**
 
-Все заметные изменения в `muos-observer` фиксируются в этом файле.
+Этот файл содержит историю всех заметных изменений в `muos-observer`.
 
-## [1.1.1] - 2026-12-06
+## [1.1.1], 2026-12-06
 
 ### Исправлено
-- **Поддержка конфигураций с двумя картами SD в `scripts/muos-push.sh` и `pack-muxzip`.** Скрипт `muos-push.sh` теперь ищет `muos-observer.env` относительно собственной директории (`dirname "$0"`), а затем проверяет `/run/muos/storage/init/` и `/mnt/mmc/MUOS/init/`. Проверено на живой системе muOS Andromeda (`2606.0_ANDROMEDA`) с двумя картами SD, где Archive Manager распаковывает `init/` в `/run/muos/storage/init/` на SD2.
+- **Поиск конфигурации после Archive Manager.** Скрипт `scripts/muos-push.sh`, который `muos-observer pack-muxzip` встраивает в архивы `.muxzip`, теперь ищет `muos-observer.env` относительно своего каталога через `dirname "$0"`, а затем проверяет `/run/muos/storage/init/` и `/mnt/mmc/MUOS/init/`. Мы проверили исправление на консоли с muOS Andromeda `2606.0_ANDROMEDA` и двумя картами SD, где Archive Manager распаковывает `init/` в `/run/muos/storage/init/` на SD2.
 
-## [1.1.0] - 2026-12-06
+## [1.1.0], 2026-12-06
 
 ### Добавлено
-- **Встроенный Web UI и карточки Gaming Wrapped.** Маршрут `GET /` показывает живое состояние консоли и топ игр, `GET /wrapped` позволяет фильтровать данные по устройству и периоду (`all`, `year`, `month`, `30d`) с экспортом в PNG в браузере, а `GET /wrapped/card.svg` рендерит векторную карточку 1080x1350 напрямую из Go.
-- **Выборка Wrapped по периодам и история разряда во сне S3.** SQLite сохраняет проверенные события `sleep_drain_events`, а `GET /api/v1/wrapped` поддерживает параметры запроса `period`, `year` и `month`. Запросы за период используют датированные сессии и возвращают флаг `session_history_only: true`.
-- **Эндпоинт Prometheus `/metrics` и отдельный пресет Grafana.** Включите `sinks.http.metrics.enabled: true` для сбора низкокардинальных метрик железа, батареи, дисков и игрового времени. Текущие показатели железа опускаются во время сна консоли. Добавлены `dashboards/grafana-prometheus-only.json` и `presets/grafana-prometheus-docker/`.
-- **Живое демо в памяти (`muos-observer demo`).** Запускается за секунды на сдвинутых по времени фикстурах из `testdata/andromeda/`, чтобы можно было оценить `/`, `/wrapped` и `/metrics` без консоли.
-- **Установщик одним файлом (`muos-observer pack-muxzip`).** Собирает персональный архив `.muxzip` (`init/muos-observer-push.sh` и `init/muos-observer.env`, права `0600`) для установки через Archive Manager в muOS без SSH.
-- **Обезличенный дамп фикстур (`muos-observer probe -dump-sanitized <dir>`).** Сохраняет очищенные сырые файлы `/state/*.json` с сохранением неизвестных полей и старых префиксов ключей для отладки новых сборок muOS.
-- **Публикация образов в GHCR и автоматические релизы на GitHub.** CI теперь публикует мультиархитектурные образы `ghcr.io/websanya/muos-observer` (`linux/amd64`, `linux/arm64`) и создает GitHub Releases со статическими бинарниками и `SHA256SUMS.txt` по тегам `v*`.
+- **Встроенный Web UI и карточки Gaming Wrapped.** Маршрут `GET /` показывает текущее состояние консоли и топ игр. Страница `GET /wrapped` фильтрует статистику по устройству и периоду из значений `all`, `year`, `month` и `30d` с экспортом в PNG в браузере, а `GET /wrapped/card.svg` рендерит векторную карточку 1080x1350 напрямую из Go.
+- **Фильтры по периодам и история разряда во сне S3.** SQLite теперь сохраняет проверенные события `sleep_drain_events`, а `GET /api/v1/wrapped` принимает параметры запроса `period`, `year` и `month`. Запросы за ограниченный период читают датированные строки сессий и устанавливают флаг `session_history_only: true`.
+- **Эндпоинт Prometheus и отдельный пресет Grafana.** Параметр `sinks.http.metrics.enabled: true` открывает низкокардинальные метрики железа, батареи, накопителей и игрового времени по адресу `GET /metrics`. Во время сна консоли `muos-observer` опускает изменчивые метрики. Релиз добавляет `dashboards/grafana-prometheus-only.json` и `presets/grafana-prometheus-docker/`.
+- **Демо в оперативной памяти.** Команда `muos-observer demo` запускается за секунды на сдвинутых по времени фикстурах из `testdata/andromeda/`, чтобы вы могли проверить `/`, `/wrapped` и `/metrics` без консоли.
+- **Установщик одним файлом.** Команда `muos-observer pack-muxzip` собирает персональный архив `.muxzip` со скриптом `init/muos-observer-push.sh` и файлом `init/muos-observer.env` с правами `0600` для установки через Archive Manager без SSH.
+- **Обезличенный дамп фикстур.** Команда `muos-observer probe -dump-sanitized <dir>` сохраняет очищенные файлы `/state/*.json` и оставляет неизвестные поля и старые префиксы ключей для отладки новых сборок muOS.
+- **Публикация образов и автоматические релизы.** CI публикует мультиархитектурные образы `ghcr.io/websanya/muos-observer` для `linux/amd64` и `linux/arm64`, а по тегам `v*` создает GitHub Releases со статическими бинарниками и `SHA256SUMS.txt`.
 
 ### Исправлено
-- Устройства в режиме только push теперь используют `push.session_grace` и `push.freshness_limit` вместо значений по умолчанию из `web_dashboard.*`.
-- `config.Validate()` возвращает явную ошибку при включении еще не реализованных запланированных выходов (`zabbix_trapper`, `mqtt`, `syncthing_dir`).
-- Добавлены проверки нулевых указателей в `muos-observer probe` и устранены различия по времени ответа для разных `device_id` при проверке Bearer-токена.
+- Устройства, работающие только в режиме push, теперь используют `push.session_grace` и `push.freshness_limit` вместо значений по умолчанию из `web_dashboard.*`.
+- `config.Validate()` возвращает явную ошибку при включении запланированных, но еще не реализованных выходов `zabbix_trapper`, `mqtt` или `syncthing_dir`.
+- `muos-observer probe` проверяет нулевые указатели перед разыменованием, а Bearer-аутентификация для push устраняет различия по времени ответа для разных `device_id`.
 
-## [1.0.0] - 2026-12-04
+## [1.0.0], 2026-12-04
 
-Первый релиз, проверенный в работе на Anbernic RG40XX H с muOS Andromeda (`2606.0_ANDROMEDA`), Zabbix 8.0, Grafana Loki 3.x + Alloy и Grafana 13.3.
+Этот первый проверенный в работе релиз тестировался на Anbernic RG40XX H с muOS Andromeda `2606.0_ANDROMEDA`, Zabbix 8.0, Grafana Loki 3.x с Alloy и Grafana 13.3.
 
 ### Основное
-- Опрос по локальной сети с поддержкой нескольких точек (`web_dashboard`) и HTTPS-пуш из любой сети (`POST /api/v1/ingest/{device_id}` со скриптом BusyBox 5 КБ `scripts/muos-push.sh`, сравнением токенов через SHA-256 за постоянное время, защитой от gzip-бомб, привязкой `site_by_gateway` и сторожевым таймером офлайна).
-- Встроенный SQLite на чистом Go (`CGO_ENABLED=0`) с идемпотентным импортом сессий `tracker.json`, нормализацией устаревших названий систем (`FC` в `Nintendo NES - Famicom`) и пользовательскими `system_aliases`.
-- Атомарный `file_snapshot` (`muos.json` и опциональный `wrapped_path`), безопасный для `logrotate` журнал `jsonl_events`, прямой сжатый выход `loki_http`, активный шаблон Zabbix 7/8 и дашборд Grafana с контрактными тестами.
+- Опрос по локальной сети через `web_dashboard` и HTTPS-пуш из любой сети через `POST /api/v1/ingest/{device_id}` используют скрипт BusyBox `scripts/muos-push.sh` размером 5 КБ, сравнение токенов через SHA-256 за постоянное время, защиту от gzip-бомб, привязку `site_by_gateway` и сторожевой таймер офлайна.
+- Встроенный SQLite на чистом Go, собранный с `CGO_ENABLED=0`, выполняет идемпотентный импорт сессий `tracker.json`, нормализует устаревшие названия систем вроде `FC` в `Nintendo NES - Famicom` и применяет пользовательские `system_aliases`.
+- Выходы формируют атомарный `file_snapshot` для `muos.json` и опционального `wrapped_path`, совместимый с `logrotate` журнал `jsonl_events`, прямой сжатый поток `loki_http`, активный шаблон для Zabbix 7 и 8, а также дашборд Grafana с контрактными тестами.

@@ -8,9 +8,9 @@
 [![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Локальный трекер игрового времени, генератор карточек Gaming Wrapped и демон телеметрии батареи для портативных консолей на muOS Andromeda (`2606.0+`). Все данные хранятся в локальной базе SQLite на вашем оборудовании, без облачных аккаунтов и без записи на карту microSD консоли.
+`muos-observer` отслеживает игровое время, создает карточки Gaming Wrapped и собирает телеметрию батареи с портативных консолей на muOS Andromeda версии 2606.0 или новее. Все данные остаются в локальной базе SQLite на вашем сервере, без облачных аккаунтов и без записи телеметрии на карту microSD консоли.
 
-Интерактивное превью и сайт проекта: [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/?lang=ru)
+Посмотрите интерактивное превью и документацию на сайте [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/?lang=ru).
 
 <p align="center">
   <img src="docs/assets/wrapped-card-demo.svg" alt="Пример карточки muOS Gaming Wrapped" width="420">
@@ -26,27 +26,27 @@ docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
 
 Откройте в браузере следующие адреса:
 
-- `http://localhost:9477/` для живой панели состояния консоли и таблицы игр.
-- `http://localhost:9477/wrapped` для карточки Gaming Wrapped с фильтрами по периодам и скачиванием PNG.
-- `http://localhost:9477/metrics` для вывода метрик в формате Prometheus.
+- `http://localhost:9477/` открывает панель состояния консоли и список топ-игр.
+- `http://localhost:9477/wrapped` показывает карточку Gaming Wrapped с фильтрами по периодам и загрузкой PNG.
+- `http://localhost:9477/metrics` отдает метрики в формате Prometheus.
 
 ## Выберите свой стек
 
-Включайте только те выходы, которые вам нужны. Один статический бинарный файл Go (`CGO_ENABLED=0`, около 12 МБ) поддерживает все режимы работы.
+Включайте только те выходы, которые вам нужны. Один статический бинарный файл Go размером около 12 МБ, собранный с `CGO_ENABLED=0`, поддерживает все режимы работы.
 
 | Задача | Что нужно запустить | Готовый пресет |
 | :--- | :--- | :--- |
-| Только статистика игр и карточки Wrapped | Один контейнер `muos-observer` на порту 9477 | Встроенный Web UI (`/` и `/wrapped`) |
-| Домашние графики в Prometheus и Grafana | `muos-observer` + Prometheus + Grafana | [presets/grafana-prometheus-docker/](presets/grafana-prometheus-docker/docker-compose.yml) |
-| Мониторинг в Zabbix и Loki | `muos-observer` + Zabbix Agent 2 + Alloy + Loki | [presets/zabbix-alloy-systemd/](presets/zabbix-alloy-systemd/muos-observer.service) |
+| Только статистика игр и карточки Wrapped | Один контейнер `muos-observer` на порту 9477 | Встроенный Web UI на `/` и `/wrapped` |
+| Домашние графики в Prometheus и Grafana | `muos-observer`, Prometheus и Grafana | [presets/grafana-prometheus-docker/](presets/grafana-prometheus-docker/docker-compose.yml) |
+| Мониторинг в Zabbix и Loki | `muos-observer`, Zabbix Agent 2, Alloy и Loki | [presets/zabbix-alloy-systemd/](presets/zabbix-alloy-systemd/muos-observer.service) |
 | Прямая отправка в Loki в Docker | `muos-observer` с выходом `loki_http` | [presets/zabbix-loki-docker/](presets/zabbix-loki-docker/docker-compose.yml) |
 
 ## Как данные уходят с консоли
 
 Вы можете выбрать один из способов доставки или использовать оба одновременно:
 
-1. **Опрос по локальной сети без установки на консоль.** `muos-observer` опрашивает встроенный Web Dashboard в muOS Andromeda (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`). На саму портативную консоль ничего не устанавливается. Поддержка нескольких адресов позволяет находить устройство дома, в офисе или по VPN.
-2. **HTTPS-пуш из любой сети.** Скрипт BusyBox размером 5 КБ ([scripts/muos-push.sh](scripts/muos-push.sh)) работает из папки `MUOS/init/`, хранит временные буферы только в `/tmp` RAM и отправляет пакеты gzip размером около 1 КБ на порт 443 с любого Wi-Fi или мобильной точки доступа.
+1. **Опрос по локальной сети.** `muos-observer` опрашивает встроенный Web Dashboard в muOS Andromeda по путям `/state/status.json`, `/state/detail.json` и `/state/tracker.json`. Вы ничего не устанавливаете на консоль. Поддержка нескольких адресов позволяет `muos-observer` находить консоль дома, в офисе или через VPN.
+2. **HTTPS-пуш из любой сети.** Скрипт BusyBox [scripts/muos-push.sh](scripts/muos-push.sh) размером 5 КБ работает из каталога `MUOS/init/`, хранит временные файлы в оперативной памяти `/tmp` и отправляет пакеты gzip объемом около 1 КБ на порт 443 с любого Wi-Fi или мобильной точки доступа.
 
 ## Установка на консоль без SSH
 
@@ -60,16 +60,16 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
-Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти, затем откройте **Applications > Archive Manager** на консоли для установки. Архив создается с правами `0600`, так как внутри лежит токен вашего устройства. Не передавайте этот файл посторонним.
+Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти. На консоли откройте Applications, затем выберите Archive Manager для установки. Команда создает архив с правами `0600`, так как внутри лежит токен вашей консоли. Не передавайте этот файл посторонним.
 
-Примеры настройки обратного прокси (Nginx и Caddy) и ручной установки по SSH описаны в [docs/HTTPS-PUSH.ru.md](docs/HTTPS-PUSH.ru.md).
+Примеры настройки обратного прокси для Nginx и Caddy, а также ручной установки по SSH описаны в [docs/HTTPS-PUSH.ru.md](docs/HTTPS-PUSH.ru.md).
 
-## Что измеряет демон
+## Что измеряет muos-observer
 
-- **Игровое время и Gaming Wrapped.** Встроенная база SQLite на чистом Go идемпотентно импортирует сессии из `tracker.json`, склеивает устаревшие префиксы папок (`FC` в `Nintendo NES - Famicom`, плюс словарь `system_aliases`) и генерирует карточки Wrapped 1080x1350 в SVG и PNG за все время, год, месяц или последние 30 дней.
-- **Разряд батареи во сне и в игре.** Фиксирует системный разряд между выключением и включением (`power.off_delta`), скорость разряда во сне S3 (`%/ч` с фильтрами перезагрузок, зарядки и офлайн-игр) и разряд во время активной игры.
-- **Защита от сбитых часов.** Платы без батарейки RTC часто стартуют с неверным временем до синхронизации NTP. `muos-observer` обнаруживает расхождение в обе стороны (`max_clock_skew`) и переходит на проверку монотонного `uptime`, чтобы живое устройство не вызывало ложных ошибок устаревания.
-- **Чистые разрывы графиков во сне.** Когда консоль спит, Prometheus не отдает текущие показатели железа, а Zabbix отбрасывает значения `null`. На графиках видны паузы вместо ложных падений до 0% или 0 C.
+- **Игровое время и Gaming Wrapped.** Встроенная база SQLite на чистом Go идемпотентно импортирует сессии из `tracker.json`. Она объединяет устаревшие префиксы каталогов вроде `FC` с `Nintendo NES - Famicom`, применяет пользовательский словарь `system_aliases` и строит карточки Wrapped 1080x1350 в SVG и PNG за все время, год, месяц или последние 30 дней.
+- **Отслеживание разряда батареи.** `muos-observer` фиксирует системный разряд между выключением и включением через `power.off_delta`, расход в активной игре и скорость разряда во сне S3 в `%/ч`. Расчеты сна исключают перезагрузки, циклы зарядки и офлайн-игры.
+- **Защита от сбитых часов.** Платы без батарейки RTC часто загружаются с неверным временем до синхронизации по NTP. `muos-observer` обнаруживает расхождение в обе стороны относительно `max_clock_skew` и переходит на монотонный `uptime`, чтобы работающая консоль не вызывала ложных тревог.
+- **Обработка пауз во время сна.** Когда консоль спит, эндпоинт `/metrics` опускает изменчивые метрики, а Zabbix отбрасывает значения `null`. На графиках видны разрывы вместо ложных падений до 0% или 0 °C.
 - **Низкая кардинальность метрик.** Названия игр, имена хостов, IP-адреса и Wi-Fi SSID никогда не попадают в лейблы Prometheus, потоки Loki или ключи обнаружения Zabbix.
 
 ## Быстрая настройка для вашей консоли
@@ -83,7 +83,7 @@ muos-observer pack-muxzip \
    ```bash
    muos-observer validate -config /etc/muos-observer/config.yaml
    ```
-4. Запустите контейнер. Образ distroless работает от UID `65532`, поэтому примонтированный каталог состояния должен быть доступен на запись для UID `65532`:
+4. Запустите контейнер. Образ distroless работает от UID `65532`, поэтому примонтированный каталог состояния должен быть открыт на запись для UID `65532`:
    ```bash
    docker run -d --name muos-observer \
      -p 127.0.0.1:9477:9477 \
@@ -94,7 +94,7 @@ muos-observer pack-muxzip \
 
 ## Проверенное оборудование
 
-Работа подтверждена на Anbernic RG40XX H с прошивкой muOS `2606.0_ANDROMEDA` в конфигурациях с одной и двумя картами SD, включая установку `.muxzip` через Archive Manager. Любая портативная консоль на muOS Andromeda с включенным Web Dashboard использует тот же API `/state/*.json`.
+Мы проверили работу `muos-observer` на Anbernic RG40XX H с прошивкой muOS `2606.0_ANDROMEDA` в конфигурациях с одной и двумя картами SD, включая установку `.muxzip` через Archive Manager. Любая портативная консоль на muOS Andromeda с включенным Web Dashboard использует тот же API `/state/*.json`.
 
 ## Репорты о новых версиях muOS и других моделях
 
@@ -108,14 +108,14 @@ muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
 
 ## Сборка и тестирование
 
-Через Docker:
+Запустите проверку и сборку через Docker:
 
 ```bash
 make docker-test
 make docker-build
 ```
 
-С локальным Go 1.26+:
+Или запустите проверку и сборку с локальным Go 1.26 или новее:
 
 ```bash
 make vet
@@ -127,7 +127,7 @@ make build
 
 - [docs/ARCHITECTURE.ru.md](docs/ARCHITECTURE.ru.md) описывает потоки данных, конечный автомат состояний и схему muOS Andromeda.
 - [docs/HTTPS-PUSH.ru.md](docs/HTTPS-PUSH.ru.md) описывает настройку HTTPS-пуша за Nginx и Caddy, а также выгрузку `wrapped_path` для изолированной Grafana.
-- [dashboards/README.ru.md](dashboards/README.ru.md) описывает дашборд Grafana для Prometheus, шаблон Zabbix 7/8 и дашборд Zabbix + Loki.
+- [dashboards/README.ru.md](dashboards/README.ru.md) описывает дашборд Grafana для Prometheus, шаблон Zabbix 7 и 8 и дашборд Zabbix и Loki.
 - [CHANGELOG.ru.md](CHANGELOG.ru.md) содержит историю релизов.
 - [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md), [SECURITY.ru.md](SECURITY.ru.md) и [CODE_OF_CONDUCT.ru.md](CODE_OF_CONDUCT.ru.md) описывают правила участия и безопасности.
 

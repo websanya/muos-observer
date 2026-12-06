@@ -2,34 +2,34 @@
 
 **English** | [Русский](CHANGELOG.ru.md)
 
-All notable changes to `muos-observer` are documented in this file.
+This file documents all notable changes to `muos-observer`.
 
-## [1.1.1] - 2026-12-06
+## [1.1.1], 2026-12-06
 
 ### Fixed
-- **Dual-SD muOS support in `scripts/muos-push.sh` and `pack-muxzip`:** `muos-push.sh` now resolves `muos-observer.env` relative to its own script directory (`dirname "$0"`), falling back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`. Verified on live dual-SD muOS Andromeda (`2606.0_ANDROMEDA`) where Archive Manager extracts `init/` to `/run/muos/storage/init/` (SD2).
+- **Archive Manager path resolution.** `scripts/muos-push.sh`, which `muos-observer pack-muxzip` embeds in `.muxzip` installers, now resolves `muos-observer.env` relative to its own script directory via `dirname "$0"`, and then falls back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`. We verified this fix on a dual-SD muOS Andromeda `2606.0_ANDROMEDA` handheld, where Archive Manager extracts `init/` to `/run/muos/storage/init/` on SD2.
 
-## [1.1.0] - 2026-12-06
+## [1.1.0], 2026-12-06
 
 ### Added
-- **Built-in Web UI and Gaming Wrapped cards:** `GET /` shows live handheld status and top games, `GET /wrapped` lets you filter by device and period (`all`, `year`, `month`, `30d`) with browser PNG export, and `GET /wrapped/card.svg` renders a 1080x1350 vector card directly from Go.
-- **Period-filtered Wrapped and S3 sleep drain history:** SQLite now persists validated `sleep_drain_events`, and `GET /api/v1/wrapped` supports `period`, `year`, and `month` query parameters. Period-filtered queries use dated session rows and set `session_history_only: true`.
-- **Prometheus `/metrics` endpoint and standalone Grafana preset:** Enable `sinks.http.metrics.enabled: true` to scrape low-cardinality hardware, battery, storage, and playtime gauges. Volatile gauges are omitted while handhelds sleep. Added `dashboards/grafana-prometheus-only.json` and `presets/grafana-prometheus-docker/`.
-- **In-memory live demo (`muos-observer demo`):** Boots in seconds with shifted fixtures from `testdata/andromeda/` so anyone can preview `/`, `/wrapped`, and `/metrics` without hardware.
-- **One-file handheld installer (`muos-observer pack-muxzip`):** Builds a personalized `.muxzip` archive (`init/muos-observer-push.sh` and `init/muos-observer.env`, mode `0600`) for muOS Archive Manager installation without SSH.
-- **Redacted fixture dumper (`muos-observer probe -dump-sanitized <dir>`):** Saves sanitized raw `/state/*.json` files while keeping unknown fields and legacy key prefixes for troubleshooting newer muOS builds.
-- **GHCR container publishing and automated GitHub Releases:** CI now pushes multi-arch `ghcr.io/websanya/muos-observer` images (`linux/amd64`, `linux/arm64`) and creates GitHub Releases with static binaries and `SHA256SUMS.txt` on `v*` tags.
+- **Built-in Web UI and Gaming Wrapped cards.** `GET /` shows live handheld status and top games. `GET /wrapped` filters stats by device and period across `all`, `year`, `month`, and `30d` with browser PNG export, while `GET /wrapped/card.svg` renders a 1080x1350 vector card from Go.
+- **Period filters and S3 sleep drain history.** SQLite now persists validated `sleep_drain_events`, and `GET /api/v1/wrapped` accepts `period`, `year`, and `month` query parameters. Time-bounded queries read dated session rows and set `session_history_only: true`.
+- **Prometheus metrics and standalone Grafana preset.** Setting `sinks.http.metrics.enabled: true` exposes low-cardinality hardware, battery, storage, and playtime gauges at `GET /metrics`. `muos-observer` omits volatile gauges while a handheld sleeps. This release adds `dashboards/grafana-prometheus-only.json` and `presets/grafana-prometheus-docker/`.
+- **In-memory live demo.** `muos-observer demo` boots in seconds with shifted fixtures from `testdata/andromeda/` so you can preview `/`, `/wrapped`, and `/metrics` without hardware.
+- **One-file handheld installer.** `muos-observer pack-muxzip` builds a personalized `.muxzip` archive containing `init/muos-observer-push.sh` and `init/muos-observer.env` with mode `0600` for Archive Manager setup without SSH.
+- **Redacted fixture dumper.** `muos-observer probe -dump-sanitized <dir>` saves sanitized `/state/*.json` files and keeps unknown fields and legacy key prefixes intact so you can troubleshoot newer muOS builds.
+- **Container images and automated releases.** CI pushes multi-arch `ghcr.io/websanya/muos-observer` images for `linux/amd64` and `linux/arm64`, and creates GitHub Releases with static binaries and `SHA256SUMS.txt` on `v*` tags.
 
 ### Fixed
 - Push-only devices now use `push.session_grace` and `push.freshness_limit` instead of `web_dashboard.*` defaults.
-- `config.Validate()` returns an explicit error if an unimplemented planned sink (`zabbix_trapper`, `mqtt`, `syncthing_dir`) is enabled.
-- Guarded nullable pointer dereferences in `muos-observer probe` and eliminated device-ID timing differences in push Bearer auth.
+- `config.Validate()` returns an explicit error if you enable an unimplemented planned sink such as `zabbix_trapper`, `mqtt`, or `syncthing_dir`.
+- `muos-observer probe` checks nullable pointers before dereferencing, and push Bearer authentication eliminates device-ID timing differences.
 
-## [1.0.0] - 2026-12-04
+## [1.0.0], 2026-12-04
 
-First production-verified release tested on Anbernic RG40XX H running muOS Andromeda (`2606.0_ANDROMEDA`) with Zabbix 8.0, Grafana Loki 3.x + Alloy, and Grafana 13.3.
+This first production-verified release ran on an Anbernic RG40XX H with muOS Andromeda `2606.0_ANDROMEDA`, Zabbix 8.0, Grafana Loki 3.x with Alloy, and Grafana 13.3.
 
 ### Highlights
-- Multi-site LAN pull (`web_dashboard`) and anywhere HTTPS push (`POST /api/v1/ingest/{device_id}` with 5 KB BusyBox `scripts/muos-push.sh`, constant-time SHA-256 Bearer auth, gzip-bomb caps, sticky `site_by_gateway`, and offline watchdog).
-- Pure-Go embedded SQLite (`CGO_ENABLED=0`) with idempotent `tracker.json` session ingestion, legacy system normalization (`FC` into `Nintendo NES - Famicom`), and custom `system_aliases`.
-- Atomic `file_snapshot` (`muos.json` and optional `wrapped_path`), logrotate-safe `jsonl_events`, direct gzip `loki_http`, Zabbix 7/8 active template, and Grafana dashboard with contract tests.
+- Multi-site LAN pull via `web_dashboard` and anywhere HTTPS push via `POST /api/v1/ingest/{device_id}` use the 5 KB BusyBox script `scripts/muos-push.sh`, constant-time SHA-256 Bearer auth, gzip-bomb caps, sticky `site_by_gateway`, and an offline watchdog.
+- Pure-Go embedded SQLite compiled with `CGO_ENABLED=0` handles idempotent `tracker.json` session ingestion, legacy system normalization from `FC` into `Nintendo NES - Famicom`, and custom `system_aliases`.
+- Output sinks write atomic `file_snapshot` files for `muos.json` and optional `wrapped_path`, logrotate-safe `jsonl_events`, direct gzip `loki_http`, an active template for Zabbix 7 and 8, and a Grafana dashboard with contract tests.

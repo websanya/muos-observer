@@ -23,7 +23,7 @@ make docker-test
 make docker-vuln
 ```
 
-Or run them with local Go 1.26+:
+Run them with local Go 1.26 or newer:
 
 ```bash
 go vet ./...
@@ -34,5 +34,5 @@ go test -race -count=1 ./...
 
 - Keep `CGO_ENABLED=0` compatibility and avoid unnecessary third-party dependencies.
 - Keep Prometheus labels, Loki stream labels, and Zabbix discovery keys low-cardinality. Never put ROM titles, hostnames, IPs, or SSIDs in labels.
-- Never commit real serial numbers, MAC addresses, SSIDs, LAN IPs, domains, or tokens. Use RFC 5737 documentation IPs (`192.0.2.x`, `198.51.100.x`) and synthetic IDs in tests and fixtures.
-- Update or add tests when changing parsers, state machine logic, HTTP endpoints, or dashboard contracts in `dashboards/dashboards_test.go`.
+- Never commit real serial numbers, MAC addresses, SSIDs, LAN IPs, domains, or tokens. Use RFC 5737 documentation IPs such as `192.0.2.x` or `198.51.100.x` and synthetic IDs in tests and fixtures.
+- Update or add tests when you change parsers, state machine logic, HTTP endpoints, or dashboard contracts in `dashboards/dashboards_test.go`.

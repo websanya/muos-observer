@@ -8,9 +8,9 @@
 [![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Self-hosted playtime tracker, Gaming Wrapped card generator, and battery telemetry daemon for handhelds running muOS Andromeda (2606.0+). All data stays in a local SQLite database on your own machine, with zero cloud accounts and zero microSD writes on the handheld.
+`muos-observer` tracks playtime, generates Gaming Wrapped cards, and collects battery telemetry for handhelds running muOS Andromeda 2606.0 or newer. All data stays in a local SQLite database on your machine, with no cloud accounts and zero microSD writes on the handheld during telemetry collection.
 
-Interactive preview and documentation site: [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/)
+Browse the interactive preview and documentation at [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/).
 
 <p align="center">
   <img src="docs/assets/wrapped-card-demo.svg" alt="muOS Gaming Wrapped sample card" width="420">
@@ -26,27 +26,27 @@ docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
 
 Open these URLs in your browser:
 
-- `http://localhost:9477/` for the live handheld dashboard and top games.
-- `http://localhost:9477/wrapped` for the Gaming Wrapped card with period filters and PNG download.
-- `http://localhost:9477/metrics` for the Prometheus metrics output.
+- `http://localhost:9477/` shows the live handheld dashboard and top games.
+- `http://localhost:9477/wrapped` displays the Gaming Wrapped card with period filters and PNG download.
+- `http://localhost:9477/metrics` exports the Prometheus metrics output.
 
 ## Choose your stack
 
-You only enable the outputs you want. One static Go binary (`CGO_ENABLED=0`, ~12 MB) handles every mode.
+You enable only the outputs you want. One static Go binary compiled with `CGO_ENABLED=0`, about 12 MB in size, handles every mode.
 
 | Goal | What you run | Preset |
 | :--- | :--- | :--- |
-| Playtime stats and Wrapped cards only | One `muos-observer` container on port 9477 | Built-in Web UI (`/` and `/wrapped`) |
-| Homelab charts with Prometheus and Grafana | `muos-observer` + Prometheus + Grafana | [presets/grafana-prometheus-docker/](presets/grafana-prometheus-docker/docker-compose.yml) |
-| Enterprise monitoring with Zabbix and Loki | `muos-observer` + Zabbix Agent 2 + Alloy + Loki | [presets/zabbix-alloy-systemd/](presets/zabbix-alloy-systemd/muos-observer.service) |
-| Direct push to Loki in Docker | `muos-observer` with `loki_http` sink | [presets/zabbix-loki-docker/](presets/zabbix-loki-docker/docker-compose.yml) |
+| Playtime stats and Wrapped cards only | One `muos-observer` container on port 9477 | Built-in Web UI at `/` and `/wrapped` |
+| Homelab charts with Prometheus and Grafana | `muos-observer`, Prometheus, and Grafana | [presets/grafana-prometheus-docker/](presets/grafana-prometheus-docker/docker-compose.yml) |
+| Enterprise monitoring with Zabbix and Loki | `muos-observer`, Zabbix Agent 2, Alloy, and Loki | [presets/zabbix-alloy-systemd/](presets/zabbix-alloy-systemd/muos-observer.service) |
+| Direct push to Loki in Docker | `muos-observer` with the `loki_http` sink | [presets/zabbix-loki-docker/](presets/zabbix-loki-docker/docker-compose.yml) |
 
 ## How data leaves the handheld
 
 You can pick either transport mode, or run both at once:
 
-1. **Zero-install LAN pull.** `muos-observer` polls muOS Andromeda's built-in Web Dashboard (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`). Nothing is installed on the handheld. Multi-site endpoints let the daemon follow your handheld across home, office, or VPN subnets.
-2. **Anywhere HTTPS push.** A 5 KB BusyBox script ([scripts/muos-push.sh](scripts/muos-push.sh)) runs from `MUOS/init/`, keeps temporary files in `/tmp` RAM, and posts ~1 KB gzip payloads over HTTPS port 443 from any Wi-Fi or mobile hotspot.
+1. **LAN pull mode.** `muos-observer` polls muOS Andromeda's built-in Web Dashboard at `/state/status.json`, `/state/detail.json`, and `/state/tracker.json`. You install nothing on the handheld. Multi-site endpoints let `muos-observer` reach your handheld across home, office, or VPN subnets.
+2. **HTTPS push mode.** The 5 KB BusyBox script [scripts/muos-push.sh](scripts/muos-push.sh) runs from `MUOS/init/`, keeps temporary files in `/tmp` RAM, and posts gzip payloads of about 1 KB over HTTPS port 443 from any Wi-Fi or mobile hotspot.
 
 ## Install on the handheld without SSH
 
@@ -60,16 +60,16 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
-Copy `muos-observer-rg40xxh.muxzip` to `/ARCHIVE` on your SD card, then open **Applications > Archive Manager** on the handheld to install it. The file has mode `0600` because it holds your device token. Keep it private.
+Copy `muos-observer-rg40xxh.muxzip` to `/ARCHIVE` on your SD card. On the handheld, open Applications, then select Archive Manager to install it. The file has mode `0600` because it holds your device token. Keep it private.
 
-See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for reverse-proxy configs (Nginx and Caddy) and manual SSH setup.
+See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx and Caddy reverse-proxy configurations and manual SSH setup.
 
 ## What it measures
 
-- **Playtime and Gaming Wrapped.** Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently, merges legacy pre-Andromeda folder prefixes (`FC` into `Nintendo NES - Famicom`, plus custom `system_aliases`), and generates 1080x1350 SVG/PNG Wrapped cards for all time, a year, a month, or the last 30 days.
-- **Sleep and play battery drain.** Records OS-native shutdown-to-boot drops (`power.off_delta`), live S3 sleep drain (`%/h`, guarded against reboots, charging, and offline play), and active play drain.
-- **Clock-skew safety.** Handhelds without an RTC battery boot with wrong clocks before NTP syncs. `muos-observer` detects skew in both directions (`max_clock_skew`) and falls back to monotonic `uptime` so live devices do not trigger false stale alerts.
-- **Clean sleeping gaps.** When a handheld sleeps, Prometheus omits volatile gauges and Zabbix discards `null` values. Charts show gaps instead of fake drops to 0% or 0 C.
+- **Playtime and Gaming Wrapped.** Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently. It merges legacy pre-Andromeda folder prefixes such as `FC` into `Nintendo NES - Famicom`, applies custom `system_aliases`, and generates 1080x1350 SVG and PNG Wrapped cards for all time, a year, a month, or the last 30 days.
+- **Battery drain tracking.** `muos-observer` records OS-native shutdown-to-boot drops via `power.off_delta`, active play drain, and live S3 sleep drain in `%/h`. Sleep calculations exclude reboots, charging cycles, and offline play.
+- **Clock-skew safety.** Handhelds without an RTC battery boot with wrong clocks before NTP syncs. `muos-observer` detects skew in both directions against `max_clock_skew` and falls back to monotonic `uptime` so live handhelds do not trigger false stale alerts.
+- **Gap handling during sleep.** When a handheld sleeps, the `/metrics` endpoint omits volatile gauges and Zabbix discards `null` values. Charts show gaps instead of fake drops to 0% or 0 °C.
 - **Low-cardinality metrics.** Game titles, hostnames, IPs, and Wi-Fi SSIDs never enter Prometheus labels, Loki stream labels, or Zabbix discovery keys.
 
 ## Quick setup for your own handheld
@@ -83,7 +83,7 @@ See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for reverse-proxy configs (Nginx an
    ```bash
    muos-observer validate -config /etc/muos-observer/config.yaml
    ```
-4. Start the container (the distroless image runs as UID `65532`, so ensure mounted state directories are writable by UID `65532`):
+4. Start the container. The distroless image runs as UID `65532`, so make mounted state directories writable by UID `65532`:
    ```bash
    docker run -d --name muos-observer \
      -p 127.0.0.1:9477:9477 \
@@ -94,7 +94,7 @@ See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for reverse-proxy configs (Nginx an
 
 ## Tested hardware
 
-Verified on Anbernic RG40XX H running muOS `2606.0_ANDROMEDA` (both single-SD and dual-SD layouts, including `.muxzip` Archive Manager installation). Any handheld running muOS Andromeda with Web Dashboard enabled works with the same `/state/*.json` API.
+We verified `muos-observer` on an Anbernic RG40XX H running muOS `2606.0_ANDROMEDA` in both single-SD and dual-SD layouts, including `.muxzip` installation through Archive Manager. Any handheld running muOS Andromeda with Web Dashboard enabled works with the same `/state/*.json` API.
 
 ## Reporting new muOS versions or devices
 
@@ -104,18 +104,18 @@ If a future muOS release changes `/state/*.json`, collect redacted sample files 
 muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
 ```
 
-The command redacts serial numbers, MAC addresses, hostnames, Wi-Fi SSIDs, LAN IPs, and ROM titles while keeping unknown fields and legacy key prefixes intact. Review the output files before posting publicly.
+The command redacts serial numbers, MAC addresses, hostnames, Wi-Fi SSIDs, LAN IPs, and ROM titles, and keeps unknown fields and legacy key prefixes intact. Review the output files before posting publicly.
 
 ## Build and test
 
-With Docker:
+Run checks and builds with Docker:
 
 ```bash
 make docker-test
 make docker-build
 ```
 
-With local Go 1.26+:
+Run checks and builds with local Go 1.26 or newer:
 
 ```bash
 make vet
@@ -125,10 +125,11 @@ make build
 
 ## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for data flow, state machine rules, and muOS Andromeda schema notes.
-- [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx/Caddy HTTPS push setup and isolated Grafana `wrapped_path` export.
-- [dashboards/README.md](dashboards/README.md) for the Prometheus Grafana dashboard, Zabbix 7/8 template, and Zabbix+Loki Grafana dashboard.
-- [CHANGELOG.md](CHANGELOG.md) for release notes.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains data flow, state machine rules, and muOS Andromeda schema notes.
+- [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) covers Nginx and Caddy HTTPS push setup and isolated Grafana `wrapped_path` export.
+- [dashboards/README.md](dashboards/README.md) documents the Prometheus Grafana dashboard, Zabbix 7 and 8 template, and Zabbix and Loki Grafana dashboard.
+- [CHANGELOG.md](CHANGELOG.md) lists release notes.
+- [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) cover contribution, security, and community guidelines.
 
 ## License
 

@@ -1,32 +1,30 @@
-# Anywhere Telemetry via HTTPS Push (`POST /api/v1/ingest/{device_id}`)
+# Anywhere telemetry via HTTPS push on `POST /api/v1/ingest/{device_id}`
 
 **English** | [Русский](HTTPS-PUSH.ru.md)
 
-If your muOS handheld travels across home, office, hotels, or mobile hotspots, **HTTPS Push mode** lets it send telemetry from **any internet connection over port 443** without opening LAN ports, configuring router DNAT, or running 24/7 VPN/Tailscale on the handheld.
+When your muOS handheld travels between home, office, hotels, or mobile hotspots, HTTPS push mode sends telemetry over port 443 from any internet connection without router port forwarding, DNAT rules, or an always-on VPN or Tailscale tunnel on the handheld.
 
-## How It Works
+## How it works
 
 ```text
-Handheld (MUOS/init/muos-observer-push.sh)
-  │  POST https://muos.example.com/api/v1/ingest/rg40xxh
-  │  Authorization: Bearer <64-hex-token>
-  │  Content-Encoding: gzip (~1 KB/tick)
-  ▼
-Reverse Proxy (Nginx / Caddy, TLS :443, POST-only + rate limit)
-  │  proxy_pass → http://127.0.0.1:9477
-  ▼
+Handheld (/run/muos/storage/init/muos-observer-push.sh)
+  |  POST https://muos.example.com/api/v1/ingest/rg40xxh
+  |  Authorization: Bearer <64-hex-token>
+  |  Content-Encoding: gzip, about 1 KB per tick
+  v
+Reverse proxy (Nginx or Caddy, TLS on port 443, POST only, rate limit)
+  |  proxy_pass to http://127.0.0.1:9477
+  v
 muos-observer (127.0.0.1:9477)
-  ├─ Verifies per-device Bearer token (constant-time SHA-256)
-  ├─ Enforces compressed + uncompressed size caps (anti gzip-bomb)
-  ├─ Verifies device identity (serial / MAC via detail.json)
-  └─ Writes Zabbix snapshot, Loki/JSONL events, and SQLite Wrapped
+  |- Verifies per-device Bearer token via constant-time SHA-256
+  |- Enforces compressed and uncompressed payload caps
+  |- Verifies handheld serial or MAC via detail.json
+  `- Writes Zabbix snapshot, Loki/JSONL events, and SQLite Wrapped
 ```
 
-Only `POST /api/v1/ingest/{device_id}` is exposed through your reverse proxy. Read-only endpoints (`/healthz`, `/api/v1/status`, `/api/v1/wrapped`) remain strictly private on `127.0.0.1:9477`.
+Only `POST /api/v1/ingest/{device_id}` is exposed through your reverse proxy. Read-only routes such as `/healthz`, `/`, `/wrapped`, `/wrapped/card.svg`, `/metrics`, and `/api/v1/*` stay bound to `127.0.0.1:9477`.
 
----
-
-## Step 1: Generate a Per-Device Bearer Token (on your server)
+## Step 1. Generate a per-device Bearer token on your server
 
 ```bash
 sudo install -d -m 0755 /etc/muos-observer
@@ -35,7 +33,7 @@ sudo chown root:muos-observer /etc/muos-observer/rg40xxh.token
 sudo chmod 0640 /etc/muos-observer/rg40xxh.token
 ```
 
-## Step 2: Enable `push` and `sinks.http.ingest` in `config.yaml`
+## Step 2. Enable `push` and `sinks.http.ingest` in `config.yaml`
 
 ```yaml
 devices:
@@ -68,15 +66,15 @@ sinks:
       enabled: true
 ```
 
-Validate your config:
+Validate your configuration:
 
 ```bash
 muos-observer validate -config /etc/muos-observer/config.yaml
 ```
 
-## Step 3: Expose Only `POST /api/v1/ingest/*` Behind HTTPS
+## Step 3. Expose only `POST /api/v1/ingest/*` behind HTTPS
 
-### Option A: Nginx
+### Option A. Nginx
 
 In `http {}`:
 
@@ -84,7 +82,7 @@ In `http {}`:
 limit_req_zone $binary_remote_addr zone=muos_ingest:5m rate=10r/m;
 ```
 
-Inside your HTTPS `server {}` block (`muos.example.com`):
+Inside your HTTPS `server {}` block for `muos.example.com`:
 
 ```nginx
 location ~ ^/api/v1/ingest/[a-zA-Z0-9_-]+$ {
@@ -102,7 +100,7 @@ location ~ ^/api/v1/ingest/[a-zA-Z0-9_-]+$ {
 }
 ```
 
-### Option B: Caddy
+### Option B. Caddy
 
 ```caddyfile
 muos.example.com {
@@ -122,27 +120,36 @@ muos.example.com {
 }
 ```
 
-## Step 4: Install the Lightweight Push Script on muOS Andromeda
+## Step 4. Install the push script on muOS Andromeda
 
-1. On your handheld, enable:
-   - **Configuration -> Connectivity -> Web Services -> Web Dashboard**
-   - **Configuration -> General Settings -> Advanced -> User Init Scripts**
-2. **Option A (Recommended, no SSH): install via `.muxzip`**
-   Generate a personalized archive on your server:
-   ```bash
-   muos-observer pack-muxzip \
-     -config /etc/muos-observer/config.yaml \
-     -device rg40xxh \
-     -base-url https://muos.example.com \
-     -out muos-observer-rg40xxh.muxzip
-   ```
-   Copy `muos-observer-rg40xxh.muxzip` into `/ARCHIVE` on your SD card, then run **Applications -> Archive Manager** on the handheld and reboot. Keep this `.muxzip` private because it contains your Bearer token.
-3. **Option B (Manual SSH install):**
-   Copy [`scripts/muos-push.sh`](../scripts/muos-push.sh) to `/run/muos/storage/init/muos-observer-push.sh` (`chmod +x`), create `/run/muos/storage/init/muos-observer.env` (`chmod 600`) based on [`scripts/muos-observer.env.example`](../scripts/muos-observer.env.example), and run `/run/muos/storage/init/muos-observer-push.sh`. (Using `/run/muos/storage/init/` works automatically on both single-SD and dual-SD muOS setups.)
+On your handheld, enable both settings:
 
-The script self-daemonizes so boot is never delayed, stores temporary buffers strictly in `/tmp` (zero microSD writes), skips immediately when Wi-Fi is off, and sends `tracker.json` only when its hash changes.
+1. Open **Configuration**, select **Connectivity**, then **Web Services**, and enable **Web Dashboard**.
+2. Open **Configuration**, select **General Settings**, then **Advanced**, and enable **User Init Scripts**.
 
-## Optional: Serving Wrapped JSON to an Isolated Grafana Container
+### Option A. Install with a `.muxzip` archive without SSH
+
+This is the recommended method. Generate a personalized archive on your server:
+
+```bash
+muos-observer pack-muxzip \
+  -config /etc/muos-observer/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out muos-observer-rg40xxh.muxzip
+```
+
+Copy `muos-observer-rg40xxh.muxzip` into `/ARCHIVE` on your SD card, open **Applications**, run **Archive Manager** on the handheld, and reboot. Keep this `.muxzip` file private because it embeds your device Bearer token.
+
+On dual-SD muOS Andromeda setups, Archive Manager extracts `init/` to `/run/muos/storage/init/` on SD2, and `muos-observer-push.sh` resolves `muos-observer.env` relative to its own script directory before falling back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`.
+
+### Option B. Manual SSH installation
+
+Copy [scripts/muos-push.sh](../scripts/muos-push.sh) to `/run/muos/storage/init/muos-observer-push.sh` with `chmod +x`. Create `/run/muos/storage/init/muos-observer.env` with `chmod 600` based on [scripts/muos-observer.env.example](../scripts/muos-observer.env.example), then run `/run/muos/storage/init/muos-observer-push.sh`. Placing both files in `/run/muos/storage/init/` works automatically on single-SD and dual-SD muOS setups.
+
+The script runs as a background daemon so boot never stalls, stores temporary buffers in `/tmp` with zero microSD writes, skips ticks immediately when Wi-Fi is off, and sends `tracker.json` only when its hash changes.
+
+## Optional. Serve Wrapped JSON to an isolated Grafana container
 
 If your Grafana runs inside an internal Docker network without host-bridge access to `127.0.0.1:9477`, enable static atomic export in `sinks.file_snapshot`:
 
@@ -155,8 +162,8 @@ sinks:
     mode: "0644"
 ```
 
-Mount `/var/lib/zabbix-fleet/muos` read-only into an internal nginx container (e.g., alongside Loki query proxy) and serve `wrapped.json` to Grafana Infinity without opening any host firewall ports.
+Mount `/var/lib/zabbix-fleet/muos` read-only into an internal Nginx container, for example alongside a Loki query proxy, and serve `wrapped.json` to Grafana Infinity without opening any host firewall ports.
 
-## Alternative: Outbound SSH Reverse Tunnel
+## Alternative. Outbound SSH reverse tunnel
 
-If you prefer not to expose an HTTPS endpoint at all, you can keep `web_dashboard.enabled: true` with `url: http://127.0.0.1:18080` and run a restricted outbound SSH reverse tunnel (`ssh -N -R 127.0.0.1:18080:127.0.0.1:80`) from the handheld to your server.
+If you prefer not to expose an HTTPS endpoint at all, leave `web_dashboard.enabled: true` with `url: http://127.0.0.1:18080` and run a restricted outbound SSH reverse tunnel using `ssh -N -R 127.0.0.1:18080:127.0.0.1:80` from the handheld to your server.
