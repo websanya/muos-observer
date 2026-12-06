@@ -87,4 +87,26 @@ func TestWebUIAndWrappedCardSVGEscaping(t *testing.T) {
 	if err := xml.Unmarshal([]byte(svg), &parsed); err != nil {
 		t.Fatalf("generated SVG is not valid XML: %v", err)
 	}
+
+	// 3. Long classic titles (e.g. 34 runes) scale down to 32px instead of truncating prematurely.
+	longSummary := &model.WrappedSummary{
+		Period:         "all",
+		TotalPlaytimeS: 167580,
+		TotalTitles:    1,
+		TotalLaunches:  45,
+		TopGames: []model.GameRecord{{
+			Name: "Castlevania - Circle of the Moon", System: "Nintendo Game Boy Advance", TotalTimeS: 167580, Launches: 45,
+		}},
+	}
+	longSVGBytes, err := RenderWrappedCardSVG(longSummary, "Anbernic RG40XX H")
+	if err != nil {
+		t.Fatalf("RenderWrappedCardSVG long title: %v", err)
+	}
+	longSVG := string(longSVGBytes)
+	if !strings.Contains(longSVG, "Castlevania - Circle of the Moon") {
+		t.Fatalf("expected full 32-rune title without truncation, got:\n%s", longSVG)
+	}
+	if !strings.Contains(longSVG, `font-size="32"`) {
+		t.Fatalf("expected scaled font-size=\"32\" for medium-long title")
+	}
 }

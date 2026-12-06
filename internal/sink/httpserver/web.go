@@ -130,9 +130,10 @@ type svgCardData struct {
 	TotalRuns    int
 	RunsLabel    string
 	LongestLabel string
-	HasTopGame   bool
-	TopGameName  string
-	TopGameMeta  string
+	HasTopGame      bool
+	TopGameName     string
+	TopGameFontSize int
+	TopGameMeta     string
 	Systems      []svgSystemRow
 	Suspends     int
 	FavoriteSite string
@@ -167,8 +168,19 @@ func RenderWrappedCardSVG(w *model.WrappedSummary, deviceLabel string) ([]byte, 
 	if len(w.TopGames) > 0 {
 		g := w.TopGames[0]
 		data.HasTopGame = true
-		data.TopGameName = truncateRunes(g.Name, 34)
-		data.TopGameMeta = fmt.Sprintf("%s  |  %s  |  %d runs", truncateRunes(g.System, 26), formatDurationShort(g.TotalTimeS), g.Launches)
+		nameLen := len([]rune(g.Name))
+		switch {
+		case nameLen <= 28:
+			data.TopGameFontSize = 38
+			data.TopGameName = g.Name
+		case nameLen <= 38:
+			data.TopGameFontSize = 32
+			data.TopGameName = g.Name
+		default:
+			data.TopGameFontSize = 26
+			data.TopGameName = truncateRunes(g.Name, 46)
+		}
+		data.TopGameMeta = fmt.Sprintf("%s  |  %s  |  %d runs", truncateRunes(g.System, 28), formatDurationShort(g.TotalTimeS), g.Launches)
 	}
 
 	colors := []string{"#58a6ff", "#3fb950", "#d2a8ff"}
@@ -293,7 +305,7 @@ var wrappedCardTmpl = template.Must(template.New("wrapped_card").Parse(`<svg xml
   <rect x="80" y="578" width="920" height="136" rx="22" fill="#172554" fill-opacity="0.65" stroke="#38bdf8" stroke-width="1.5"/>
   <text x="112" y="618" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="3">#1 MOST PLAYED GAME</text>
   {{- if .HasTopGame}}
-  <text x="112" y="664" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="38" font-weight="800">{{.TopGameName}}</text>
+  <text x="112" y="664" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="{{.TopGameFontSize}}" font-weight="800">{{.TopGameName}}</text>
   <text x="112" y="698" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20">{{.TopGameMeta}}</text>
   {{- else}}
   <text x="112" y="668" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="30" font-weight="600">No sessions recorded in this period</text>
