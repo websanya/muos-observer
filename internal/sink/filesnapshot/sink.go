@@ -26,6 +26,7 @@ type Sink struct {
 
 func New(path string, mode os.FileMode) (*Sink, error) {
 	dir := filepath.Dir(path)
+	// #nosec G301 -- Zabbix agent and proxy containers run under distinct UIDs and require directory traverse
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, fmt.Errorf("mkdir snapshot dir %q: %w", dir, err)
 	}
@@ -38,6 +39,7 @@ func (s *Sink) SetWrappedExport(wrappedPath string, provider WrappedProvider) er
 		return nil
 	}
 	dir := filepath.Dir(wrappedPath)
+	// #nosec G301 -- Zabbix agent and proxy containers run under distinct UIDs and require directory traverse
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("mkdir wrapped snapshot dir %q: %w", dir, err)
 	}

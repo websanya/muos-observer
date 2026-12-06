@@ -13,7 +13,14 @@
 #
 # Zero writes to microSD (uses /tmp tmpfs only); skips immediately when Wi-Fi is offline.
 
-SCRIPT_DIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo "/run/muos/storage/init")
+umask 077
+
+if SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" 2>/dev/null && pwd); then
+    :
+else
+    SCRIPT_DIR="/run/muos/storage/init"
+fi
+
 if [ -n "${MUOS_OBSERVER_ENV:-}" ]; then
     ENV_FILE="$MUOS_OBSERVER_ENV"
 elif [ -r "${SCRIPT_DIR}/muos-observer.env" ]; then
@@ -39,7 +46,12 @@ if [ -f "$PID_FILE" ]; then
     fi
 fi
 echo $$ > "$PID_FILE"
-trap 'rm -f "$PID_FILE" /tmp/muos-push-*.json' EXIT INT TERM
+
+cleanup() {
+    rm -f "$PID_FILE" /tmp/muos-push-*.json
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
 
 if [ -r "$ENV_FILE" ]; then
     # shellcheck disable=SC1090
@@ -54,6 +66,11 @@ fi
 : "${SITE:=}"
 : "${CURL_TIMEOUT:=5}"
 
+case "$PUSH_INTERVAL" in ''|*[!0-9]*|0) PUSH_INTERVAL=30 ;; esac
+case "$DETAIL_EVERY" in ''|*[!0-9]*|0) DETAIL_EVERY=4 ;; esac
+case "$CURL_TIMEOUT" in ''|*[!0-9]*|0) CURL_TIMEOUT=5 ;; esac
+SITE=$(printf '%s' "$SITE" | tr -cd 'A-Za-z0-9._-')
+
 if [ -z "$INGEST_URL" ] || [ -z "$INGEST_TOKEN" ]; then
     exit 0
 fi
@@ -63,7 +80,7 @@ has_default_route() {
         ip route show default 2>/dev/null | grep -q .
         return $?
     fi
-    grep -q '	00000000	' /proc/net/route 2>/dev/null
+    grep -q '[[:blank:]]00000000[[:blank:]]' /proc/net/route 2>/dev/null
 }
 
 read_state_json() {
@@ -135,7 +152,7 @@ while true; do
                 -H "Content-Encoding: gzip" \
                 -H "Content-Type: application/json" \
                 --data-binary @- \
-                "$INGEST_URL" 2>/dev/null || echo "000")
+                "$INGEST_URL" 2>/dev/null) || HTTP_CODE="000"
 
             if [ "$HTTP_CODE" = "202" ] || [ "$HTTP_CODE" = "200" ]; then
                 if [ "$INCLUDE_DETAIL" -eq 1 ]; then

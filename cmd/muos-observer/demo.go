@@ -69,7 +69,7 @@ sinks:
 	if err != nil {
 		return err
 	}
-	defer st.Close()
+	defer func() { _ = st.Close() }()
 
 	eng, err := engine.New(version+"-demo", cfg, st, nil, logger)
 	if err != nil {
@@ -80,7 +80,7 @@ sinks:
 	if err != nil {
 		return err
 	}
-	defer artResolver.Close()
+	defer func() { _ = artResolver.Close() }()
 	seedDemoArtwork(artResolver)
 
 	// Keep POST /api/v1/ingest disabled on the demo HTTP listener by passing nil ingester.

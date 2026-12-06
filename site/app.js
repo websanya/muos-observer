@@ -1494,11 +1494,21 @@
     return byDevice[state.wrappedPeriod] || byDevice.all;
   }
 
+  function replaceWithSvgMarkup(target, markup) {
+    if (!target) return;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(markup, "image/svg+xml");
+    const svg = doc.documentElement;
+    if (svg && svg.nodeName.toLowerCase() === "svg") {
+      target.replaceChildren(document.importNode(svg, true));
+    }
+  }
+
   function renderWrappedPlayground() {
     const card = currentWrappedCard();
     const stage = document.getElementById("wrapped-svg-stage");
     if (stage) {
-      stage.innerHTML = renderWrappedCardSVG(card, state.wrappedTheme);
+      replaceWithSvgMarkup(stage, renderWrappedCardSVG(card, state.wrappedTheme));
     }
     const note = document.getElementById("wrapped-period-note");
     if (note) {
@@ -1592,8 +1602,9 @@
       '<text x="425" y="64" text-anchor="middle" fill="' + sleepCol + '" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700">' + escXml(wCopy.sparklineGapLabel) + "</text>" +
       '<text x="425" y="96" text-anchor="middle" fill="' + zeroCol + '" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10">' + escXml(wCopy.sparklineNeverZero) + "</text>";
 
-    container.innerHTML =
-      '<svg viewBox="0 0 520 128" role="img" aria-label="' + escXml(wCopy.sparklineTitle) + '">\n' +
+    replaceWithSvgMarkup(
+      container,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" role="img" aria-label="' + escXml(wCopy.sparklineTitle) + '">\n' +
       '  <line x1="46" y1="14" x2="504" y2="14" stroke="' + gridCol + '" stroke-dasharray="3 3"/>\n' +
       '  <line x1="46" y1="59" x2="504" y2="59" stroke="' + gridCol + '" stroke-dasharray="3 3"/>\n' +
       '  <line x1="46" y1="104" x2="504" y2="104" stroke="' + gridCol + '"/>\n' +
@@ -1607,7 +1618,8 @@
       '  <text x="190" y="122" text-anchor="middle" fill="' + textCol + '" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10">-8h</text>\n' +
       '  <text x="346" y="122" text-anchor="middle" fill="' + textCol + '" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10">-3h</text>\n' +
       '  <text x="504" y="122" text-anchor="end" fill="' + textCol + '" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10">' + escXml(wCopy.sparklineNowLabel) + "</text>\n" +
-      "</svg>";
+      "</svg>"
+    );
   }
 
   function renderSleepWidget() {
@@ -1661,10 +1673,14 @@
     const metricsOut = document.getElementById("metrics-output");
     if (metricsOut) {
       const lines = isSleeping ? PROMETHEUS_SAMPLES.sleeping : PROMETHEUS_SAMPLES.awake;
-      metricsOut.innerHTML = lines.map(function (line) {
-        const cls = line.cls ? ' class="prom-line ' + line.cls + '"' : ' class="prom-line"';
-        return "<span" + cls + ">" + escXml(line.text) + "</span>";
-      }).join("");
+      const frag = document.createDocumentFragment();
+      lines.forEach(function (line) {
+        const span = document.createElement("span");
+        span.className = line.cls ? "prom-line " + line.cls : "prom-line";
+        span.textContent = line.text;
+        frag.appendChild(span);
+      });
+      metricsOut.replaceChildren(frag);
     }
 
     renderSparkline();

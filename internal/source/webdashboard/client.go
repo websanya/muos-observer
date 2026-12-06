@@ -79,7 +79,10 @@ func (c *Client) httpClient(ep config.EndpointConfig) *http.Client {
 		ResponseHeaderTimeout: c.timeout,
 	}
 	if ep.TLSInsecureSkipVerify {
-		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // explicit opt-in in config
+		tr.TLSClientConfig = &tls.Config{
+			MinVersion:         tls.VersionTLS12,
+			InsecureSkipVerify: true, // #nosec G402 -- explicit per-endpoint tls_insecure_skip_verify opt-in for self-signed LAN proxies
+		}
 	}
 	return &http.Client{
 		Transport: tr,
@@ -105,7 +108,7 @@ func (c *Client) getBytes(ctx context.Context, ep config.EndpointConfig, path st
 	if err != nil {
 		return nil, &FetchError{Class: classifyNetError(err), Err: err}
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))

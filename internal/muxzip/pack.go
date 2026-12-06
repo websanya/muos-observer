@@ -117,6 +117,7 @@ func WriteFile(outPath string, opts Options) error {
 	if err != nil {
 		return err
 	}
+	// #nosec G304 -- local CLI -out destination path chosen by operator, never HTTP input
 	f, err := os.OpenFile(outPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		return fmt.Errorf("open %q: %w", outPath, err)

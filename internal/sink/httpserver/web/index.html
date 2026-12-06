@@ -252,7 +252,7 @@
       }
 
       const devBox = document.getElementById('devices');
-      devBox.innerHTML = '';
+      devBox.replaceChildren();
       for (const dev of Object.values(st.devices || {})) {
         const c = el('div', 'card');
         const bar = el('div', 'card-bar mono');
@@ -293,7 +293,7 @@
       }
 
       const tbody = document.getElementById('top-games');
-      tbody.innerHTML = '';
+      tbody.replaceChildren();
       const games = (wr.top_games || []).slice(0, 15);
       document.getElementById('games-count').textContent = `${games.length} shown`;
       if (!games.length) {

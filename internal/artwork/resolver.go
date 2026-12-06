@@ -281,7 +281,7 @@ func (r *Resolver) CacheRemote(ctx context.Context, system, name, relImagePath, 
 	if err != nil {
 		return "", fmt.Errorf("fetch artwork %s: %w", cleanRel, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("fetch artwork %s: http %d", cleanRel, resp.StatusCode)
@@ -377,7 +377,7 @@ func (r *Resolver) storeBlob(id string, b cachedBlob) error {
 	finalName := id + ext
 	tmpName := id + ext + ".tmp"
 
-	f, err := r.cacheRoot.OpenFile(tmpName, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o640)
+	f, err := r.cacheRoot.OpenFile(tmpName, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
@@ -540,12 +540,14 @@ func safeSegment(seg string) bool {
 	return true
 }
 
+var reRemoteMediaPath = regexp.MustCompile(`^/Images/[A-Za-z0-9_./-]+\.(png|jpe?g)$`)
+
 func validateRemoteMediaPath(raw string) (string, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" || s == raMissingPlaceholder {
 		return "", errors.New("missing or placeholder artwork path")
 	}
-	if strings.Contains(s, "://") || strings.Contains(s, "//") || strings.Contains(s, "..") || strings.ContainsAny(s, "?#@\\\x00") {
+	if strings.Contains(s, "://") || strings.Contains(s, "//") || strings.Contains(s, "..") || strings.ContainsAny(s, "?#@%\\\x00") {
 		return "", fmt.Errorf("disallowed artwork media path %q", s)
 	}
 	cleaned := path.Clean("/" + strings.TrimPrefix(s, "/"))
@@ -555,6 +557,9 @@ func validateRemoteMediaPath(raw string) (string, error) {
 	ext := strings.ToLower(path.Ext(cleaned))
 	if ext != ".png" && ext != ".jpg" && ext != ".jpeg" {
 		return "", fmt.Errorf("unsupported artwork extension %q", ext)
+	}
+	if !reRemoteMediaPath.MatchString(strings.TrimSuffix(cleaned, path.Ext(cleaned)) + ext) {
+		return "", fmt.Errorf("disallowed characters in artwork path %q", cleaned)
 	}
 	return cleaned, nil
 }
@@ -656,10 +661,10 @@ func downscaleNRGBA(src image.Image, maxEdge int) *image.NRGBA {
 				count = 1
 			}
 			dst.SetNRGBA(dx, dy, color.NRGBA{
-				R: uint8(rSum / count),
-				G: uint8(gSum / count),
-				B: uint8(bSum / count),
-				A: uint8(aSum / count),
+				R: uint8(min(rSum/count, 255)),
+				G: uint8(min(gSum/count, 255)),
+				B: uint8(min(bSum/count, 255)),
+				A: uint8(min(aSum/count, 255)),
 			})
 		}
 	}

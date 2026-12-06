@@ -49,7 +49,7 @@ ON CONFLICT(ra_game_id) DO UPDATE SET
 	if err != nil {
 		return err
 	}
-	defer stmt.Close()
+	defer func() { _ = stmt.Close() }()
 
 	for _, g := range games {
 		if g.RAGameID <= 0 {
@@ -91,7 +91,7 @@ ORDER BY num_awarded DESC, max_possible DESC, ra_game_id ASC`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]model.RAGameRecord, 0)
 	for rows.Next() {
@@ -286,8 +286,7 @@ func (s *Store) attachWrappedAchievements(ctx context.Context, f WrappedFilter, 
 	if !filtered {
 		candidates, err = s.listAllGameIdentities(ctx, f.DeviceID)
 	} else {
-		where, args := buildRangeWhere("device_id", "start_at", f.DeviceID, f.From, f.To)
-		candidates, err = s.listSessionGameIdentities(ctx, where, args)
+		candidates, err = s.listSessionGameIdentities(ctx, f)
 	}
 	if err != nil {
 		return err
@@ -323,12 +322,14 @@ func (s *Store) attachWrappedAchievements(ctx context.Context, f WrappedFilter, 
 }
 
 func (s *Store) listAllGameIdentities(ctx context.Context, deviceID string) ([]model.GameRecord, error) {
-	where, args := buildRangeWhere("device_id", "", deviceID, 0, 0)
-	rows, err := s.db.QueryContext(ctx, `SELECT device_id, game_key, name, system, path FROM games`+where, args...)
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT device_id, game_key, name, system, path FROM games WHERE (? = '' OR device_id = ?)`,
+		deviceID, deviceID,
+	)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []model.GameRecord
 	for rows.Next() {
@@ -341,15 +342,16 @@ func (s *Store) listAllGameIdentities(ctx context.Context, deviceID string) ([]m
 	return out, rows.Err()
 }
 
-func (s *Store) listSessionGameIdentities(ctx context.Context, where string, args []any) ([]model.GameRecord, error) {
+func (s *Store) listSessionGameIdentities(ctx context.Context, f WrappedFilter) ([]model.GameRecord, error) {
 	rows, err := s.db.QueryContext(ctx, `
 SELECT device_id, game_key, MAX(game_name), MAX(system)
-FROM sessions`+where+`
-GROUP BY device_id, game_key`, args...)
+FROM sessions
+WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)
+GROUP BY device_id, game_key`, f.DeviceID, f.DeviceID, f.From, f.From, f.To, f.To)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []model.GameRecord
 	for rows.Next() {

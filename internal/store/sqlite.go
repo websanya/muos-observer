@@ -406,7 +406,7 @@ FROM games ORDER BY total_time_s DESC, last_played_at DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]model.GameRecord, 0)
 	for rows.Next() {
@@ -451,7 +451,7 @@ FROM sessions ORDER BY start_at DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]model.SessionRecord, 0)
 	for rows.Next() {
@@ -521,14 +521,14 @@ func (s *Store) WrappedFiltered(ctx context.Context, f WrappedFilter) (*model.Wr
 		RecentSessions:     make([]model.SessionRecord, 0),
 	}
 
-	sessWhere, sessArgs := buildRangeWhere("device_id", "start_at", f.DeviceID, f.From, f.To)
-
 	var sessCount int
 	var sessLongest int64
 	var sessSuspends int
 	if err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*), COALESCE(MAX(length_s), 0), COALESCE(SUM(suspends), 0) FROM sessions`+sessWhere,
-		sessArgs...,
+		`SELECT COUNT(*), COALESCE(MAX(length_s), 0), COALESCE(SUM(suspends), 0)
+		 FROM sessions
+		 WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)`,
+		f.DeviceID, f.DeviceID, f.From, f.From, f.To, f.To,
 	).Scan(&sessCount, &sessLongest, &sessSuspends); err != nil {
 		return nil, err
 	}
@@ -538,24 +538,25 @@ func (s *Store) WrappedFiltered(ctx context.Context, f WrappedFilter) (*model.Wr
 
 	var err error
 	if !filtered {
-		gWhere, gArgs := buildRangeWhere("device_id", "", f.DeviceID, 0, 0)
 		var gameLongest int64
 		if err := s.db.QueryRowContext(ctx,
-			`SELECT COUNT(*), COALESCE(SUM(launches),0), COALESCE(SUM(total_time_s),0), COALESCE(MAX(longest_session_s),0) FROM games`+gWhere,
-			gArgs...,
+			`SELECT COUNT(*), COALESCE(SUM(launches),0), COALESCE(SUM(total_time_s),0), COALESCE(MAX(longest_session_s),0)
+			 FROM games
+			 WHERE (? = '' OR device_id = ?)`,
+			f.DeviceID, f.DeviceID,
 		).Scan(&out.TotalTitles, &out.TotalLaunches, &out.TotalPlaytimeS, &gameLongest); err != nil {
 			return nil, err
 		}
 		if gameLongest > out.LongestSessionS {
 			out.LongestSessionS = gameLongest
 		}
-		if out.BySystem, err = s.breakdown(ctx, "system", gWhere, gArgs); err != nil {
+		if out.BySystem, err = s.breakdown(ctx, "system", f.DeviceID); err != nil {
 			return nil, err
 		}
-		if out.ByCore, err = s.breakdown(ctx, "last_core", gWhere, gArgs); err != nil {
+		if out.ByCore, err = s.breakdown(ctx, "last_core", f.DeviceID); err != nil {
 			return nil, err
 		}
-		if out.ByRuntime, err = s.breakdown(ctx, "last_runtime", gWhere, gArgs); err != nil {
+		if out.ByRuntime, err = s.breakdown(ctx, "last_runtime", f.DeviceID); err != nil {
 			return nil, err
 		}
 		if out.TopGames, err = s.ListGames(ctx, f.DeviceID, 25); err != nil {
@@ -563,26 +564,28 @@ func (s *Store) WrappedFiltered(ctx context.Context, f WrappedFilter) (*model.Wr
 		}
 	} else {
 		if err := s.db.QueryRowContext(ctx,
-			`SELECT COUNT(DISTINCT game_key), COUNT(*), COALESCE(SUM(length_s), 0) FROM sessions`+sessWhere,
-			sessArgs...,
+			`SELECT COUNT(DISTINCT game_key), COUNT(*), COALESCE(SUM(length_s), 0)
+			 FROM sessions
+			 WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)`,
+			f.DeviceID, f.DeviceID, f.From, f.From, f.To, f.To,
 		).Scan(&out.TotalTitles, &out.TotalLaunches, &out.TotalPlaytimeS); err != nil {
 			return nil, err
 		}
-		if out.BySystem, err = s.sessionBreakdown(ctx, "system", sessWhere, sessArgs); err != nil {
+		if out.BySystem, err = s.sessionBreakdown(ctx, "system", f); err != nil {
 			return nil, err
 		}
-		if out.ByCore, err = s.sessionBreakdown(ctx, "core", sessWhere, sessArgs); err != nil {
+		if out.ByCore, err = s.sessionBreakdown(ctx, "core", f); err != nil {
 			return nil, err
 		}
-		if out.ByRuntime, err = s.sessionBreakdown(ctx, "runtime", sessWhere, sessArgs); err != nil {
+		if out.ByRuntime, err = s.sessionBreakdown(ctx, "runtime", f); err != nil {
 			return nil, err
 		}
-		if out.TopGames, err = s.topGamesFromSessions(ctx, sessWhere, sessArgs, 25); err != nil {
+		if out.TopGames, err = s.topGamesFromSessions(ctx, f, 25); err != nil {
 			return nil, err
 		}
 	}
 
-	if out.BySite, err = s.sessionBreakdown(ctx, "site", sessWhere, sessArgs); err != nil {
+	if out.BySite, err = s.sessionBreakdown(ctx, "site", f); err != nil {
 		return nil, err
 	}
 	for _, b := range out.BySite {
@@ -592,16 +595,17 @@ func (s *Store) WrappedFiltered(ctx context.Context, f WrappedFilter) (*model.Wr
 		}
 	}
 
-	if out.RecentSessions, err = s.listSessionsFiltered(ctx, sessWhere, sessArgs, 50); err != nil {
+	if out.RecentSessions, err = s.listSessionsFiltered(ctx, f, 50); err != nil {
 		return nil, err
 	}
 
-	drainWhere, drainArgs := buildRangeWhere("device_id", "measured_at", f.DeviceID, f.From, f.To)
 	var drainSamples int
 	var avgDrain sql.NullFloat64
 	if err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*), AVG(drain_rate_pct_per_h) FROM sleep_drain_events`+drainWhere,
-		drainArgs...,
+		`SELECT COUNT(*), AVG(drain_rate_pct_per_h)
+		 FROM sleep_drain_events
+		 WHERE (? = '' OR device_id = ?) AND (? = 0 OR measured_at >= ?) AND (? = 0 OR measured_at < ?)`,
+		f.DeviceID, f.DeviceID, f.From, f.From, f.To, f.To,
 	).Scan(&drainSamples, &avgDrain); err != nil {
 		return nil, err
 	}
@@ -618,46 +622,58 @@ func (s *Store) WrappedFiltered(ctx context.Context, f WrappedFilter) (*model.Wr
 	return out, nil
 }
 
-func buildRangeWhere(devCol, tsCol, deviceID string, from, to int64) (string, []any) {
-	var clauses []string
-	var args []any
-	if deviceID != "" {
-		clauses = append(clauses, devCol+" = ?")
-		args = append(args, deviceID)
-	}
-	if tsCol != "" && from > 0 {
-		clauses = append(clauses, tsCol+" >= ?")
-		args = append(args, from)
-	}
-	if tsCol != "" && to > 0 {
-		clauses = append(clauses, tsCol+" < ?")
-		args = append(args, to)
-	}
-	if len(clauses) == 0 {
-		return "", nil
-	}
-	out := " WHERE " + clauses[0]
-	for _, c := range clauses[1:] {
-		out += " AND " + c
-	}
-	return out, args
-}
-
-func (s *Store) sessionBreakdown(ctx context.Context, col, where string, args []any) ([]model.BreakdownItem, error) {
-	q := fmt.Sprintf(`
-SELECT COALESCE(NULLIF(%s, ''), 'unknown') AS grp,
+func (s *Store) sessionBreakdown(ctx context.Context, col string, f WrappedFilter) ([]model.BreakdownItem, error) {
+	var q string
+	switch col {
+	case "system":
+		q = `
+SELECT COALESCE(NULLIF(system, ''), 'unknown') AS grp,
        COALESCE(SUM(length_s), 0),
        COUNT(*),
        COUNT(DISTINCT game_key)
-FROM sessions%s
+FROM sessions
+WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)
 GROUP BY grp
-ORDER BY SUM(length_s) DESC, grp ASC`, col, where)
+ORDER BY SUM(length_s) DESC, grp ASC`
+	case "core":
+		q = `
+SELECT COALESCE(NULLIF(core, ''), 'unknown') AS grp,
+       COALESCE(SUM(length_s), 0),
+       COUNT(*),
+       COUNT(DISTINCT game_key)
+FROM sessions
+WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)
+GROUP BY grp
+ORDER BY SUM(length_s) DESC, grp ASC`
+	case "runtime":
+		q = `
+SELECT COALESCE(NULLIF(runtime, ''), 'unknown') AS grp,
+       COALESCE(SUM(length_s), 0),
+       COUNT(*),
+       COUNT(DISTINCT game_key)
+FROM sessions
+WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)
+GROUP BY grp
+ORDER BY SUM(length_s) DESC, grp ASC`
+	case "site":
+		q = `
+SELECT COALESCE(NULLIF(site, ''), 'unknown') AS grp,
+       COALESCE(SUM(length_s), 0),
+       COUNT(*),
+       COUNT(DISTINCT game_key)
+FROM sessions
+WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)
+GROUP BY grp
+ORDER BY SUM(length_s) DESC, grp ASC`
+	default:
+		return nil, fmt.Errorf("unsupported session breakdown column %q", col)
+	}
 
-	rows, err := s.db.QueryContext(ctx, q, args...)
+	rows, err := s.db.QueryContext(ctx, q, f.DeviceID, f.DeviceID, f.From, f.From, f.To, f.To)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]model.BreakdownItem, 0)
 	for rows.Next() {
@@ -670,21 +686,20 @@ ORDER BY SUM(length_s) DESC, grp ASC`, col, where)
 	return out, rows.Err()
 }
 
-func (s *Store) topGamesFromSessions(ctx context.Context, where string, args []any, limit int) ([]model.GameRecord, error) {
-	q := `
+func (s *Store) topGamesFromSessions(ctx context.Context, f WrappedFilter, limit int) ([]model.GameRecord, error) {
+	rows, err := s.db.QueryContext(ctx, `
 SELECT device_id, game_key, MAX(game_name), MAX(system), COUNT(*),
        COALESCE(SUM(length_s), 0), MIN(start_at), MAX(end_at),
        MAX(length_s), MAX(core), MAX(runtime), MAX(mode), MAX(recorded_at)
-FROM sessions` + where + `
+FROM sessions
+WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)
 GROUP BY device_id, game_key
 ORDER BY SUM(length_s) DESC, MAX(end_at) DESC
-LIMIT ?`
-	qArgs := append(append([]any{}, args...), limit)
-	rows, err := s.db.QueryContext(ctx, q, qArgs...)
+LIMIT ?`, f.DeviceID, f.DeviceID, f.From, f.From, f.To, f.To, limit)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]model.GameRecord, 0)
 	for rows.Next() {
@@ -701,20 +716,19 @@ LIMIT ?`
 	return out, rows.Err()
 }
 
-func (s *Store) listSessionsFiltered(ctx context.Context, where string, args []any, limit int) ([]model.SessionRecord, error) {
-	q := `
+func (s *Store) listSessionsFiltered(ctx context.Context, f WrappedFilter, limit int) ([]model.SessionRecord, error) {
+	rows, err := s.db.QueryContext(ctx, `
 SELECT device_id, game_key, game_name, system, start_at, end_at, length_s,
        core, runtime, mode, site, battery_delta, temperature_c, governor,
        suspends, ended, exit_code, origin, approximate, recorded_at
-FROM sessions` + where + `
+FROM sessions
+WHERE (? = '' OR device_id = ?) AND (? = 0 OR start_at >= ?) AND (? = 0 OR start_at < ?)
 ORDER BY start_at DESC
-LIMIT ?`
-	qArgs := append(append([]any{}, args...), limit)
-	rows, err := s.db.QueryContext(ctx, q, qArgs...)
+LIMIT ?`, f.DeviceID, f.DeviceID, f.From, f.From, f.To, f.To, limit)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]model.SessionRecord, 0)
 	for rows.Next() {
@@ -738,21 +752,48 @@ LIMIT ?`
 	return out, rows.Err()
 }
 
-func (s *Store) breakdown(ctx context.Context, col, where string, args []any) ([]model.BreakdownItem, error) {
-	q := fmt.Sprintf(`
-SELECT COALESCE(NULLIF(%s, ''), 'unknown') AS grp,
+func (s *Store) breakdown(ctx context.Context, col, deviceID string) ([]model.BreakdownItem, error) {
+	var q string
+	switch col {
+	case "system":
+		q = `
+SELECT COALESCE(NULLIF(system, ''), 'unknown') AS grp,
        COALESCE(SUM(total_time_s), 0),
        COALESCE(SUM(launches), 0),
        COUNT(*)
-FROM games%s
+FROM games
+WHERE (? = '' OR device_id = ?)
 GROUP BY grp
-ORDER BY SUM(total_time_s) DESC, grp ASC`, col, where)
+ORDER BY SUM(total_time_s) DESC, grp ASC`
+	case "last_core":
+		q = `
+SELECT COALESCE(NULLIF(last_core, ''), 'unknown') AS grp,
+       COALESCE(SUM(total_time_s), 0),
+       COALESCE(SUM(launches), 0),
+       COUNT(*)
+FROM games
+WHERE (? = '' OR device_id = ?)
+GROUP BY grp
+ORDER BY SUM(total_time_s) DESC, grp ASC`
+	case "last_runtime":
+		q = `
+SELECT COALESCE(NULLIF(last_runtime, ''), 'unknown') AS grp,
+       COALESCE(SUM(total_time_s), 0),
+       COALESCE(SUM(launches), 0),
+       COUNT(*)
+FROM games
+WHERE (? = '' OR device_id = ?)
+GROUP BY grp
+ORDER BY SUM(total_time_s) DESC, grp ASC`
+	default:
+		return nil, fmt.Errorf("unsupported breakdown column %q", col)
+	}
 
-	rows, err := s.db.QueryContext(ctx, q, args...)
+	rows, err := s.db.QueryContext(ctx, q, deviceID, deviceID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]model.BreakdownItem, 0)
 	for rows.Next() {
@@ -768,14 +809,14 @@ ORDER BY SUM(total_time_s) DESC, grp ASC`, col, where)
 func (s *Store) PlaytimeAggregates(ctx context.Context, deviceID string) (bySystem map[string]int64, byCore map[string]int64, err error) {
 	bySystem = make(map[string]int64)
 	byCore = make(map[string]int64)
-	sysItems, err := s.breakdown(ctx, "system", " WHERE device_id = ?", []any{deviceID})
+	sysItems, err := s.breakdown(ctx, "system", deviceID)
 	if err != nil {
 		return nil, nil, err
 	}
 	for _, it := range sysItems {
 		bySystem[it.Name] = it.TimeS
 	}
-	coreItems, err := s.breakdown(ctx, "last_core", " WHERE device_id = ?", []any{deviceID})
+	coreItems, err := s.breakdown(ctx, "last_core", deviceID)
 	if err != nil {
 		return nil, nil, err
 	}

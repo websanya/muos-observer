@@ -1,7 +1,12 @@
 services:
   muos-observer:
-    image: ghcr.io/websanya/muos-observer:latest
+    image: ghcr.io/websanya/muos-observer:1.2
     restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
       - ./config.yaml:/etc/muos-observer/config.yaml:ro
       - muos_state:/var/lib/muos-observer
@@ -9,8 +14,12 @@ services:
       - "127.0.0.1:9477:9477"
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.3.1
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -21,8 +30,12 @@ services:
       - muos-observer
 
   grafana:
-    image: grafana/grafana-oss:latest
+    image: grafana/grafana-oss:11.6.1
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       - GF_INSTALL_PLUGINS=yesoreyeram-infinity-datasource
     volumes:

@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-Security fixes apply to the `v1.1.x` release series on the `main` branch.
+Security fixes apply to the `v1.2.x` release series on the `main` branch.
 
 ## Reporting a vulnerability
 

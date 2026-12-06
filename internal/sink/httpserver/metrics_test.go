@@ -34,7 +34,7 @@ func TestPrometheusMetricsExpositionAndCardinalitySafety(t *testing.T) {
 					BatteryPercent: &bat, BatteryCharging: &chg, Playing: &playing,
 					CPUTempC: &temp, UptimeS: &up, WiFiSignalDBM: &wifi,
 					SleepDrainRatePctPerH: &sleepRate,
-					ActiveGame: &game, Hostname: &host, DeviceIP: &ip, WiFiSSID: &ssid,
+					ActiveGame:            &game, Hostname: &host, DeviceIP: &ip, WiFiSSID: &ssid,
 				},
 				Storage:  []model.StorageSnapshot{{Label: "SD1", Mount: "/mnt/mmc", TotalBytes: 1000, UsedBytes: 400, UsedPercent: 40}},
 				Activity: &model.ActivitySummary{Titles: 10, Launches: 30, TotalTimeS: 7200, PlaytimeBySys: map[string]int64{"Nintendo Game Boy Advance": 5000}},

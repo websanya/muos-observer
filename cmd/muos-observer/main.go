@@ -188,7 +188,7 @@ func cmdProbe(args []string) error {
 }
 
 func dumpSanitizedFixtures(ctx context.Context, ep config.EndpointConfig, timeout time.Duration, dir string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return fmt.Errorf("create output directory %q: %w", dir, err)
 	}
 	// Use a 16 MiB cap so handhelds with large tracker.json histories dump cleanly.
@@ -202,7 +202,7 @@ func dumpSanitizedFixtures(ctx context.Context, ep config.EndpointConfig, timeou
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "status.json"), cleanStatus, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "status.json"), cleanStatus, 0o600); err != nil {
 		return err
 	}
 
@@ -214,7 +214,7 @@ func dumpSanitizedFixtures(ctx context.Context, ep config.EndpointConfig, timeou
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "detail.json"), cleanDetail, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "detail.json"), cleanDetail, 0o600); err != nil {
 		return err
 	}
 
@@ -224,7 +224,7 @@ func dumpSanitizedFixtures(ctx context.Context, ep config.EndpointConfig, timeou
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(dir, "tracker.json"), cleanTracker, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "tracker.json"), cleanTracker, 0o600); err != nil {
 			return err
 		}
 		wroteTracker = true
@@ -259,7 +259,7 @@ func cmdRun(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer st.Close()
+	defer func() { _ = st.Close() }()
 
 	var sinks []engine.Sink
 	var jsonlSink *jsonl.Sink
@@ -315,7 +315,7 @@ func cmdRun(args []string) error {
 		if err != nil {
 			return fmt.Errorf("init artwork resolver: %w", err)
 		}
-		defer artResolver.Close()
+		defer func() { _ = artResolver.Close() }()
 	}
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

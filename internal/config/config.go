@@ -274,6 +274,7 @@ type MQTTConfig struct {
 
 // Load reads, applies defaults to, and validates a YAML config file.
 func Load(path string) (*Config, error) {
+	// #nosec G304 -- local CLI -config file path supplied by operator
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("read config %q: %w", path, err)

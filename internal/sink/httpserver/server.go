@@ -243,13 +243,14 @@ func NewWithOptions(
 				return
 			}
 			raw, ct, ok := o.artwork.Get(r.Context(), id)
-			if !ok || len(raw) == 0 {
+			if !ok || len(raw) == 0 || (ct != "image/jpeg" && ct != "image/png") {
 				http.NotFound(w, r)
 				return
 			}
 			w.Header().Set("Content-Type", ct)
 			w.Header().Set("Cache-Control", "private, max-age=3600")
 			w.WriteHeader(http.StatusOK)
+			// #nosec G705 -- server-reencoded JPEG/PNG thumbnail bytes served with explicit image Content-Type and nosniff
 			_, _ = w.Write(raw)
 		})
 		mux.HandleFunc("GET /{$}", makeStaticHTMLHandler("index.html"))
@@ -330,7 +331,7 @@ func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ing
 
 		// Dual cap: compressed HTTP body cap + uncompressed gzip-bomb cap.
 		r.Body = http.MaxBytesReader(w, r.Body, auth.maxCompressedBytes)
-		defer r.Body.Close()
+		defer func() { _ = r.Body.Close() }()
 
 		var reader io.Reader = r.Body
 		if strings.EqualFold(strings.TrimSpace(r.Header.Get("Content-Encoding")), "gzip") {
@@ -339,7 +340,7 @@ func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ing
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_gzip"})
 				return
 			}
-			defer gz.Close()
+			defer func() { _ = gz.Close() }()
 			reader = gz
 		}
 

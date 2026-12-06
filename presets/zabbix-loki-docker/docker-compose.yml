@@ -1,7 +1,12 @@
 services:
   muos-observer:
-    image: ghcr.io/websanya/muos-observer:latest
+    image: ghcr.io/websanya/muos-observer:1.2
     restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
       - ./config.yaml:/etc/muos-observer/config.yaml:ro
       - muos_state:/var/lib/muos-observer

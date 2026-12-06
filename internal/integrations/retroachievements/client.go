@@ -147,6 +147,10 @@ func NewSyncer(
 			Transport: &http.Transport{
 				DisableKeepAlives: true,
 			},
+			// Never follow redirects on requests that carry ?y=<apiKey> in the query string.
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
 		},
 	}, nil
 }
@@ -402,7 +406,7 @@ func (s *Syncer) getJSON(ctx context.Context, endpoint string, q url.Values) ([]
 	if err != nil {
 		return nil, scrubSecret(err, s.apiKey)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GET %s returned HTTP %d", endpoint, resp.StatusCode)
