@@ -15,20 +15,20 @@ import (
 )
 
 type DeviceState struct {
-	DeviceID               string
-	LastSite               string
-	LastSeenAt             int64
-	LastUptimeS            int64
-	LastBatteryPct         *int
-	LastCharging           *int
-	LastOSVersion          string
-	LastPowerOffSig        string
-	LastTrackerTotalS      int64
-	PreSleepAt             int64
-	PreSleepBatteryPct     *int
-	PreSleepUptimeS        int64
-	PreSleepTrackerTotalS  int64
-	UpdatedAt              int64
+	DeviceID              string
+	LastSite              string
+	LastSeenAt            int64
+	LastUptimeS           int64
+	LastBatteryPct        *int
+	LastCharging          *int
+	LastOSVersion         string
+	LastPowerOffSig       string
+	LastTrackerTotalS     int64
+	PreSleepAt            int64
+	PreSleepBatteryPct    *int
+	PreSleepUptimeS       int64
+	PreSleepTrackerTotalS int64
+	UpdatedAt             int64
 }
 
 type ActiveSession struct {
@@ -184,10 +184,35 @@ CREATE TABLE IF NOT EXISTS sleep_drain_events (
 	PRIMARY KEY (device_id, measured_at)
 );
 
+CREATE TABLE IF NOT EXISTS ra_games (
+	ra_game_id INTEGER PRIMARY KEY,
+	console_id INTEGER NOT NULL,
+	console_name TEXT NOT NULL DEFAULT '',
+	canonical_system TEXT NOT NULL DEFAULT '',
+	title TEXT NOT NULL,
+	clean_title TEXT NOT NULL,
+	is_subset INTEGER NOT NULL DEFAULT 0,
+	image_icon TEXT NOT NULL DEFAULT '',
+	image_box_art TEXT NOT NULL DEFAULT '',
+	max_possible INTEGER NOT NULL DEFAULT 0,
+	num_awarded INTEGER NOT NULL DEFAULT 0,
+	num_awarded_hardcore INTEGER NOT NULL DEFAULT 0,
+	score_achieved INTEGER NOT NULL DEFAULT 0,
+	score_achieved_hardcore INTEGER NOT NULL DEFAULT 0,
+	possible_score INTEGER NOT NULL DEFAULT 0,
+	highest_award_kind TEXT NOT NULL DEFAULT '',
+	highest_award_date TEXT NOT NULL DEFAULT '',
+	most_recent_awarded_date TEXT NOT NULL DEFAULT '',
+	last_played_at TEXT NOT NULL DEFAULT '',
+	synced_at INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS idx_sessions_start_desc ON sessions (device_id, start_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sessions_start_all ON sessions (start_at DESC);
 CREATE INDEX IF NOT EXISTS idx_games_total_time ON games (device_id, total_time_s DESC);
 CREATE INDEX IF NOT EXISTS idx_sleep_drain_at ON sleep_drain_events (measured_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ra_games_console_clean ON ra_games (console_id, clean_title);
+CREATE INDEX IF NOT EXISTS idx_ra_games_sys_clean ON ra_games (canonical_system, clean_title);
 `
 	if _, err := s.db.Exec(ddl); err != nil {
 		return fmt.Errorf("migrate sqlite schema: %w", err)
@@ -395,7 +420,13 @@ FROM games ORDER BY total_time_s DESC, last_played_at DESC LIMIT ?`, limit)
 		}
 		out = append(out, g)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := s.AttachGameAchievements(ctx, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (s *Store) ListSessions(ctx context.Context, deviceID string, limit int) ([]model.SessionRecord, error) {
@@ -578,6 +609,10 @@ func (s *Store) WrappedFiltered(ctx context.Context, f WrappedFilter) (*model.Wr
 	if avgDrain.Valid && drainSamples > 0 {
 		v := float64(int64(avgDrain.Float64*100+0.5)) / 100
 		out.AvgSleepDrainPctPerH = &v
+	}
+
+	if err := s.attachWrappedAchievements(ctx, f, filtered, out); err != nil {
+		return nil, err
 	}
 
 	return out, nil

@@ -85,7 +85,8 @@
 
 - **Атомарные снимки в `file_snapshot`.** Записывает `muos.json` со структурой `schema_version: 1`, `lld_devices` и `devices` через временный файл в целевом каталоге, после чего вызывает `Chmod` и `Sync` перед `Rename`. Создание временного файла в целевом каталоге исключает ошибки переноса между файловыми системами при systemd `PrivateTmp=true`. Если задан параметр `wrapped_path`, выход атомарно сохраняет сводку `WrappedSummary` в формате JSON рядом с `muos.json` для изолированных прокси Grafana Infinity.
 - **Ротируемый журнал в `jsonl_events`.** Пишет события JSONL с правами `0640`, совместимые с правилами `create` и `delaycompress` утилиты `logrotate`, и переоткрывает файл по сигналу `SIGHUP` или автоматически при смене файла по проверке `os.SameFile`.
-- **Единый HTTP-сервер в `http`.** Запускает один обработчик `net/http` на адресе `127.0.0.1:9477` по умолчанию с явными таймаутами и заголовками `X-Content-Type-Options`, `X-Frame-Options` и `Cache-Control: no-store`. Когда сервер включен, он отвечает на `/healthz`. При активном `api.enabled` он отдает встроенный Web UI по путям `/`, `/wrapped` и SVG-карточку 1080x1350 по `/wrapped/card.svg`, а также JSON API `/api/v1/status`, `/api/v1/games`, `/api/v1/sessions` и `/api/v1/wrapped`. При активном `metrics.enabled` отдаются метрики Prometheus по пути `/metrics`, а при активном `ingest.enabled` принимаются авторизованные пуши на `POST /api/v1/ingest/{device_id}`.
+- **Единый HTTP-сервер в `http`.** Запускает один обработчик `net/http` на адресе `127.0.0.1:9477` по умолчанию с явными таймаутами и заголовками `X-Content-Type-Options`, `X-Frame-Options` и `Cache-Control: no-store`. Когда сервер включен, он отвечает на `/healthz`. При активном `api.enabled` он отдает встроенный Web UI по путям `/`, `/wrapped` и SVG-карточку 1080x1350 по `/wrapped/card.svg` с темами `default`, `daylight` и `midnight`, а также JSON API `/api/v1/status`, `/api/v1/games`, `/api/v1/sessions`, `/api/v1/wrapped` и кешированные миниатюры на `/api/v1/artwork/{id}`. При активном `metrics.enabled` отдаются метрики Prometheus по пути `/metrics`, а при активном `ingest.enabled` принимаются авторизованные пуши на `POST /api/v1/ingest/{device_id}`.
+- **Серверные обложки и RetroAchievements.** Пакет `internal/artwork` открывает локальный каталог обложек `artwork.local_dir` через `os.OpenRoot`, сжимает и кеширует миниатюры на сервере с лимитами 4 МиБ и 16 Мп и отдает их строго по 16-символьному hex-идентификатору. Пакет `internal/integrations/retroachievements` синхронизирует прогресс достижений и обложки в таблицу SQLite `ra_games`, сопоставляя игры консоли через `internal/gamematch`.
 - **Прямая отправка событий в `loki_http`.** Отправляет сжатый gzip JSON на `/loki/api/v1/push` средствами стандартной библиотеки Go и поддерживает заголовок `X-Scope-OrgID` вместе с structured metadata для Loki 3.x.
 
 ## 7. Зависимости и структура репозитория
@@ -102,8 +103,12 @@ muos-observer/
 ├── dashboards/                 # Шаблон Zabbix 7/8, дашборды Grafana и контрактные тесты
 ├── docs/                       # Документация по архитектуре и HTTPS-пушу на EN и RU
 ├── internal/
+│   ├── artwork/                # Чтение локальных обложек, загрузка и кеш миниатюр
 │   ├── config/                 # Строгий загрузчик YAML с KnownFields, дефолты, валидация
 │   ├── engine/                 # Циклы опроса, watchdog пуша, автомат состояний, аналитика
+│   ├── gamematch/              # Нормализация названий и сопоставление игр с RA
+│   ├── integrations/
+│   │   └── retroachievements/  # Опциональный клиент и синхронизатор RetroAchievements
 │   ├── model/                  # Snapshot, Event, GameRecord, SessionRecord, WrappedSummary
 │   ├── muos/                   # Парсеры Andromeda, проверка identity, санитайзер, системы
 │   ├── muxzip/                 # Сборщик персональных архивов .muxzip с правами 0600
@@ -113,7 +118,7 @@ muos-observer/
 │   │   ├── jsonl/              # Безопасный для logrotate журнал JSONL
 │   │   └── lokihttp/           # Прямая отправка JSON и gzip в Loki
 │   ├── source/webdashboard/    # HTTP-клиент опроса по нескольким локациям
-│   └── store/                  # Встроенный SQLite, история разряда и выборки Wrapped
+│   └── store/                  # Встроенный SQLite, история разряда, RA и выборки Wrapped
 ├── presets/
 │   ├── grafana-prometheus-docker/
 │   ├── zabbix-alloy-systemd/

@@ -66,7 +66,8 @@ See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx and Caddy reverse-proxy c
 
 ## What it measures
 
-- **Playtime and Gaming Wrapped.** Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently. It merges legacy pre-Andromeda folder prefixes such as `FC` into `Nintendo NES - Famicom`, applies custom `system_aliases`, and generates 1080x1350 SVG and PNG Wrapped cards for all time, a year, a month, or the last 30 days.
+- **Playtime and Gaming Wrapped.** Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently. It merges legacy pre-Andromeda folder prefixes such as `FC` into `Nintendo NES - Famicom`, applies custom `system_aliases`, and generates 1080x1350 SVG and PNG Wrapped cards in NeoRetro Midnight, NeoRetro Daylight, or Classic Dark themes for all time, a year, a month, or the last 30 days.
+- **Server-side artwork and RetroAchievements.** Optional local muOS catalogue box art via `artwork.local_dir` and RetroAchievements Web API v1 sync via `integrations.retroachievements` add game covers, achievement progress, and mastered counts to the Web UI and Wrapped cards without transmitting images from the handheld.
 - **Battery drain tracking.** `muos-observer` records OS-native shutdown-to-boot drops via `power.off_delta`, active play drain, and live S3 sleep drain in `%/h`. Sleep calculations exclude reboots, charging cycles, and offline play.
 - **Clock-skew safety.** Handhelds without an RTC battery boot with wrong clocks before NTP syncs. `muos-observer` detects skew in both directions against `max_clock_skew` and falls back to monotonic `uptime` so live handhelds do not trigger false stale alerts.
 - **Gap handling during sleep.** When a handheld sleeps, the `/metrics` endpoint omits volatile gauges and Zabbix discards `null` values. Charts show gaps instead of fake drops to 0% or 0 °C.

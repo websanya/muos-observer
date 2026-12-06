@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -33,11 +34,68 @@ func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
 }
 
 type Config struct {
-	Log       LogConfig       `yaml:"log"`
-	Store     StoreConfig     `yaml:"store"`
-	Devices   []DeviceConfig  `yaml:"devices"`
-	Analytics AnalyticsConfig `yaml:"analytics"`
-	Sinks     SinksConfig     `yaml:"sinks"`
+	Log          LogConfig          `yaml:"log"`
+	Store        StoreConfig        `yaml:"store"`
+	Artwork      ArtworkConfig      `yaml:"artwork"`
+	Integrations IntegrationsConfig `yaml:"integrations"`
+	Devices      []DeviceConfig     `yaml:"devices"`
+	Analytics    AnalyticsConfig    `yaml:"analytics"`
+	Sinks        SinksConfig        `yaml:"sinks"`
+}
+
+type ArtworkConfig struct {
+	Enabled          *bool  `yaml:"enabled"`
+	LocalDir         string `yaml:"local_dir"`
+	CacheDir         string `yaml:"cache_dir"`
+	MaxDownloadBytes int64  `yaml:"max_download_bytes"`
+	MaxDimension     int    `yaml:"max_dimension"`
+	ThumbMaxEdge     int    `yaml:"thumb_max_edge"`
+}
+
+func (a ArtworkConfig) IsEnabled() bool {
+	if a.Enabled == nil {
+		return true
+	}
+	return *a.Enabled
+}
+
+type IntegrationsConfig struct {
+	RetroAchievements RetroAchievementsConfig `yaml:"retroachievements"`
+}
+
+type RetroAchievementsConfig struct {
+	Enabled         bool     `yaml:"enabled"`
+	Username        string   `yaml:"username"`
+	APIKey          string   `yaml:"api_key"`
+	APIKeyFile      string   `yaml:"api_key_file"`
+	APIKeyEnv       string   `yaml:"api_key_env"`
+	SyncInterval    Duration `yaml:"sync_interval"`
+	Timeout         Duration `yaml:"timeout"`
+	BaseURL         string   `yaml:"base_url"`
+	MediaBaseURL    string   `yaml:"media_base_url"`
+	DownloadArtwork *bool    `yaml:"download_artwork"`
+}
+
+func (r RetroAchievementsConfig) ShouldDownloadArtwork() bool {
+	if r.DownloadArtwork == nil {
+		return true
+	}
+	return *r.DownloadArtwork
+}
+
+// ResolveAPIKey loads the RetroAchievements Web API key from api_key_file, api_key_env, or inline api_key.
+func (r RetroAchievementsConfig) ResolveAPIKey() (string, error) {
+	if r.APIKeyFile != "" {
+		raw, err := os.ReadFile(r.APIKeyFile)
+		if err != nil {
+			return "", fmt.Errorf("read integrations.retroachievements.api_key_file %q: %w", r.APIKeyFile, err)
+		}
+		return strings.TrimSpace(string(raw)), nil
+	}
+	if r.APIKeyEnv != "" {
+		return strings.TrimSpace(os.Getenv(r.APIKeyEnv)), nil
+	}
+	return strings.TrimSpace(r.APIKey), nil
 }
 
 type LogConfig struct {
@@ -248,6 +306,37 @@ func (c *Config) applyDefaults() {
 	if c.Store.SQLitePath == "" {
 		c.Store.SQLitePath = "/var/lib/muos-observer/state.db"
 	}
+	if c.Artwork.MaxDownloadBytes == 0 {
+		c.Artwork.MaxDownloadBytes = 4 << 20 // 4 MiB
+	}
+	if c.Artwork.MaxDimension == 0 {
+		c.Artwork.MaxDimension = 4096
+	}
+	if c.Artwork.ThumbMaxEdge == 0 {
+		c.Artwork.ThumbMaxEdge = 240
+	}
+	c.Artwork.LocalDir = strings.TrimSpace(c.Artwork.LocalDir)
+	c.Artwork.CacheDir = strings.TrimSpace(c.Artwork.CacheDir)
+	if c.Artwork.CacheDir == "" && c.Store.SQLitePath != ":memory:" {
+		c.Artwork.CacheDir = filepath.Join(filepath.Dir(c.Store.SQLitePath), "artwork-cache")
+	}
+
+	ra := &c.Integrations.RetroAchievements
+	ra.Username = strings.TrimSpace(ra.Username)
+	if ra.SyncInterval.Duration == 0 {
+		ra.SyncInterval.Duration = 30 * time.Minute
+	}
+	if ra.Timeout.Duration == 0 {
+		ra.Timeout.Duration = 15 * time.Second
+	}
+	if strings.TrimSpace(ra.BaseURL) == "" {
+		ra.BaseURL = "https://retroachievements.org"
+	}
+	ra.BaseURL = strings.TrimRight(strings.TrimSpace(ra.BaseURL), "/")
+	if strings.TrimSpace(ra.MediaBaseURL) == "" {
+		ra.MediaBaseURL = "https://media.retroachievements.org"
+	}
+	ra.MediaBaseURL = strings.TrimRight(strings.TrimSpace(ra.MediaBaseURL), "/")
 	if c.Analytics.SleepDrain.MinDuration.Duration == 0 {
 		c.Analytics.SleepDrain.MinDuration.Duration = 30 * time.Minute
 	}
@@ -345,6 +434,49 @@ func (c *Config) Validate() error {
 	}
 	if strings.TrimSpace(c.Store.SQLitePath) == "" {
 		return errors.New("store.sqlite_path must not be empty")
+	}
+	if strings.ContainsRune(c.Artwork.LocalDir, '\x00') || strings.ContainsRune(c.Artwork.CacheDir, '\x00') {
+		return errors.New("artwork directories must not contain NUL bytes")
+	}
+	if c.Artwork.MaxDownloadBytes <= 0 {
+		return errors.New("artwork.max_download_bytes must be positive")
+	}
+	if c.Artwork.MaxDimension <= 0 || c.Artwork.MaxDimension > 16384 {
+		return errors.New("artwork.max_dimension must be between 1 and 16384")
+	}
+	if c.Artwork.ThumbMaxEdge < 32 || c.Artwork.ThumbMaxEdge > 1024 {
+		return errors.New("artwork.thumb_max_edge must be between 32 and 1024")
+	}
+
+	if ra := c.Integrations.RetroAchievements; ra.Enabled {
+		if ra.Username == "" {
+			return errors.New("integrations.retroachievements.username must not be empty when enabled")
+		}
+		key, err := ra.ResolveAPIKey()
+		if err != nil {
+			return err
+		}
+		if key == "" {
+			return errors.New("integrations.retroachievements api key must not be empty (use api_key_file, api_key_env, or api_key)")
+		}
+		if ra.SyncInterval.Duration <= 0 {
+			return errors.New("integrations.retroachievements.sync_interval must be positive")
+		}
+		if ra.Timeout.Duration <= 0 {
+			return errors.New("integrations.retroachievements.timeout must be positive")
+		}
+		for _, field := range []struct {
+			name string
+			raw  string
+		}{
+			{"integrations.retroachievements.base_url", ra.BaseURL},
+			{"integrations.retroachievements.media_base_url", ra.MediaBaseURL},
+		} {
+			u, err := url.Parse(field.raw)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+				return fmt.Errorf("%s %q must be a valid http/https base URL without query or fragment", field.name, field.raw)
+			}
+		}
 	}
 	if len(c.Devices) == 0 {
 		return errors.New("at least one device must be configured")

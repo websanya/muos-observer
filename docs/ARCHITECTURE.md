@@ -85,7 +85,8 @@ All sinks implement the `engine.Sink` interface with `Name`, `PublishSnapshot`, 
 
 - **Atomic snapshots in `file_snapshot`.** Writes `muos.json` with `schema_version: 1`, `lld_devices`, and `devices` via a temporary file inside the target directory, and calls `Chmod` and `Sync` before `Rename`. Creating the temporary file in the target directory avoids cross-device errors under systemd `PrivateTmp=true`. When `wrapped_path` is set, the sink exports the all-time `WrappedSummary` JSON atomically alongside `muos.json` for network-isolated Grafana Infinity proxies.
 - **Rotated event logs in `jsonl_events`.** Writes `0640` JSONL records compatible with `logrotate` `create` and `delaycompress` rules, and reopens the file on `SIGHUP` or automatically when `os.SameFile` detects rotation.
-- **Unified HTTP server in `http`.** Runs a single `net/http` listener that defaults to `127.0.0.1:9477` with explicit timeouts and `X-Content-Type-Options`, `X-Frame-Options`, and `Cache-Control: no-store` headers. When enabled, it serves `/healthz`. With `api.enabled` set to `true`, it serves the embedded Web UI on `/`, `/wrapped`, and 1080x1350 SVG cards on `/wrapped/card.svg`, alongside read-only JSON endpoints `/api/v1/status`, `/api/v1/games`, `/api/v1/sessions`, and `/api/v1/wrapped`. With `metrics.enabled` set to `true`, it exposes Prometheus metrics on `/metrics`, and with `ingest.enabled` set to `true`, it accepts authenticated pushes on `POST /api/v1/ingest/{device_id}`.
+- **Unified HTTP server in `http`.** Runs a single `net/http` listener that defaults to `127.0.0.1:9477` with explicit timeouts and `X-Content-Type-Options`, `X-Frame-Options`, and `Cache-Control: no-store` headers. When enabled, it serves `/healthz`. With `api.enabled` set to `true`, it serves the embedded Web UI on `/`, `/wrapped`, and 1080x1350 SVG cards on `/wrapped/card.svg` with `theme=default`, `theme=daylight`, or `theme=midnight`, alongside read-only JSON endpoints `/api/v1/status`, `/api/v1/games`, `/api/v1/sessions`, `/api/v1/wrapped`, and cached thumbnails on `/api/v1/artwork/{id}`. With `metrics.enabled` set to `true`, it exposes Prometheus metrics on `/metrics`, and with `ingest.enabled` set to `true`, it accepts authenticated pushes on `POST /api/v1/ingest/{device_id}`.
+- **Server-side artwork and RetroAchievements.** `internal/artwork` resolves local catalogue box art under `artwork.local_dir` via `os.OpenRoot`, downscales and caches thumbnails on the server with 4 MiB and 16 MP decompression limits, and serves them strictly by 16-character hex ID. `internal/integrations/retroachievements` syncs user completion progress and recent box art into SQLite `ra_games`, matching muOS titles via `internal/gamematch`.
 - **Direct event push in `loki_http`.** Sends gzip-compressed JSON payloads to `/loki/api/v1/push` using the Go standard library, and supports optional `X-Scope-OrgID` headers and Loki 3.x structured metadata.
 
 ## 7. Dependencies and repository layout
@@ -102,8 +103,12 @@ muos-observer/
 ├── dashboards/                 # Zabbix 7/8 template, Grafana dashboards, contract tests
 ├── docs/                       # Architecture and HTTPS push docs in EN and RU
 ├── internal/
+│   ├── artwork/                # Local catalogue reader, safe remote fetch, thumbnail cache
 │   ├── config/                 # Strict YAML loader with KnownFields, defaults, validation
 │   ├── engine/                 # Poll loops, push watchdog, state machine, drain analytics
+│   ├── gamematch/              # Title normalization and muOS to RetroAchievements matcher
+│   ├── integrations/
+│   │   └── retroachievements/  # Optional RetroAchievements Web API v1 client and syncer
 │   ├── model/                  # Snapshot, Event, GameRecord, SessionRecord, WrappedSummary
 │   ├── muos/                   # Andromeda parsers, identity matcher, sanitizer, system map
 │   ├── muxzip/                 # Personalized .muxzip builder with mode 0600
@@ -113,7 +118,7 @@ muos-observer/
 │   │   ├── jsonl/              # Logrotate-safe JSONL event writer
 │   │   └── lokihttp/           # Direct Loki JSON and gzip push client
 │   ├── source/webdashboard/    # Multi-site roaming HTTP client
-│   └── store/                  # Pure-Go SQLite persistence, drain history, Wrapped queries
+│   └── store/                  # Pure-Go SQLite persistence, drain history, RA and Wrapped
 ├── presets/
 │   ├── grafana-prometheus-docker/
 │   ├── zabbix-alloy-systemd/

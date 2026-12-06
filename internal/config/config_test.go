@@ -81,3 +81,74 @@ sinks:
 		t.Fatal("expected error when enabling unimplemented mqtt sink, got nil")
 	}
 }
+
+func TestParseArtworkAndRetroAchievementsValidation(t *testing.T) {
+	cfg, err := Parse([]byte(`
+store:
+  sqlite_path: /var/lib/muos-observer/state.db
+artwork:
+  local_dir: /srv/muos/catalogue
+integrations:
+  retroachievements:
+    enabled: true
+    username: demo_user
+    api_key: secret-demo-key
+devices:
+  - id: rg40xxh
+    web_dashboard:
+      enabled: true
+      endpoints:
+        - site: home
+          url: http://192.0.2.50
+`))
+	if err != nil {
+		t.Fatalf("expected valid artwork + RA config, got: %v", err)
+	}
+	if cfg.Artwork.CacheDir != "/var/lib/muos-observer/artwork-cache" {
+		t.Fatalf("unexpected default artwork.cache_dir: %q", cfg.Artwork.CacheDir)
+	}
+	if !cfg.Artwork.IsEnabled() || !cfg.Integrations.RetroAchievements.ShouldDownloadArtwork() {
+		t.Fatal("expected artwork and RA download_artwork defaults to be true")
+	}
+	if cfg.Integrations.RetroAchievements.SyncInterval.Duration != 30*time.Minute {
+		t.Fatalf("expected default sync_interval=30m, got %v", cfg.Integrations.RetroAchievements.SyncInterval.Duration)
+	}
+
+	// Missing API key when enabled must fail.
+	_, err = Parse([]byte(`
+integrations:
+  retroachievements:
+    enabled: true
+    username: demo_user
+devices:
+  - id: rg40xxh
+    web_dashboard:
+      enabled: true
+      endpoints:
+        - site: home
+          url: http://192.0.2.50
+`))
+	if err == nil {
+		t.Fatal("expected validation error when retroachievements enabled without api key")
+	}
+
+	// Invalid media_base_url with query must fail.
+	_, err = Parse([]byte(`
+integrations:
+  retroachievements:
+    enabled: true
+    username: demo_user
+    api_key: secret
+    media_base_url: https://media.retroachievements.org?bad=1
+devices:
+  - id: rg40xxh
+    web_dashboard:
+      enabled: true
+      endpoints:
+        - site: home
+          url: http://192.0.2.50
+`))
+	if err == nil {
+		t.Fatal("expected validation error for media_base_url with query")
+	}
+}

@@ -1,75 +1,150 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>muOS Gaming Wrapped</title>
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('muos-observer-theme') || 'system';
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme-pref', pref);
+      } catch (e) {}
+    })();
+  </script>
   <style>
-    :root { --bg: #0b1020; --card: #111827; --border: #1f2937; --fg: #f3f4f6; --muted: #9ca3af; --blue: #38bdf8; --green: #4ade80; }
+    :root, [data-theme="light"] {
+      --bg-1: #f4ede0; --panel: #fffdf7; --panel-2: #ede3d1;
+      --border: #272038; --border-soft: rgba(39, 32, 56, 0.22);
+      --ink: #1f1930; --muted: #6a607a; --accent: #e64d56; --accent-ink: #fffdf7;
+      --dot: rgba(39, 32, 56, 0.06);
+      --shadow: 3px 3px 0 #272038; --shadow-btn: 2px 2px 0 #272038;
+    }
+    [data-theme="dark"] {
+      --bg-1: #141122; --panel: #201b36; --panel-2: #2a2447;
+      --border: #0a0814; --border-soft: rgba(164, 155, 196, 0.22);
+      --ink: #f6f1e6; --muted: #a49bc4; --accent: #ff5c82; --accent-ink: #141122;
+      --dot: rgba(255, 255, 255, 0.045);
+      --shadow: 0 10px 24px rgba(10, 8, 20, 0.52), inset 1px 1px 0 #41386b;
+      --shadow-btn: 2px 2px 0 #0a0814;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 20px 64px; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-    a.back { color: var(--muted); text-decoration: none; font-size: 0.92rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--border); padding: 14px; border-radius: 14px; margin-bottom: 24px; }
-    select, button, a.dl { padding: 9px 14px; border-radius: 9px; border: 1px solid #334155; background: #1e293b; color: var(--fg); font-size: 0.92rem; cursor: pointer; text-decoration: none; font-weight: 600; }
-    button.primary { background: var(--blue); color: #0b1020; border-color: var(--blue); }
-    button.active { border-color: var(--green); color: var(--green); }
+    body {
+      margin: 0; color: var(--ink); background-color: var(--bg-1);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 16px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 18px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 2px solid var(--border);
+    }
+    a.back { color: var(--muted); text-decoration: none; font-size: 0.86rem; font-weight: 600; }
+    a.back:hover { color: var(--ink); }
+    .controls {
+      display: flex; flex-direction: column; gap: 12px; background: var(--panel);
+      border: 2px solid var(--border); padding: 16px; border-radius: 10px;
+      box-shadow: var(--shadow); margin-bottom: 24px;
+    }
+    .ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ctrl-lbl { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); min-width: 68px; }
+    select, button, a.dl {
+      padding: 7px 12px; border-radius: 6px; border: 2px solid var(--border);
+      background: var(--panel-2); color: var(--ink); font-size: 0.84rem;
+      cursor: pointer; text-decoration: none; font-weight: 700;
+    }
+    button.active { background: var(--panel); border-color: var(--accent); color: var(--accent); }
+    button.primary { background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-btn); }
+    a.dl { background: var(--panel); box-shadow: var(--shadow-btn); }
     .stage { display: flex; justify-content: center; }
-    #card-preview { width: 100%; max-width: 540px; height: auto; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.55); background: #0f172a; }
-    .note { text-align: center; color: var(--muted); font-size: 0.86rem; margin-top: 14px; }
+    #card-preview {
+      width: 100%; max-width: 540px; height: auto; border-radius: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+    }
+    .note { text-align: center; color: var(--muted); font-size: 0.84rem; margin-top: 14px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
-        <a class="back" href="/">&larr; Back to Dashboard</a>
-        <h1 style="margin:4px 0 0;font-size:1.45rem;">Gaming Wrapped Card</h1>
+        <a class="back mono" href="/">Back to dashboard</a>
+        <h1 style="margin:4px 0 0;font-size:1.4rem;">Gaming Wrapped Card</h1>
+      </div>
+      <div class="ctrl-row">
+        <a class="dl mono" id="dl-svg" download="muos-wrapped.svg" href="/wrapped/card.svg?theme=midnight">Download SVG</a>
+        <button type="button" class="primary mono" id="dl-png">Download PNG 1080x1350</button>
       </div>
     </header>
 
     <div class="controls">
-      <select id="device-select" aria-label="Device"><option value="">All Handhelds</option></select>
-      <button type="button" data-period="all" class="active">All Time</button>
-      <button type="button" data-period="year">This Year</button>
-      <button type="button" data-period="month">This Month</button>
-      <button type="button" data-period="30d">Last 30 Days</button>
-      <span style="flex:1"></span>
-      <a class="dl" id="dl-svg" download="muos-wrapped.svg" href="/wrapped/card.svg">Download SVG</a>
-      <button type="button" class="primary" id="dl-png">Download PNG</button>
+      <div class="ctrl-row">
+        <span class="ctrl-lbl mono">Device</span>
+        <select id="device-select" class="mono" aria-label="Device"><option value="">All Handhelds</option></select>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-lbl mono">Period</span>
+        <button type="button" class="mono active" data-period="all">All Time</button>
+        <button type="button" class="mono" data-period="year">This Year</button>
+        <button type="button" class="mono" data-period="month">This Month</button>
+        <button type="button" class="mono" data-period="30d">Last 30 Days</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-lbl mono">Card Style</span>
+        <button type="button" class="mono active" data-card-theme="midnight">NeoRetro Midnight</button>
+        <button type="button" class="mono" data-card-theme="daylight">NeoRetro Daylight</button>
+        <button type="button" class="mono" data-card-theme="default">Classic Dark</button>
+      </div>
     </div>
 
     <div class="stage">
-      <img id="card-preview" src="/wrapped/card.svg" alt="muOS Gaming Wrapped Card">
+      <img id="card-preview" src="/wrapped/card.svg?theme=midnight" alt="muOS Gaming Wrapped Card">
     </div>
-    <div class="note" id="status-note">1080&times;1350 vector card generated locally on your server. PNG export runs in your browser.</div>
+    <div class="note" id="status-note">1080x1350 vector card generated locally on your server. PNG export runs in your browser.</div>
   </div>
 
   <script>
     let period = 'all';
+    let cardTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'daylight' : 'midnight';
     const devSel = document.getElementById('device-select');
     const img = document.getElementById('card-preview');
     const dlSvg = document.getElementById('dl-svg');
 
+    function syncThemeButtons() {
+      document.querySelectorAll('button[data-card-theme]').forEach(b => {
+        b.classList.toggle('active', b.dataset.cardTheme === cardTheme);
+      });
+    }
     function cardURL() {
       const p = new URLSearchParams();
       if (devSel.value) p.set('device', devSel.value);
       if (period !== 'all') p.set('period', period);
+      if (cardTheme && cardTheme !== 'default') p.set('theme', cardTheme);
       const qs = p.toString();
       return '/wrapped/card.svg' + (qs ? '?' + qs : '');
     }
     function update() {
+      syncThemeButtons();
       const u = cardURL();
       img.src = u;
       dlSvg.href = u;
-      dlSvg.download = `muos-wrapped-${devSel.value || 'all'}-${period}.svg`;
+      dlSvg.download = `muos-wrapped-${devSel.value || 'all'}-${period}-${cardTheme}.svg`;
     }
     document.querySelectorAll('button[data-period]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('button[data-period]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         period = btn.dataset.period;
+        update();
+      });
+    });
+    document.querySelectorAll('button[data-card-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cardTheme = btn.dataset.cardTheme;
         update();
       });
     });
@@ -89,15 +164,18 @@
         ctx.drawImage(image, 0, 0, 1080, 1350);
         URL.revokeObjectURL(url);
         canvas.toBlob(pngBlob => {
+          const dlUrl = URL.createObjectURL(pngBlob);
           const a = document.createElement('a');
-          a.href = URL.createObjectURL(pngBlob);
-          a.download = `muos-wrapped-${devSel.value || 'all'}-${period}.png`;
+          a.href = dlUrl;
+          a.download = `muos-wrapped-${devSel.value || 'all'}-${period}-${cardTheme}.png`;
           a.click();
+          setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
         }, 'image/png');
       };
       image.src = url;
     });
 
+    update();
     fetch('/api/v1/status').then(r => r.json()).then(st => {
       for (const dev of Object.values(st.devices || {})) {
         const opt = document.createElement('option');

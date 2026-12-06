@@ -66,7 +66,7 @@
         </a>
       </div>
       <div class="ecosystem-badges" aria-label="Project metadata">
-        <span class="mono-pill" data-i18n="ecosystemStrip.releaseBadge">v1.1.1</span>
+        <span class="mono-pill" data-i18n="ecosystemStrip.releaseBadge">v1.2.0</span>
         <span class="mono-pill" data-i18n="ecosystemStrip.licenseBadge">MIT License</span>
         <span class="mono-pill pill-jade" data-i18n="ecosystemStrip.privacyBadge">Zero cloud</span>
       </div>
@@ -192,7 +192,7 @@
 
           <div class="hw-body">
             <h2 id="wrapped-heading" class="widget-title" data-i18n="wrappedPlayground.title">Gaming Wrapped cards built from your own database</h2>
-            <p class="widget-subhead" data-i18n="wrappedPlayground.subhead">Switch handhelds and time periods to preview the exact 1080x1350 vector card rendered by muos-observer. Download SVG or rasterize PNG in your browser.</p>
+            <p class="widget-subhead" data-i18n="wrappedPlayground.subhead">Switch handhelds, time periods, and card styles to preview the 1080x1350 vector card with cover art and RetroAchievements progress.</p>
 
             <div class="playground-controls">
               <div class="control-group">
@@ -210,6 +210,15 @@
                   <button type="button" class="seg-btn" data-wrapped-period="all" aria-pressed="true" data-i18n="wrappedPlayground.periods.all">All Time</button>
                   <button type="button" class="seg-btn" data-wrapped-period="year" aria-pressed="false" data-i18n="wrappedPlayground.periods.year">2026</button>
                   <button type="button" class="seg-btn" data-wrapped-period="30d" aria-pressed="false" data-i18n="wrappedPlayground.periods.30d">Last 30 Days</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <span class="control-label" id="wrapped-style-label" data-i18n="wrappedPlayground.styleLabel">Card style</span>
+                <div class="segmented seg-wrap" role="group" aria-labelledby="wrapped-style-label">
+                  <button type="button" class="seg-btn" data-wrapped-theme="midnight" aria-pressed="true" data-i18n="wrappedPlayground.styles.midnight">NeoRetro Midnight</button>
+                  <button type="button" class="seg-btn" data-wrapped-theme="daylight" aria-pressed="false" data-i18n="wrappedPlayground.styles.daylight">NeoRetro Daylight</button>
+                  <button type="button" class="seg-btn" data-wrapped-theme="default" aria-pressed="false" data-i18n="wrappedPlayground.styles.default">Classic Dark</button>
                 </div>
               </div>
             </div>
@@ -232,7 +241,7 @@
             </div>
 
             <p class="caption-note" id="wrapped-period-note" hidden data-i18n="wrappedPlayground.periodHistoryNote">Period view counts dated sessions only. Legacy totals without session history are excluded.</p>
-            <p class="caption-note muted" data-i18n="wrappedPlayground.syntheticNote">Synthetic sample data matching muos-observer v1.1.1 output.</p>
+            <p class="caption-note muted" data-i18n="wrappedPlayground.syntheticNote">Synthetic sample data matching muos-observer v1.2.0 output.</p>
           </div>
         </aside>
       </div>
@@ -494,7 +503,7 @@
           <div class="hw-body stack-panel-grid">
             <div class="stack-details">
               <h3 class="card-title" id="stack-title">Built-in Web UI and Gaming Wrapped</h3>
-              <p class="card-summary" id="stack-summary">Run one container on port 9477 for live handheld status, top games tables, SQLite history, and shareable Gaming Wrapped SVG and PNG downloads.</p>
+              <p class="card-summary" id="stack-summary">Run one container on port 9477 for NeoRetro Daylight and Midnight views, cached cover art, optional RetroAchievements badges, and shareable Gaming Wrapped downloads.</p>
               <ul class="bullet-list" id="stack-bullets"></ul>
             </div>
 
@@ -650,13 +659,13 @@
 
       <div class="footer-grid">
         <div class="footer-about">
-          <h3 class="footer-brand" data-i18n="footer.repoTitle">muos-observer v1.1.1</h3>
+          <h3 class="footer-brand" data-i18n="footer.repoTitle">muos-observer v1.2.0</h3>
           <p class="footer-desc" data-i18n="footer.repoBody">Open source under the MIT License. Written in Go with pure-Go SQLite and zero runtime CGO dependencies.</p>
         </div>
 
         <nav class="footer-links" aria-label="Documentation links">
           <a data-eco-link="repoUrl" href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.github">GitHub repository</a>
-          <a data-eco-link="releaseUrl" href="https://github.com/websanya/muos-observer/releases/tag/v1.1.1" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.release">Release v1.1.1</a>
+          <a data-eco-link="releaseUrl" href="https://github.com/websanya/muos-observer/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.release">Release v1.2.0</a>
           <a data-eco-link="docsArchUrl" href="https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.architecture">Architecture docs</a>
           <a data-eco-link="docsPushUrl" href="https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.httpsPush">HTTPS push guide</a>
           <a data-eco-link="docsDashboardsUrl" href="https://github.com/websanya/muos-observer/blob/main/dashboards/README.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.dashboards">Dashboards and templates</a>

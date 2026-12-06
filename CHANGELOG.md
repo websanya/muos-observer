@@ -4,6 +4,14 @@
 
 This file documents all notable changes to `muos-observer`.
 
+## [1.2.0], 2026-12-06
+
+### Added
+- **Server-side game artwork resolver and thumbnail cache.** `internal/artwork` loads box art from an optional local muOS catalogue directory via `artwork.local_dir` using `os.OpenRoot`, or caches downloaded RetroAchievements box art and icons in `artwork.cache_dir` with 4 MiB byte caps, 4096x4096 and 16 MP decompression-bomb guards, and pure-Go downscaling to 240 px thumbnails. `GET /api/v1/artwork/{id}` serves cached thumbnails strictly by 16-character lowercase hex ID, and `GET /wrapped/card.svg` embeds the top game's cover art inline as a `data:` URI.
+- **Optional RetroAchievements Web API v1 integration.** Setting `integrations.retroachievements.enabled: true` polls `API_GetUserCompletionProgress.php` and `API_GetUserRecentlyPlayedGames.php` on a schedule, merges completion awards and box art non-destructively into SQLite `ra_games`, and matches handheld titles via `internal/gamematch` across No-Intro region tags and article ordering. Matched games expose per-game and Wrapped achievement summaries on `/api/v1/status`, `/api/v1/games`, `/api/v1/wrapped`, and `/wrapped/card.svg`.
+- **NeoRetro Daylight and Midnight Web UI and Wrapped card themes.** The embedded dashboard on `/` and Wrapped generator on `/wrapped` now include a `System`, `Daylight`, and `Midnight` theme switcher, cartridge thumbnails, and achievement pills. `GET /wrapped/card.svg` accepts `?theme=midnight`, `?theme=daylight`, or `?theme=default`.
+- **Rich demo artwork and achievements.** `muos-observer demo` now generates procedural cartridge cover art and seeds sample RetroAchievements data in memory with no API keys required.
+
 ## [1.1.1], 2026-12-06
 
 ### Fixed

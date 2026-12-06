@@ -4,11 +4,14 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"image"
+	"image/color"
 	"os/signal"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/websanya/muos-observer/internal/artwork"
 	"github.com/websanya/muos-observer/internal/config"
 	"github.com/websanya/muos-observer/internal/engine"
 	"github.com/websanya/muos-observer/internal/model"
@@ -73,10 +76,25 @@ sinks:
 		return err
 	}
 
+	artResolver, err := artwork.New(cfg.Artwork, "", logger)
+	if err != nil {
+		return err
+	}
+	defer artResolver.Close()
+	seedDemoArtwork(artResolver)
+
 	// Keep POST /api/v1/ingest disabled on the demo HTTP listener by passing nil ingester.
 	httpCfg := cfg.Sinks.HTTP
 	httpCfg.Ingest.Enabled = false
-	srv, err := httpserver.New(httpCfg, cfg.Devices, eng, nil, st)
+	srv, err := httpserver.NewWithOptions(
+		httpCfg,
+		cfg.Devices,
+		eng,
+		nil,
+		st,
+		httpserver.WithArtwork(artResolver),
+		httpserver.WithRAInfo(true, "demo-player"),
+	)
 	if err != nil {
 		return err
 	}
@@ -129,7 +147,7 @@ sinks:
 		}
 	}
 	if latestEnd > 0 {
-		shift := now.Add(-6 * time.Hour).Unix() - latestEnd
+		shift := now.Add(-6*time.Hour).Unix() - latestEnd
 		for i := range tracker {
 			if tracker[i].LastPlayed > 0 {
 				tracker[i].LastPlayed += shift
@@ -183,6 +201,32 @@ sinks:
 		DeviceID: "rg40xxh", MeasuredAt: now.Add(-38 * time.Hour).Unix(), Site: "home",
 		SleepDurationS: 25200, BatteryBeforePct: 72, BatteryAfterPct: 69, DrainPct: 3, DrainRatePctPerH: 0.43,
 	})
+	_ = st.UpsertRAGames(ctx, []model.RAGameRecord{
+		{
+			RAGameID: 1201, ConsoleID: 5, ConsoleName: "Game Boy Advance", Title: "Metroid Fusion",
+			MaxPossible: 52, NumAwarded: 38, NumAwardedHardcore: 38,
+			ScoreAchieved: 310, ScoreAchievedHardcore: 310, PossibleScore: 420,
+			HighestAwardKind: "beaten-hardcore", SyncedAt: now.Unix(),
+		},
+		{
+			RAGameID: 1202, ConsoleID: 3, ConsoleName: "SNES", Title: "Chrono Trigger",
+			MaxPossible: 60, NumAwarded: 60, NumAwardedHardcore: 60,
+			ScoreAchieved: 550, ScoreAchievedHardcore: 550, PossibleScore: 550,
+			HighestAwardKind: "mastered", SyncedAt: now.Unix(),
+		},
+		{
+			RAGameID: 1203, ConsoleID: 12, ConsoleName: "PlayStation", Title: "Castlevania: Symphony of the Night",
+			MaxPossible: 48, NumAwarded: 22, NumAwardedHardcore: 22,
+			ScoreAchieved: 185, ScoreAchievedHardcore: 185, PossibleScore: 440,
+			HighestAwardKind: "beaten-hardcore", SyncedAt: now.Unix(),
+		},
+		{
+			RAGameID: 1204, ConsoleID: 7, ConsoleName: "NES", Title: "Sample Andromeda",
+			MaxPossible: 24, NumAwarded: 14, NumAwardedHardcore: 14,
+			ScoreAchieved: 95, ScoreAchievedHardcore: 95, PossibleScore: 200,
+			HighestAwardKind: "", SyncedAt: now.Unix(),
+		},
+	})
 
 	seedStatus := func(base *muos.StatusPayload, uptimeOffset int64) *muos.StatusPayload {
 		cp := *base
@@ -227,4 +271,72 @@ sinks:
 			_ = eng.IngestPush(ctx, "rg40xxh", "home", seedStatus(base, tick*15), nil, nil)
 		}
 	}
+}
+
+func seedDemoArtwork(r *artwork.Resolver) {
+	demos := []struct {
+		sys, name string
+		bg, bar   color.NRGBA
+		accent    color.NRGBA
+	}{
+		{
+			"Nintendo Game Boy Advance", "Metroid Fusion",
+			color.NRGBA{22, 59, 92, 255}, color.NRGBA{45, 212, 191, 255}, color.NRGBA{244, 63, 94, 255},
+		},
+		{
+			"Nintendo SNES - SFC", "Chrono Trigger",
+			color.NRGBA{30, 58, 138, 255}, color.NRGBA{245, 158, 11, 255}, color.NRGBA{59, 130, 246, 255},
+		},
+		{
+			"Sony PlayStation", "Castlevania: Symphony of the Night",
+			color.NRGBA{30, 27, 75, 255}, color.NRGBA{239, 68, 68, 255}, color.NRGBA{248, 250, 252, 255},
+		},
+		{
+			"Nintendo NES - Famicom", "Sample Andromeda (USA)",
+			color.NRGBA{56, 21, 32, 255}, color.NRGBA{230, 77, 86, 255}, color.NRGBA{255, 210, 77, 255},
+		},
+		{
+			"Nintendo NES - Famicom", "Sample Legacy (USA)",
+			color.NRGBA{39, 32, 56, 255}, color.NRGBA{40, 168, 154, 255}, color.NRGBA{230, 77, 86, 255},
+		},
+	}
+	for _, d := range demos {
+		_, _ = r.RegisterGeneratedPNG(d.sys, d.name, makeDemoCartridgeArt(d.bg, d.bar, d.accent))
+	}
+}
+
+// makeDemoCartridgeArt draws a 240x240 procedural retro cartridge cover for demo mode.
+func makeDemoCartridgeArt(bg, bar, accent color.NRGBA) image.Image {
+	const size = 240
+	img := image.NewNRGBA(image.Rect(0, 0, size, size))
+	shell := color.NRGBA{32, 27, 54, 255}
+	frame := color.NRGBA{10, 8, 20, 255}
+	hi := color.NRGBA{255, 255, 255, 48}
+
+	fillRect := func(x0, y0, x1, y1 int, c color.NRGBA) {
+		for y := y0; y < y1; y++ {
+			for x := x0; x < x1; x++ {
+				img.SetNRGBA(x, y, c)
+			}
+		}
+	}
+
+	fillRect(0, 0, size, size, shell)
+	fillRect(8, 8, size-8, size-8, frame)
+	fillRect(14, 14, size-14, size-14, bg)
+
+	// Top cartridge grip ribs
+	for rx := 22; rx < size-22; rx += 14 {
+		fillRect(rx, 20, rx+8, 28, hi)
+	}
+	// Label header stripe
+	fillRect(22, 42, size-22, 64, bar)
+	// Geometric emblem in center
+	fillRect(42, 84, size-42, 174, color.NRGBA{15, 23, 42, 255})
+	fillRect(54, 96, 114, 156, accent)
+	fillRect(126, 96, 186, 122, bar)
+	fillRect(126, 134, 170, 156, color.NRGBA{246, 241, 230, 255})
+	// Bottom accent trim
+	fillRect(22, 192, size-22, 208, accent)
+	return img
 }

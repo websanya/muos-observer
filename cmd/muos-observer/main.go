@@ -11,11 +11,14 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
+	"github.com/websanya/muos-observer/internal/artwork"
 	"github.com/websanya/muos-observer/internal/config"
 	"github.com/websanya/muos-observer/internal/engine"
+	"github.com/websanya/muos-observer/internal/integrations/retroachievements"
 	"github.com/websanya/muos-observer/internal/muos"
 	"github.com/websanya/muos-observer/internal/sink/filesnapshot"
 	"github.com/websanya/muos-observer/internal/sink/httpserver"
@@ -25,7 +28,7 @@ import (
 	"github.com/websanya/muos-observer/internal/store"
 )
 
-var version = "1.1.1"
+var version = "1.2.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -156,11 +159,11 @@ func cmdProbe(args []string) error {
 			"charging":   status.Battery.Charging,
 			"health":     detail.Battery.Health,
 		},
-		"temp_c":          detail.TempCelsius(),
-		"uptime_s":        status.Uptime,
-		"running_process": status.Running.Process,
-		"active_content":  status.Running.Content,
-		"tracker_titles":  trackerCount,
+		"temp_c":           detail.TempCelsius(),
+		"uptime_s":         status.Uptime,
+		"running_process":  status.Running.Process,
+		"active_content":   status.Running.Content,
+		"tracker_titles":   trackerCount,
 		"tracker_sessions": sessionCount,
 	}
 
@@ -306,9 +309,47 @@ func cmdRun(args []string) error {
 		return err
 	}
 
+	var artResolver *artwork.Resolver
+	if cfg.Artwork.IsEnabled() {
+		artResolver, err = artwork.New(cfg.Artwork, cfg.Artwork.CacheDir, logger)
+		if err != nil {
+			return fmt.Errorf("init artwork resolver: %w", err)
+		}
+		defer artResolver.Close()
+	}
+
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+
+	var bgWG sync.WaitGroup
+	raCfg := cfg.Integrations.RetroAchievements
+	if raCfg.Enabled {
+		apiKey, err := raCfg.ResolveAPIKey()
+		if err != nil {
+			return err
+		}
+		syncer, err := retroachievements.NewSyncer(raCfg, apiKey, st, artResolver, logger)
+		if err != nil {
+			return fmt.Errorf("init retroachievements syncer: %w", err)
+		}
+		bgWG.Add(1)
+		go func() {
+			defer bgWG.Done()
+			syncer.Run(ctx)
+		}()
+	}
+
 	var httpSrv *httpserver.Server
 	if cfg.Sinks.HTTP.Enabled {
-		httpSrv, err = httpserver.New(cfg.Sinks.HTTP, cfg.Devices, eng, eng, st)
+		httpSrv, err = httpserver.NewWithOptions(
+			cfg.Sinks.HTTP,
+			cfg.Devices,
+			eng,
+			eng,
+			st,
+			httpserver.WithArtwork(artResolver),
+			httpserver.WithRAInfo(raCfg.Enabled, raCfg.Username),
+		)
 		if err != nil {
 			return fmt.Errorf("init http server: %w", err)
 		}
@@ -319,11 +360,9 @@ func cmdRun(args []string) error {
 			"addr", cfg.Sinks.HTTP.Listen,
 			"api", cfg.Sinks.HTTP.API.Enabled,
 			"ingest", cfg.Sinks.HTTP.Ingest.Enabled,
+			"metrics", cfg.Sinks.HTTP.Metrics.Enabled,
 		)
 	}
-
-	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer cancel()
 
 	sighup := make(chan os.Signal, 1)
 	signal.Notify(sighup, syscall.SIGHUP)
@@ -349,6 +388,9 @@ func cmdRun(args []string) error {
 	if err := eng.Run(ctx); err != nil {
 		return err
 	}
+
+	cancel()
+	bgWG.Wait()
 
 	if httpSrv != nil {
 		shutCtx, shutCancel := context.WithTimeout(context.Background(), 5*time.Second)

@@ -10,7 +10,7 @@
   const ECOSYSTEM_LINKS = {
     neoretroUrl: "https://websanya.github.io/muos-neoretro/",
     repoUrl: "https://github.com/websanya/muos-observer",
-    releaseUrl: "https://github.com/websanya/muos-observer/releases/tag/v1.1.1",
+    releaseUrl: "https://github.com/websanya/muos-observer/releases/tag/v1.2.0",
     docsArchUrl: "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md",
     docsPushUrl: "https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md",
     docsDashboardsUrl: "https://github.com/websanya/muos-observer/blob/main/dashboards/README.md",
@@ -30,6 +30,73 @@
     }
   };
 
+  // Exact SVG card palettes matching internal/sink/httpserver/web.go in muos-observer v1.2.0.
+  const CARD_PALETTES = {
+    daylight: {
+      bg0: "#f4ede0", bg1: "#efe6d6", bg2: "#e9dfd0",
+      hasHardShadow: true, hardShadowFill: "#272038",
+      cardFill: "#fffdf7", cardOpacity: "1",
+      cardStroke: "#272038", cardStrokeW: "4", cardRx: 28,
+      bar0: "#e64d56", bar1: "#2d68d8", bar2: "#28a89a",
+      brandAccent: "#e64d56",
+      periodFill: "#272038", periodStroke: "#272038", periodInk: "#fff7e8",
+      deviceInk: "#6a607a", heroInk: "#1f1930", mutedInk: "#6a607a",
+      tileFill: "#ede3d1", tileOpacity: "1", tileStroke: "#272038", tileStrokeW: "2.5",
+      longestInk: "#1f8a7d",
+      topFill: "#fdf1ee", topOpacity: "1", topStroke: "#272038", topStrokeW: "3",
+      topLabelInk: "#e64d56", topMetaInk: "#4f4661",
+      trackFill: "#e9dfd0",
+      sysNameInk: "#1f1930", sysHrsInk: "#272038",
+      sysBarColors: ["#e64d56", "#2d68d8", "#28a89a"],
+      stripFill: "#ede3d1", stripOpacity: "1",
+      drainInk: "#9a6200", suspendsInk: "#2d68d8", siteInk: "#1f8a7d",
+      raFill: "#ede3d1", raStroke: "#272038", raInk: "#1f1930", raLabelInk: "#e64d56",
+      footerInk: "#6a607a"
+    },
+    midnight: {
+      bg0: "#141122", bg1: "#120f1f", bg2: "#0f0d1b",
+      hasHardShadow: false, hardShadowFill: "",
+      cardFill: "#201b36", cardOpacity: "0.96",
+      cardStroke: "#41386b", cardStrokeW: "2.5", cardRx: 28,
+      bar0: "#ff5c82", bar1: "#4de2d8", bar2: "#ffd24d",
+      brandAccent: "#ff5c82",
+      periodFill: "#0c0918", periodStroke: "#41386b", periodInk: "#f6f1e6",
+      deviceInk: "#a49bc4", heroInk: "#f6f1e6", mutedInk: "#a49bc4",
+      tileFill: "#2a2447", tileOpacity: "0.95", tileStroke: "#41386b", tileStrokeW: "1.5",
+      longestInk: "#4de2d8",
+      topFill: "#2a2447", topOpacity: "0.98", topStroke: "#ff5c82", topStrokeW: "2",
+      topLabelInk: "#ff5c82", topMetaInk: "#d5cee8",
+      trackFill: "#141122",
+      sysNameInk: "#f6f1e6", sysHrsInk: "#d5cee8",
+      sysBarColors: ["#ff5c82", "#4de2d8", "#ffd24d"],
+      stripFill: "#2a2447", stripOpacity: "0.95",
+      drainInk: "#ffd24d", suspendsInk: "#ff5c82", siteInk: "#4de2d8",
+      raFill: "#2a2447", raStroke: "#4de2d8", raInk: "#f6f1e6", raLabelInk: "#ffd24d",
+      footerInk: "#a49bc4"
+    },
+    default: {
+      bg0: "#0b1020", bg1: "#111827", bg2: "#1a1230",
+      hasHardShadow: false, hardShadowFill: "",
+      cardFill: "#0f172a", cardOpacity: "0.72",
+      cardStroke: "#334155", cardStrokeW: "2", cardRx: 36,
+      bar0: "#38bdf8", bar1: "#4ade80", bar2: "#c084fc",
+      brandAccent: "#38bdf8",
+      periodFill: "#1e293b", periodStroke: "#475569", periodInk: "#e2e8f0",
+      deviceInk: "#94a3b8", heroInk: "#f8fafc", mutedInk: "#94a3b8",
+      tileFill: "#1e293b", tileOpacity: "0.8", tileStroke: "none", tileStrokeW: "0",
+      longestInk: "#4ade80",
+      topFill: "#172554", topOpacity: "0.65", topStroke: "#38bdf8", topStrokeW: "1.5",
+      topLabelInk: "#38bdf8", topMetaInk: "#cbd5e1",
+      trackFill: "#1e293b",
+      sysNameInk: "#e2e8f0", sysHrsInk: "#cbd5e1",
+      sysBarColors: ["#58a6ff", "#3fb950", "#d2a8ff"],
+      stripFill: "#1e293b", stripOpacity: "0.72",
+      drainInk: "#fb923c", suspendsInk: "#c084fc", siteInk: "#38bdf8",
+      raFill: "#1e293b", raStroke: "#38bdf8", raInk: "#f8fafc", raLabelInk: "#fbbf24",
+      footerInk: "#64748b"
+    }
+  };
+
   // Literal canonical system strings match muOS Andromeda tracker.json and cmd/muos-observer/demo.go.
   const WRAPPED_DATA = {
     rg40xxh: {
@@ -41,13 +108,17 @@
         totalRuns: 50,
         runsLabel: "LAUNCHES",
         longestLabel: "1h 42m",
+        raProgress: "123 / 212",
+        raSubline: "1 mastered  |  2 beaten",
         topGameName: "Metroid Fusion",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo Game Boy Advance  |  18h 0m  |  18 runs",
+        topGameRALabel: "BEATEN 48/56 RA",
+        topGameArt: { shell: "#2d68d8", bg: "#172554", stripe: "#4de2d8", badge: "GBA" },
         systems: [
-          { rank: 1, name: "Nintendo Game Boy Advance", hours: "18h 0m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo SNES - SFC", hours: "13h 0m", barW: 621, color: "#3fb950" },
-          { rank: 3, name: "Sony PlayStation", hours: "7h 0m", barW: 334, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo Game Boy Advance", hours: "18h 0m", barW: 860 },
+          { rank: 2, name: "Nintendo SNES - SFC", hours: "13h 0m", barW: 621 },
+          { rank: 3, name: "Sony PlayStation", hours: "7h 0m", barW: 334 }
         ],
         sleepDrain: "0.41%/h",
         suspends: 12,
@@ -62,13 +133,17 @@
         totalRuns: 38,
         runsLabel: "SESSIONS",
         longestLabel: "1h 42m",
+        raProgress: "105 / 184",
+        raSubline: "1 mastered  |  2 beaten",
         topGameName: "Metroid Fusion",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo Game Boy Advance  |  14h 10m  |  14 runs",
+        topGameRALabel: "BEATEN 48/56 RA",
+        topGameArt: { shell: "#2d68d8", bg: "#172554", stripe: "#4de2d8", badge: "GBA" },
         systems: [
-          { rank: 1, name: "Nintendo Game Boy Advance", hours: "14h 10m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo SNES - SFC", hours: "9h 50m", barW: 597, color: "#3fb950" },
-          { rank: 3, name: "Sony PlayStation", hours: "5h 0m", barW: 304, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo Game Boy Advance", hours: "14h 10m", barW: 860 },
+          { rank: 2, name: "Nintendo SNES - SFC", hours: "9h 50m", barW: 597 },
+          { rank: 3, name: "Sony PlayStation", hours: "5h 0m", barW: 304 }
         ],
         sleepDrain: "0.41%/h",
         suspends: 9,
@@ -83,13 +158,17 @@
         totalRuns: 16,
         runsLabel: "SESSIONS",
         longestLabel: "1h 30m",
+        raProgress: "86 / 146",
+        raSubline: "1 mastered  |  1 beaten",
         topGameName: "Chrono Trigger",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo SNES - SFC  |  5h 20m  |  6 runs",
+        topGameRALabel: "RA 38/62",
+        topGameArt: { shell: "#7c3aed", bg: "#2e1065", stripe: "#ffd24d", badge: "SFC" },
         systems: [
-          { rank: 1, name: "Nintendo SNES - SFC", hours: "5h 20m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo Game Boy Advance", hours: "4h 10m", barW: 672, color: "#3fb950" },
-          { rank: 3, name: "Sony PlayStation", hours: "2h 0m", barW: 323, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo SNES - SFC", hours: "5h 20m", barW: 860 },
+          { rank: 2, name: "Nintendo Game Boy Advance", hours: "4h 10m", barW: 672 },
+          { rank: 3, name: "Sony PlayStation", hours: "2h 0m", barW: 323 }
         ],
         sleepDrain: "0.39%/h",
         suspends: 5,
@@ -106,13 +185,17 @@
         totalRuns: 44,
         runsLabel: "LAUNCHES",
         longestLabel: "1h 12m",
+        raProgress: "74 / 138",
+        raSubline: "1 mastered  |  1 beaten",
         topGameName: "Battletoads",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo NES - Famicom  |  9h 20m  |  19 runs",
+        topGameRALabel: "MASTERED 32/32",
+        topGameArt: { shell: "#e64d56", bg: "#450a0a", stripe: "#ffd24d", badge: "NES" },
         systems: [
-          { rank: 1, name: "Nintendo NES - Famicom", hours: "9h 20m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo SNES - SFC", hours: "8h 40m", barW: 798, color: "#3fb950" },
-          { rank: 3, name: "Nintendo Game Boy Advance", hours: "6h 24m", barW: 590, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo NES - Famicom", hours: "9h 20m", barW: 860 },
+          { rank: 2, name: "Nintendo SNES - SFC", hours: "8h 40m", barW: 798 },
+          { rank: 3, name: "Nintendo Game Boy Advance", hours: "6h 24m", barW: 590 }
         ],
         sleepDrain: "0.34%/h",
         suspends: 28,
@@ -127,13 +210,17 @@
         totalRuns: 31,
         runsLabel: "SESSIONS",
         longestLabel: "1h 12m",
+        raProgress: "62 / 118",
+        raSubline: "1 mastered  |  1 beaten",
         topGameName: "Battletoads",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo NES - Famicom  |  7h 30m  |  15 runs",
+        topGameRALabel: "MASTERED 32/32",
+        topGameArt: { shell: "#e64d56", bg: "#450a0a", stripe: "#ffd24d", badge: "NES" },
         systems: [
-          { rank: 1, name: "Nintendo NES - Famicom", hours: "7h 30m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo SNES - SFC", hours: "6h 12m", barW: 711, color: "#3fb950" },
-          { rank: 3, name: "Nintendo Game Boy Advance", hours: "4h 30m", barW: 516, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo NES - Famicom", hours: "7h 30m", barW: 860 },
+          { rank: 2, name: "Nintendo SNES - SFC", hours: "6h 12m", barW: 711 },
+          { rank: 3, name: "Nintendo Game Boy Advance", hours: "4h 30m", barW: 516 }
         ],
         sleepDrain: "0.34%/h",
         suspends: 21,
@@ -148,13 +235,17 @@
         totalRuns: 14,
         runsLabel: "SESSIONS",
         longestLabel: "54m",
+        raProgress: "45 / 88",
+        raSubline: "1 mastered  |  0 beaten",
         topGameName: "Battletoads",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo NES - Famicom  |  3h 40m  |  8 runs",
+        topGameRALabel: "MASTERED 32/32",
+        topGameArt: { shell: "#e64d56", bg: "#450a0a", stripe: "#ffd24d", badge: "NES" },
         systems: [
-          { rank: 1, name: "Nintendo NES - Famicom", hours: "3h 40m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo Game Boy Advance", hours: "2h 30m", barW: 586, color: "#3fb950" },
-          { rank: 3, name: "Nintendo SNES - SFC", hours: "1h 38m", barW: 383, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo NES - Famicom", hours: "3h 40m", barW: 860 },
+          { rank: 2, name: "Nintendo Game Boy Advance", hours: "2h 30m", barW: 586 },
+          { rank: 3, name: "Nintendo SNES - SFC", hours: "1h 38m", barW: 383 }
         ],
         sleepDrain: "0.32%/h",
         suspends: 11,
@@ -171,13 +262,17 @@
         totalRuns: 94,
         runsLabel: "LAUNCHES",
         longestLabel: "1h 42m",
+        raProgress: "197 / 350",
+        raSubline: "2 mastered  |  3 beaten",
         topGameName: "Metroid Fusion",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo Game Boy Advance  |  18h 0m  |  18 runs",
+        topGameRALabel: "BEATEN 48/56 RA",
+        topGameArt: { shell: "#2d68d8", bg: "#172554", stripe: "#4de2d8", badge: "GBA" },
         systems: [
-          { rank: 1, name: "Nintendo Game Boy Advance", hours: "24h 24m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo SNES - SFC", hours: "21h 40m", barW: 764, color: "#3fb950" },
-          { rank: 3, name: "Nintendo NES - Famicom", hours: "9h 56m", barW: 350, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo Game Boy Advance", hours: "24h 24m", barW: 860 },
+          { rank: 2, name: "Nintendo SNES - SFC", hours: "21h 40m", barW: 764 },
+          { rank: 3, name: "Nintendo NES - Famicom", hours: "9h 56m", barW: 350 }
         ],
         sleepDrain: "0.37%/h",
         suspends: 40,
@@ -192,13 +287,17 @@
         totalRuns: 69,
         runsLabel: "SESSIONS",
         longestLabel: "1h 42m",
+        raProgress: "167 / 302",
+        raSubline: "2 mastered  |  3 beaten",
         topGameName: "Metroid Fusion",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo Game Boy Advance  |  14h 10m  |  14 runs",
+        topGameRALabel: "BEATEN 48/56 RA",
+        topGameArt: { shell: "#2d68d8", bg: "#172554", stripe: "#4de2d8", badge: "GBA" },
         systems: [
-          { rank: 1, name: "Nintendo Game Boy Advance", hours: "18h 40m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo SNES - SFC", hours: "16h 2m", barW: 739, color: "#3fb950" },
-          { rank: 3, name: "Nintendo NES - Famicom", hours: "7h 54m", barW: 364, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo Game Boy Advance", hours: "18h 40m", barW: 860 },
+          { rank: 2, name: "Nintendo SNES - SFC", hours: "16h 2m", barW: 739 },
+          { rank: 3, name: "Nintendo NES - Famicom", hours: "7h 54m", barW: 364 }
         ],
         sleepDrain: "0.37%/h",
         suspends: 30,
@@ -213,13 +312,17 @@
         totalRuns: 30,
         runsLabel: "SESSIONS",
         longestLabel: "1h 30m",
+        raProgress: "131 / 234",
+        raSubline: "2 mastered  |  1 beaten",
         topGameName: "Chrono Trigger",
-        topGameFontSize: 38,
+        topGameFontSize: 36,
         topGameMeta: "Nintendo SNES - SFC  |  5h 20m  |  6 runs",
+        topGameRALabel: "RA 38/62",
+        topGameArt: { shell: "#7c3aed", bg: "#2e1065", stripe: "#ffd24d", badge: "SFC" },
         systems: [
-          { rank: 1, name: "Nintendo SNES - SFC", hours: "6h 58m", barW: 860, color: "#58a6ff" },
-          { rank: 2, name: "Nintendo Game Boy Advance", hours: "6h 40m", barW: 823, color: "#3fb950" },
-          { rank: 3, name: "Nintendo NES - Famicom", hours: "3h 40m", barW: 453, color: "#d2a8ff" }
+          { rank: 1, name: "Nintendo SNES - SFC", hours: "6h 58m", barW: 860 },
+          { rank: 2, name: "Nintendo Game Boy Advance", hours: "6h 40m", barW: 823 },
+          { rank: 3, name: "Nintendo NES - Famicom", hours: "3h 40m", barW: 453 }
         ],
         sleepDrain: "0.35%/h",
         suspends: 16,
@@ -232,7 +335,7 @@
   const PROMETHEUS_SAMPLES = {
     awake: [
       { text: "muos_observer_up 1", cls: "" },
-      { text: 'muos_observer_info{version="1.1.1"} 1', cls: "" },
+      { text: 'muos_observer_info{version="1.2.0"} 1', cls: "" },
       { text: 'muos_device_online{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
       { text: 'muos_device_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
       { text: 'muos_device_source_clock_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
@@ -247,7 +350,7 @@
     ],
     sleeping: [
       { text: "muos_observer_up 1", cls: "" },
-      { text: 'muos_observer_info{version="1.1.1"} 1', cls: "" },
+      { text: 'muos_observer_info{version="1.2.0"} 1', cls: "" },
       { text: 'muos_device_online{device="rg40xxh",model="rg40xx-h"} 0', cls: "" },
       { text: 'muos_device_valid{device="rg40xxh",model="rg40xx-h"} 0', cls: "" },
       { text: 'muos_device_source_clock_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
@@ -329,7 +432,7 @@
       ecosystemStrip: {
         label: "Companion theme",
         linkText: "NeoRetro Theme for muOS",
-        releaseBadge: "v1.1.1",
+        releaseBadge: "v1.2.0",
         licenseBadge: "MIT License",
         privacyBadge: "Zero cloud"
       },
@@ -372,9 +475,10 @@
       wrappedPlayground: {
         eyebrow: "Interactive preview",
         title: "Gaming Wrapped cards built from your own database",
-        subhead: "Switch handhelds and time periods to preview the exact 1080x1350 vector card rendered by muos-observer. Download SVG or rasterize PNG in your browser.",
+        subhead: "Switch handhelds, time periods, and card styles to preview the 1080x1350 vector card with cover art and RetroAchievements progress.",
         deviceLabel: "Handheld",
         periodLabel: "Period",
+        styleLabel: "Card style",
         devices: {
           rg40xxh: "Anbernic RG40XX H",
           rg35xxsp: "Anbernic RG35XX SP",
@@ -385,9 +489,14 @@
           year: "2026",
           "30d": "Last 30 Days"
         },
+        styles: {
+          midnight: "NeoRetro Midnight",
+          daylight: "NeoRetro Daylight",
+          default: "Classic Dark"
+        },
         downloadSvg: "Download SVG",
         downloadPng: "Download PNG, 1080x1350",
-        syntheticNote: "Synthetic sample data matching muos-observer v1.1.1 output.",
+        syntheticNote: "Synthetic sample data matching muos-observer v1.2.0 output.",
         periodHistoryNote: "Period view counts dated sessions only. Legacy totals without session history are excluded."
       },
       sleepPlayground: {
@@ -523,11 +632,11 @@
             label: "Web UI only",
             audience: "Single container",
             title: "Built-in Web UI and Gaming Wrapped",
-            summary: "Run one container on port 9477 for live handheld status, top games tables, SQLite history, and shareable Gaming Wrapped SVG and PNG downloads.",
+            summary: "Run one container on port 9477 for NeoRetro Daylight and Midnight views, cached cover art, optional RetroAchievements badges, and shareable Gaming Wrapped downloads.",
             bullets: [
               "No external database, agent, or Grafana setup required.",
-              "Persists games, sessions, and sleep drain in embedded pure-Go SQLite.",
-              "Serves /healthz, /, /wrapped, /wrapped/card.svg, and JSON APIs."
+              "Persists games, sessions, sleep drain, and RetroAchievements in pure-Go SQLite.",
+              "Serves /, /wrapped, /wrapped/card.svg, /api/v1/artwork/{id}, and JSON APIs."
             ],
             snippetLabel: "Docker quickstart",
             presetNote: "Built-in HTTP API sink on port 9477"
@@ -647,7 +756,7 @@
           },
           {
             label: "Gaming Wrapped export",
-            observer: "Built-in 1080x1350 SVG and PNG",
+            observer: "1080x1350 SVG and PNG, cover art, 3 themes",
             retroshelf: "Web shelf and year in review",
             builtin: "None"
           },
@@ -717,7 +826,7 @@
           },
           {
             q: "Does it work with Home Assistant MQTT or Zabbix Trapper today?",
-            a: "Not in v1.1.1. Both sinks.mqtt and sinks.zabbix_trapper are planned options that return a clear validation error until implemented."
+            a: "Not in v1.2.0. Both sinks.mqtt and sinks.zabbix_trapper are planned options that return a clear validation error until implemented."
           },
           {
             q: "What permissions does the Docker container need?",
@@ -732,11 +841,11 @@
           body: "Match your handheld screen to this page with Daylight paper and Midnight plum themes built for muOS.",
           cta: "Explore NeoRetro for muOS"
         },
-        repoTitle: "muos-observer v1.1.1",
+        repoTitle: "muos-observer v1.2.0",
         repoBody: "Open source under the MIT License. Written in Go with pure-Go SQLite and zero runtime CGO dependencies.",
         links: {
           github: "GitHub repository",
-          release: "Release v1.1.1",
+          release: "Release v1.2.0",
           architecture: "Architecture docs",
           httpsPush: "HTTPS push guide",
           dashboards: "Dashboards and templates",
@@ -753,7 +862,7 @@
       ecosystemStrip: {
         label: "Парный проект",
         linkText: "Тема NeoRetro для muOS",
-        releaseBadge: "v1.1.1",
+        releaseBadge: "v1.2.0",
         licenseBadge: "Лицензия MIT",
         privacyBadge: "Без облака"
       },
@@ -796,9 +905,10 @@
       wrappedPlayground: {
         eyebrow: "Живое превью",
         title: "Карточки Gaming Wrapped из вашей собственной базы",
-        subhead: "Переключайте устройства и периоды, чтобы увидеть векторную карточку 1080x1350. Ее можно скачать в SVG или сохранить в PNG прямо в браузере.",
+        subhead: "Переключайте консоли, периоды и стиль карточки, чтобы увидеть векторный макет 1080x1350 с обложкой и прогрессом RetroAchievements.",
         deviceLabel: "Устройство",
         periodLabel: "Период",
+        styleLabel: "Стиль карточки",
         devices: {
           rg40xxh: "Anbernic RG40XX H",
           rg35xxsp: "Anbernic RG35XX SP",
@@ -809,9 +919,14 @@
           year: "2026",
           "30d": "30 дней"
         },
+        styles: {
+          midnight: "NeoRetro Midnight",
+          daylight: "NeoRetro Daylight",
+          default: "Classic Dark"
+        },
         downloadSvg: "Скачать SVG",
         downloadPng: "Скачать PNG, 1080x1350",
-        syntheticNote: "Тестовые данные, соответствующие формату muos-observer v1.1.1.",
+        syntheticNote: "Тестовые данные, соответствующие формату muos-observer v1.2.0.",
         periodHistoryNote: "Выборка за период учитывает только сессии с датой. Старые общие счетчики без истории сессий исключены."
       },
       sleepPlayground: {
@@ -947,11 +1062,11 @@
             label: "Только Web UI",
             audience: "Один контейнер",
             title: "Встроенный интерфейс и Gaming Wrapped",
-            summary: "Запустите один контейнер на порту 9477 для просмотра статуса консоли, таблицы игр, базы SQLite и выгрузки карточек Gaming Wrapped в SVG и PNG.",
+            summary: "Запустите один контейнер на порту 9477 с темами NeoRetro Daylight и Midnight, кешем обложек, опциональными бейджами RetroAchievements и выгрузкой карточек Wrapped.",
             bullets: [
               "Не требует отдельной базы данных, агентов или настройки Grafana.",
-              "Хранит игры, сессии и замеры сна во встроенной базе SQLite на чистом Go.",
-              "Отдает /healthz, /, /wrapped, /wrapped/card.svg и JSON API."
+              "Хранит игры, сессии, замеры сна и прогресс RetroAchievements в SQLite на чистом Go.",
+              "Отдает /, /wrapped, /wrapped/card.svg, /api/v1/artwork/{id} и JSON API."
             ],
             snippetLabel: "Запуск в Docker",
             presetNote: "Встроенный HTTP API на порту 9477"
@@ -1071,7 +1186,7 @@
           },
           {
             label: "Карточка Gaming Wrapped",
-            observer: "Встроенный генератор SVG и PNG 1080x1350",
+            observer: "SVG и PNG 1080x1350, обложки, 3 темы",
             retroshelf: "Публичная полка и итоги года",
             builtin: "Нет"
           },
@@ -1141,7 +1256,7 @@
           },
           {
             q: "Работают ли уже Home Assistant MQTT и Zabbix Trapper?",
-            a: "В версии v1.1.1 их еще нет. Опции sinks.mqtt и sinks.zabbix_trapper запланированы в конфиге, но сейчас валидатор честно возвращает ошибку до их реализации."
+            a: "В версии v1.2.0 их еще нет. Опции sinks.mqtt и sinks.zabbix_trapper запланированы в конфиге, но сейчас валидатор честно возвращает ошибку до их реализации."
           },
           {
             q: "Какие права нужны Docker-контейнеру на папку с базой?",
@@ -1156,11 +1271,11 @@
           body: "Оформите экран самой портативной консоли в тех же палитрах Daylight и Midnight, которые использованы на этой странице.",
           cta: "Открыть NeoRetro для muOS"
         },
-        repoTitle: "muos-observer v1.1.1",
+        repoTitle: "muos-observer v1.2.0",
         repoBody: "Открытый исходный код под лицензией MIT. Написан на Go со встроенным SQLite без зависимости от CGO.",
         links: {
           github: "Репозиторий GitHub",
-          release: "Релиз v1.1.1",
+          release: "Релиз v1.2.0",
           architecture: "Документация архитектуры",
           httpsPush: "Настройка HTTPS-пуша",
           dashboards: "Дашборды и шаблоны",
@@ -1176,6 +1291,7 @@
     themePref: "system",
     wrappedDevice: "rg40xxh",
     wrappedPeriod: "all",
+    wrappedTheme: "midnight",
     sleepMode: "awake",
     activeStack: "webui"
   };
@@ -1263,70 +1379,112 @@
     renderSparkline();
   }
 
-  function renderWrappedCardSVG(card) {
+  function renderCartridgeArtSVG(art, borderStroke) {
+    if (!art) return "";
+    return (
+      '  <g clip-path="url(#wrapped-art-clip)">\n' +
+      '    <rect x="100" y="594" width="104" height="104" fill="' + escXml(art.bg) + '"/>\n' +
+      '    <rect x="114" y="606" width="76" height="80" rx="8" fill="' + escXml(art.shell) + '"/>\n' +
+      '    <rect x="122" y="612" width="60" height="6" rx="2" fill="rgba(255,255,255,0.22)"/>\n' +
+      '    <rect x="122" y="622" width="60" height="44" rx="4" fill="#fffdf7"/>\n' +
+      '    <rect x="122" y="622" width="60" height="14" rx="3" fill="' + escXml(art.stripe) + '"/>\n' +
+      '    <text x="152" y="656" text-anchor="middle" fill="#1f1930" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="800">' + escXml(art.badge) + "</text>\n" +
+      '    <rect x="132" y="672" width="40" height="5" rx="2" fill="rgba(0,0,0,0.28)"/>\n' +
+      "  </g>\n" +
+      '  <rect x="100" y="594" width="104" height="104" rx="14" fill="none" stroke="' + escXml(borderStroke) + '" stroke-width="2"/>\n'
+    );
+  }
+
+  function renderWrappedCardSVG(card, theme) {
+    const pal = CARD_PALETTES[theme] || CARD_PALETTES.midnight;
+    const hasArt = Boolean(card.topGameArt);
+    const topGameTextX = hasArt ? 228 : 112;
+
     const systemRows = card.systems.map(function (sys, idx) {
       const y = 790 + idx * 92;
+      const barCol = pal.sysBarColors[idx] || pal.sysBarColors[0];
       return (
-        '  <text x="80" y="' + y + '" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="26" font-weight="600">#' +
+        '  <text x="80" y="' + y + '" fill="' + pal.sysNameInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="26" font-weight="600">#' +
         sys.rank + "  " + escXml(sys.name) + "</text>\n" +
-        '  <text x="1000" y="' + y + '" text-anchor="end" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">' +
+        '  <text x="1000" y="' + y + '" text-anchor="end" fill="' + pal.sysHrsInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">' +
         escXml(sys.hours) + "</text>\n" +
-        '  <rect x="80" y="' + y + '" transform="translate(0, 14)" width="920" height="18" rx="9" fill="#1e293b"/>\n' +
-        '  <rect x="80" y="' + y + '" transform="translate(0, 14)" width="' + sys.barW + '" height="18" rx="9" fill="' + escXml(sys.color) + '"/>'
+        '  <rect x="80" y="' + y + '" transform="translate(0, 14)" width="920" height="18" rx="9" fill="' + pal.trackFill + '"/>\n' +
+        '  <rect x="80" y="' + y + '" transform="translate(0, 14)" width="' + sys.barW + '" height="18" rx="9" fill="' + barCol + '"/>'
       );
     }).join("\n");
 
+    const hardShadow = pal.hasHardShadow
+      ? '  <rect x="48" y="48" width="1000" height="1270" rx="' + pal.cardRx + '" fill="' + pal.hardShadowFill + '"/>\n'
+      : "";
+
+    const raBlock = card.raProgress
+      ? '  <rect x="680" y="256" width="320" height="124" rx="18" fill="' + pal.raFill + '" stroke="' + pal.raStroke + '" stroke-width="2"/>\n' +
+        '  <text x="706" y="290" fill="' + pal.raLabelInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" letter-spacing="2">RETROACHIEVEMENTS</text>\n' +
+        '  <text x="706" y="336" fill="' + pal.raInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="36" font-weight="800">' + escXml(card.raProgress) + "</text>\n" +
+        '  <text x="706" y="366" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">' + escXml(card.raSubline) + "</text>\n"
+      : "";
+
+    const topGameRABadge = card.topGameRALabel
+      ? '  <rect x="756" y="593" width="220" height="32" rx="8" fill="' + pal.raFill + '" stroke="' + pal.raStroke + '" stroke-width="1.5"/>\n' +
+        '  <text x="866" y="614" text-anchor="middle" fill="' + pal.raLabelInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">' + escXml(card.topGameRALabel) + "</text>\n"
+      : "";
+
     const historyLine = card.sessionHistoryOnly
-      ? '  <text x="80" y="1232" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="17">Period view counts dated sessions only. Legacy totals excluded.</text>\n'
+      ? '  <text x="80" y="1232" fill="' + pal.footerInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="17">Period view counts dated sessions only. Legacy totals excluded.</text>\n'
       : "";
 
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" role="img" aria-label="muOS Gaming Wrapped">\n' +
       "  <defs>\n" +
       '    <linearGradient id="wrapped-bg" x1="0" y1="0" x2="1" y2="1">\n' +
-      '      <stop offset="0%" stop-color="#0b1020"/>\n' +
-      '      <stop offset="55%" stop-color="#111827"/>\n' +
-      '      <stop offset="100%" stop-color="#1a1230"/>\n' +
+      '      <stop offset="0%" stop-color="' + pal.bg0 + '"/>\n' +
+      '      <stop offset="55%" stop-color="' + pal.bg1 + '"/>\n' +
+      '      <stop offset="100%" stop-color="' + pal.bg2 + '"/>\n' +
       "    </linearGradient>\n" +
       '    <linearGradient id="wrapped-accent" x1="0" y1="0" x2="1" y2="0">\n' +
-      '      <stop offset="0%" stop-color="#38bdf8"/>\n' +
-      '      <stop offset="50%" stop-color="#4ade80"/>\n' +
-      '      <stop offset="100%" stop-color="#c084fc"/>\n' +
+      '      <stop offset="0%" stop-color="' + pal.bar0 + '"/>\n' +
+      '      <stop offset="50%" stop-color="' + pal.bar1 + '"/>\n' +
+      '      <stop offset="100%" stop-color="' + pal.bar2 + '"/>\n' +
       "    </linearGradient>\n" +
+      (hasArt ? '    <clipPath id="wrapped-art-clip"><rect x="100" y="594" width="104" height="104" rx="14"/></clipPath>\n' : "") +
       "  </defs>\n" +
       '  <rect width="1080" height="1350" fill="url(#wrapped-bg)"/>\n' +
-      '  <rect x="40" y="40" width="1000" height="1270" rx="36" fill="#0f172a" fill-opacity="0.72" stroke="#334155" stroke-width="2"/>\n' +
+      hardShadow +
+      '  <rect x="40" y="40" width="1000" height="1270" rx="' + pal.cardRx + '" fill="' + pal.cardFill + '" fill-opacity="' + pal.cardOpacity + '" stroke="' + pal.cardStroke + '" stroke-width="' + pal.cardStrokeW + '"/>\n' +
       '  <rect x="80" y="88" width="920" height="6" rx="3" fill="url(#wrapped-accent)"/>\n' +
-      '  <text x="80" y="156" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26" font-weight="700" letter-spacing="4">MUOS GAMING WRAPPED</text>\n' +
-      '  <rect x="740" y="122" width="260" height="46" rx="23" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>\n' +
-      '  <text x="870" y="153" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" font-weight="700">' + escXml(card.periodLabel) + "</text>\n" +
-      '  <text x="80" y="202" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="28" font-weight="600">' + escXml(card.deviceLabel) + "</text>\n" +
-      '  <text x="80" y="346" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="136" font-weight="800">' + escXml(card.totalHours) + "</text>\n" +
-      '  <text x="84" y="392" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" letter-spacing="3">TOTAL PLAYTIME</text>\n' +
-      '  <rect x="80" y="430" width="290" height="118" rx="20" fill="#1e293b" fill-opacity="0.8"/>\n' +
-      '  <text x="110" y="476" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">TITLES</text>\n' +
-      '  <text x="110" y="526" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700">' + card.totalTitles + "</text>\n" +
-      '  <rect x="395" y="430" width="290" height="118" rx="20" fill="#1e293b" fill-opacity="0.8"/>\n' +
-      '  <text x="425" y="476" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">' + escXml(card.runsLabel) + "</text>\n" +
-      '  <text x="425" y="526" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700">' + card.totalRuns + "</text>\n" +
-      '  <rect x="710" y="430" width="290" height="118" rx="20" fill="#1e293b" fill-opacity="0.8"/>\n' +
-      '  <text x="740" y="476" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">LONGEST RUN</text>\n' +
-      '  <text x="740" y="526" fill="#4ade80" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="40" font-weight="700">' + escXml(card.longestLabel) + "</text>\n" +
-      '  <rect x="80" y="578" width="920" height="136" rx="22" fill="#172554" fill-opacity="0.65" stroke="#38bdf8" stroke-width="1.5"/>\n' +
-      '  <text x="112" y="618" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="3">#1 MOST PLAYED GAME</text>\n' +
-      '  <text x="112" y="664" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="' + card.topGameFontSize + '" font-weight="800">' + escXml(card.topGameName) + "</text>\n" +
-      '  <text x="112" y="698" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20">' + escXml(card.topGameMeta) + "</text>\n" +
-      '  <text x="80" y="760" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700" letter-spacing="3">TOP SYSTEMS</text>\n' +
+      '  <text x="80" y="156" fill="' + pal.brandAccent + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26" font-weight="700" letter-spacing="4">MUOS GAMING WRAPPED</text>\n' +
+      '  <rect x="740" y="122" width="260" height="46" rx="23" fill="' + pal.periodFill + '" stroke="' + pal.periodStroke + '" stroke-width="1.5"/>\n' +
+      '  <text x="870" y="153" text-anchor="middle" fill="' + pal.periodInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" font-weight="700">' + escXml(card.periodLabel) + "</text>\n" +
+      '  <text x="80" y="202" fill="' + pal.deviceInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="28" font-weight="600">' + escXml(card.deviceLabel) + "</text>\n" +
+      '  <text x="80" y="346" fill="' + pal.heroInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="136" font-weight="800">' + escXml(card.totalHours) + "</text>\n" +
+      '  <text x="84" y="392" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" letter-spacing="3">TOTAL PLAYTIME</text>\n' +
+      raBlock +
+      '  <rect x="80" y="430" width="290" height="118" rx="20" fill="' + pal.tileFill + '" fill-opacity="' + pal.tileOpacity + '" stroke="' + pal.tileStroke + '" stroke-width="' + pal.tileStrokeW + '"/>\n' +
+      '  <text x="110" y="476" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">TITLES</text>\n' +
+      '  <text x="110" y="526" fill="' + pal.heroInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700">' + card.totalTitles + "</text>\n" +
+      '  <rect x="395" y="430" width="290" height="118" rx="20" fill="' + pal.tileFill + '" fill-opacity="' + pal.tileOpacity + '" stroke="' + pal.tileStroke + '" stroke-width="' + pal.tileStrokeW + '"/>\n' +
+      '  <text x="425" y="476" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">' + escXml(card.runsLabel) + "</text>\n" +
+      '  <text x="425" y="526" fill="' + pal.heroInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700">' + card.totalRuns + "</text>\n" +
+      '  <rect x="710" y="430" width="290" height="118" rx="20" fill="' + pal.tileFill + '" fill-opacity="' + pal.tileOpacity + '" stroke="' + pal.tileStroke + '" stroke-width="' + pal.tileStrokeW + '"/>\n' +
+      '  <text x="740" y="476" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">LONGEST RUN</text>\n' +
+      '  <text x="740" y="526" fill="' + pal.longestInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="40" font-weight="700">' + escXml(card.longestLabel) + "</text>\n" +
+      '  <rect x="80" y="578" width="920" height="136" rx="22" fill="' + pal.topFill + '" fill-opacity="' + pal.topOpacity + '" stroke="' + pal.topStroke + '" stroke-width="' + pal.topStrokeW + '"/>\n' +
+      renderCartridgeArtSVG(card.topGameArt, pal.topStroke) +
+      '  <text x="' + topGameTextX + '" y="618" fill="' + pal.topLabelInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="3">#1 MOST PLAYED GAME</text>\n' +
+      topGameRABadge +
+      '  <text x="' + topGameTextX + '" y="664" fill="' + pal.heroInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="' + card.topGameFontSize + '" font-weight="800">' + escXml(card.topGameName) + "</text>\n" +
+      '  <text x="' + topGameTextX + '" y="698" fill="' + pal.topMetaInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20">' + escXml(card.topGameMeta) + "</text>\n" +
+      '  <text x="80" y="760" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700" letter-spacing="3">TOP SYSTEMS</text>\n' +
       systemRows + "\n" +
-      '  <rect x="80" y="1080" width="920" height="114" rx="20" fill="#1e293b" fill-opacity="0.72"/>\n' +
-      '  <text x="116" y="1120" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">S3 SLEEP DRAIN</text>\n' +
-      '  <text x="116" y="1166" fill="#fb923c" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">' + escXml(card.sleepDrain) + "</text>\n" +
-      '  <text x="436" y="1120" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SUSPENDS</text>\n' +
-      '  <text x="436" y="1166" fill="#c084fc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">' + card.suspends + "</text>\n" +
-      '  <text x="720" y="1120" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">TOP SITE</text>\n' +
-      '  <text x="720" y="1166" fill="#38bdf8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">' + escXml(card.favoriteSite) + "</text>\n" +
+      '  <rect x="80" y="1080" width="920" height="114" rx="20" fill="' + pal.stripFill + '" fill-opacity="' + pal.stripOpacity + '" stroke="' + pal.tileStroke + '" stroke-width="' + pal.tileStrokeW + '"/>\n' +
+      '  <text x="116" y="1120" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">S3 SLEEP DRAIN</text>\n' +
+      '  <text x="116" y="1166" fill="' + pal.drainInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">' + escXml(card.sleepDrain) + "</text>\n" +
+      '  <text x="436" y="1120" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SUSPENDS</text>\n' +
+      '  <text x="436" y="1166" fill="' + pal.suspendsInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">' + card.suspends + "</text>\n" +
+      '  <text x="720" y="1120" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">TOP SITE</text>\n' +
+      '  <text x="720" y="1166" fill="' + pal.siteInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">' + escXml(card.favoriteSite) + "</text>\n" +
       historyLine +
-      '  <text x="80" y="1276" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19">self-hosted via github.com/websanya/muos-observer</text>\n' +
+      '  <text x="80" y="1276" fill="' + pal.footerInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19">self-hosted via github.com/websanya/muos-observer</text>\n' +
       "</svg>"
     );
   }
@@ -1340,7 +1498,7 @@
     const card = currentWrappedCard();
     const stage = document.getElementById("wrapped-svg-stage");
     if (stage) {
-      stage.innerHTML = renderWrappedCardSVG(card);
+      stage.innerHTML = renderWrappedCardSVG(card, state.wrappedTheme);
     }
     const note = document.getElementById("wrapped-period-note");
     if (note) {
@@ -1351,6 +1509,9 @@
     });
     document.querySelectorAll("[data-wrapped-period]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-wrapped-period") === state.wrappedPeriod ? "true" : "false");
+    });
+    document.querySelectorAll("[data-wrapped-theme]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-wrapped-theme") === state.wrappedTheme ? "true" : "false");
     });
   }
 
@@ -1369,14 +1530,14 @@
 
   function downloadWrappedSvg() {
     const card = currentWrappedCard();
-    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + renderWrappedCardSVG(card);
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + renderWrappedCardSVG(card, state.wrappedTheme);
     const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
-    triggerBlobDownload(blob, "muos-wrapped-" + state.wrappedDevice + "-" + state.wrappedPeriod + ".svg");
+    triggerBlobDownload(blob, "muos-wrapped-" + state.wrappedDevice + "-" + state.wrappedPeriod + "-" + state.wrappedTheme + ".svg");
   }
 
   function downloadWrappedPng() {
     const card = currentWrappedCard();
-    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + renderWrappedCardSVG(card);
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + renderWrappedCardSVG(card, state.wrappedTheme);
     const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(svgBlob);
     const img = new Image();
@@ -1390,7 +1551,7 @@
         canvas.toBlob(function (pngBlob) {
           URL.revokeObjectURL(url);
           if (pngBlob) {
-            triggerBlobDownload(pngBlob, "muos-wrapped-" + state.wrappedDevice + "-" + state.wrappedPeriod + ".png");
+            triggerBlobDownload(pngBlob, "muos-wrapped-" + state.wrappedDevice + "-" + state.wrappedPeriod + "-" + state.wrappedTheme + ".png");
           }
         }, "image/png");
       } else {
@@ -1744,6 +1905,13 @@
     document.querySelectorAll("[data-wrapped-period]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.wrappedPeriod = btn.getAttribute("data-wrapped-period");
+        renderWrappedPlayground();
+      });
+    });
+
+    document.querySelectorAll("[data-wrapped-theme]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.wrappedTheme = btn.getAttribute("data-wrapped-theme");
         renderWrappedPlayground();
       });
     });

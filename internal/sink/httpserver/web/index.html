@@ -1,54 +1,188 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>muos-observer</title>
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('muos-observer-theme') || 'system';
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme-pref', pref);
+      } catch (e) {}
+    })();
+  </script>
   <style>
-    :root { --bg: #0b1020; --card: #111827; --border: #1f2937; --fg: #f3f4f6; --muted: #9ca3af; --blue: #38bdf8; --green: #4ade80; --orange: #fb923c; }
+    :root, [data-theme="light"] {
+      --bg-1: #f4ede0; --bg-2: #e9dfd0; --panel: #fffdf7; --panel-2: #ede3d1;
+      --border: #272038; --border-soft: rgba(39, 32, 56, 0.22);
+      --ink: #1f1930; --muted: #6a607a; --accent: #e64d56; --accent-ink: #fffdf7;
+      --accent-2: #2d68d8; --jade: #28a89a; --jade-bg: rgba(40, 168, 154, 0.16);
+      --gold: #d48d11; --gold-ink: #8f5900; --gold-bg: rgba(212, 141, 17, 0.16);
+      --hdr-bg: #272038; --hdr-ink: #fff7e8; --dot: rgba(39, 32, 56, 0.06);
+      --shadow: 3px 3px 0 #272038; --shadow-btn: 2px 2px 0 #272038;
+    }
+    [data-theme="dark"] {
+      --bg-1: #141122; --bg-2: #0f0d1b; --panel: #201b36; --panel-2: #2a2447;
+      --border: #0a0814; --border-soft: rgba(164, 155, 196, 0.22);
+      --ink: #f6f1e6; --muted: #a49bc4; --accent: #ff5c82; --accent-ink: #141122;
+      --accent-2: #4de2d8; --jade: #4de2d8; --jade-bg: rgba(77, 226, 216, 0.15);
+      --gold: #ffd24d; --gold-ink: #ffd24d; --gold-bg: rgba(255, 210, 77, 0.16);
+      --hdr-bg: #0c0918; --hdr-ink: #f6f1e6; --dot: rgba(255, 255, 255, 0.045);
+      --shadow: 0 10px 24px rgba(10, 8, 20, 0.52), inset 1px 1px 0 #41386b;
+      --shadow-btn: 2px 2px 0 #0a0814;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px; }
-    h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.02em; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
-    .btn { display: inline-block; padding: 10px 18px; border-radius: 10px; background: var(--blue); color: #0b1020; font-weight: 700; text-decoration: none; font-size: 0.95rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
-    .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
-    .on { background: rgba(74, 222, 128, 0.16); color: var(--green); }
-    .off { background: rgba(156, 163, 175, 0.16); color: var(--muted); }
-    .row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 0.94rem; }
+    body {
+      margin: 0; color: var(--ink); background-color: var(--bg-1);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 16px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding-bottom: 18px; margin-bottom: 24px; border-bottom: 2px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.86rem; margin-top: 3px; }
+    .hdr-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .seg {
+      display: inline-flex; background: var(--panel-2); border: 2px solid var(--border);
+      border-radius: 6px; padding: 2px; gap: 2px;
+    }
+    .seg button {
+      border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted);
+      padding: 5px 9px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); border-color: var(--border); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 6px;
+      background: var(--accent); color: var(--accent-ink); border: 2px solid var(--border);
+      box-shadow: var(--shadow-btn); font-weight: 700; text-decoration: none; font-size: 0.86rem;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .card {
+      background: var(--panel); border: 2px solid var(--border); border-radius: 10px;
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .card-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 16px; background: var(--hdr-bg); color: var(--hdr-ink);
+      border-bottom: 2px solid var(--border); font-size: 0.84rem; font-weight: 700;
+    }
+    .card-body { padding: 16px; }
+    .pill {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 4px;
+      font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .pill-on { background: var(--jade); color: #141122; }
+    .pill-off { background: var(--gold); color: #141122; }
+    .pill-ra {
+      background: var(--gold-bg); border: 1px solid var(--gold); color: var(--gold-ink);
+      padding: 2px 7px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+    }
+    .pill-mastered { background: var(--jade-bg); border: 1px solid var(--jade); color: var(--ink); }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border-soft); font-size: 0.9rem; }
+    .row:last-child { border-bottom: none; }
     .k { color: var(--muted); }
-    .game { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    h2 { font-size: 1.1rem; margin: 0 0 12px; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .now-playing {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--panel-2);
+      border: 1px solid var(--border-soft); display: flex; align-items: center; gap: 12px;
+    }
+    .thumb {
+      width: 48px; height: 48px; border-radius: 6px; border: 1px solid var(--border-soft);
+      object-fit: cover; flex-shrink: 0; background: var(--panel-2);
+    }
+    .thumb-placeholder {
+      width: 48px; height: 48px; border-radius: 6px; border: 1px solid var(--border-soft);
+      background: var(--panel-2); color: var(--muted); display: inline-flex; align-items: center;
+      justify-content: center; font-size: 0.7rem; font-weight: 700; flex-shrink: 0;
+    }
+    .ra-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 16px; margin-bottom: 20px; border-radius: 8px;
+      background: var(--panel); border: 2px solid var(--border); box-shadow: var(--shadow);
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 560px; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr:last-child td { border-bottom: none; }
+    .game-cell { display: flex; align-items: center; gap: 12px; }
+    .game-name { font-weight: 600; }
+    .game-sys { font-size: 0.8rem; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
-        <h1>muos-observer</h1>
+        <h1 class="mono">muos-observer</h1>
         <div class="sub mono" id="meta">Loading status...</div>
       </div>
-      <a class="btn" href="/wrapped">Open Gaming Wrapped &rarr;</a>
+      <div class="hdr-right">
+        <div class="seg mono" role="group" aria-label="Theme">
+          <button type="button" data-theme-btn="system" aria-pressed="true">System</button>
+          <button type="button" data-theme-btn="light" aria-pressed="false">Daylight</button>
+          <button type="button" data-theme-btn="dark" aria-pressed="false">Midnight</button>
+        </div>
+        <a class="btn mono" href="/wrapped">Gaming Wrapped</a>
+      </div>
     </header>
+
+    <div class="ra-banner" id="ra-banner" hidden>
+      <div>
+        <div class="k mono" style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;">RetroAchievements</div>
+        <strong id="ra-summary"></strong>
+      </div>
+      <span class="pill-ra mono" id="ra-counts"></span>
+    </div>
 
     <div class="grid" id="devices"></div>
 
     <div class="card">
-      <h2>Top Played Games</h2>
-      <table>
-        <thead><tr><th>Game</th><th>System</th><th>Launches</th><th>Playtime</th></tr></thead>
-        <tbody id="top-games"><tr><td colspan="4" class="k">Loading...</td></tr></tbody>
-      </table>
+      <div class="card-bar mono">
+        <span>TOP PLAYED GAMES</span>
+        <span id="games-count"></span>
+      </div>
+      <div class="card-body table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th>Achievements</th>
+              <th>Launches</th>
+              <th>Playtime</th>
+            </tr>
+          </thead>
+          <tbody id="top-games"><tr><td colspan="4" class="k">Loading...</td></tr></tbody>
+        </table>
+      </div>
     </div>
   </div>
   <script>
+    const HEX16 = /^[0-9a-f]{16}$/;
+    function applyTheme(pref, persist) {
+      const dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme-pref', pref);
+      document.querySelectorAll('[data-theme-btn]').forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.themeBtn === pref ? 'true' : 'false');
+      });
+      if (persist) {
+        try { localStorage.setItem('muos-observer-theme', pref); } catch (e) {}
+      }
+    }
+    document.querySelectorAll('[data-theme-btn]').forEach(b => {
+      b.addEventListener('click', () => applyTheme(b.dataset.themeBtn, true));
+    });
+    applyTheme(document.documentElement.getAttribute('data-theme-pref') || 'system', false);
+
     function fmtDur(s) {
       if (!s || s <= 0) return '0m';
       const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
@@ -60,50 +194,131 @@
       if (text !== undefined) n.textContent = text;
       return n;
     }
+    function sysShort(sys) {
+      if (!sys) return 'ROM';
+      const s = sys.toUpperCase();
+      if (s.includes('ADVANCE')) return 'GBA';
+      if (s.includes('COLOR')) return 'GBC';
+      if (s.includes('GAME BOY')) return 'GB';
+      if (s.includes('SNES') || s.includes('SFC')) return 'SFC';
+      if (s.includes('NES') || s.includes('FAMICOM')) return 'NES';
+      if (s.includes('PLAYSTATION PORTABLE') || s === 'PSP') return 'PSP';
+      if (s.includes('PLAYSTATION')) return 'PS1';
+      if (s.includes('MEGA DRIVE') || s.includes('GENESIS')) return 'MD';
+      return s.slice(0, 3);
+    }
+    function makeThumb(artworkId, sys) {
+      if (artworkId && HEX16.test(artworkId)) {
+        const img = document.createElement('img');
+        img.className = 'thumb';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.src = `/api/v1/artwork/${artworkId}`;
+        img.onerror = () => {
+          img.replaceWith(el('span', 'thumb-placeholder mono', sysShort(sys)));
+        };
+        return img;
+      }
+      return el('span', 'thumb-placeholder mono', sysShort(sys));
+    }
+    function makeRAPill(ach) {
+      if (!ach || !ach.total) return null;
+      const kind = (ach.highest_award_kind || '').toLowerCase();
+      const cls = (kind === 'mastered' || kind === 'completed') ? 'pill-ra pill-mastered mono' : 'pill-ra mono';
+      let label = `${ach.unlocked}/${ach.total} RA`;
+      if (kind === 'mastered') label = `Mastered ${ach.unlocked}/${ach.total}`;
+      else if (kind === 'beaten-hardcore' || kind === 'beaten-softcore') label = `Beaten ${ach.unlocked}/${ach.total}`;
+      return el('span', cls, label);
+    }
+
     async function refresh() {
       const [st, wr] = await Promise.all([
         fetch('/api/v1/status').then(r => r.json()),
         fetch('/api/v1/wrapped').then(r => r.json()),
       ]);
       document.getElementById('meta').textContent =
-        `v${st.observer.version} | ${Object.keys(st.devices || {}).length} device(s) | ${wr.total_titles} titles | ${fmtDur(wr.total_playtime_s)} total`;
+        `v${st.observer.version} | ${Object.keys(st.devices || {}).length} handheld(s) | ${wr.total_titles} titles | ${fmtDur(wr.total_playtime_s)} total`;
+
+      const raBanner = document.getElementById('ra-banner');
+      if (wr.achievements && wr.achievements.matched_games > 0) {
+        raBanner.hidden = false;
+        const user = wr.achievements.username ? `${wr.achievements.username}: ` : '';
+        document.getElementById('ra-summary').textContent =
+          `${user}${wr.achievements.unlocked_total} / ${wr.achievements.possible_total} unlocked across ${wr.achievements.matched_games} matched titles`;
+        document.getElementById('ra-counts').textContent =
+          `${wr.achievements.mastered_games} mastered | ${wr.achievements.beaten_games} beaten`;
+      } else {
+        raBanner.hidden = true;
+      }
 
       const devBox = document.getElementById('devices');
       devBox.innerHTML = '';
       for (const dev of Object.values(st.devices || {})) {
         const c = el('div', 'card');
-        const top = el('div', 'row');
-        top.append(el('strong', '', dev.name || dev.id));
-        top.append(el('span', 'pill ' + (dev.online ? 'on' : 'off'), dev.online ? 'Online' : 'Sleeping'));
-        c.append(top);
+        const bar = el('div', 'card-bar mono');
+        bar.append(el('span', '', dev.name || dev.id));
+        bar.append(el('span', 'pill ' + (dev.online ? 'pill-on' : 'pill-off'), dev.online ? 'Online' : 'Sleeping'));
+        c.append(bar);
+
+        const body = el('div', 'card-body');
         const v = dev.values || {};
         const addRow = (k, val) => {
           const r = el('div', 'row');
           r.append(el('span', 'k', k), el('span', 'mono', val));
-          c.append(r);
+          body.append(r);
         };
         addRow('Site', dev.site || dev.last_site || 'n/a');
-        addRow('Battery', v.battery_percent != null ? `${v.battery_percent}%${v.battery_charging ? ' (charging)' : ''}` : 'sleeping');
-        addRow('SoC Temp', v.cpu_temp_c != null ? `${v.cpu_temp_c.toFixed(1)} C` : 'n/a');
-        addRow('Wi-Fi', v.wifi_signal_dbm != null ? `${v.wifi_signal_dbm} dBm` : 'n/a');
-        if (v.sleep_drain_rate_pct_per_h != null) addRow('Sleep Drain', `${v.sleep_drain_rate_pct_per_h.toFixed(2)}%/h`);
+        addRow('Battery', v.battery_percent != null ? `${v.battery_percent}%${v.battery_charging ? ' charging' : ''}` : 'sleeping');
+        addRow('SoC temp', v.cpu_temp_c != null ? `${v.cpu_temp_c.toFixed(1)} C` : 'omitted');
+        addRow('Wi-Fi', v.wifi_signal_dbm != null ? `${v.wifi_signal_dbm} dBm` : 'omitted');
+        if (v.sleep_drain_rate_pct_per_h != null) addRow('S3 sleep drain', `${v.sleep_drain_rate_pct_per_h.toFixed(2)}%/h`);
         if (v.active_game) {
-          const g = el('div', 'game');
-          g.append(el('div', 'k', 'Now Playing'), el('strong', '', v.active_game));
-          c.append(g);
+          const np = el('div', 'now-playing');
+          np.append(makeThumb(v.active_artwork_id, v.active_system));
+          const info = el('div', '');
+          info.append(el('div', 'k mono', 'NOW PLAYING'));
+          info.append(el('div', 'game-name', v.active_game));
+          const pill = makeRAPill(v.active_achievements);
+          if (pill) {
+            const pWrap = el('div', '');
+            pWrap.style.marginTop = '4px';
+            pWrap.append(pill);
+            info.append(pWrap);
+          }
+          np.append(info);
+          body.append(np);
         }
+        c.append(body);
         devBox.append(c);
       }
 
       const tbody = document.getElementById('top-games');
       tbody.innerHTML = '';
-      const games = (wr.top_games || []).slice(0, 12);
+      const games = (wr.top_games || []).slice(0, 15);
+      document.getElementById('games-count').textContent = `${games.length} shown`;
       if (!games.length) {
-        const tr = el('tr'); tr.append(el('td', 'k', 'No games recorded yet.')); tbody.append(tr);
+        const tr = el('tr');
+        const td = el('td', 'k', 'No games recorded yet.');
+        td.colSpan = 4;
+        tr.append(td);
+        tbody.append(tr);
       } else {
         for (const g of games) {
           const tr = el('tr');
-          tr.append(el('td', '', g.name), el('td', 'k', g.system), el('td', 'mono', String(g.launches)), el('td', 'mono', fmtDur(g.total_time_s)));
+          const tdGame = el('td', '');
+          const cell = el('div', 'game-cell');
+          cell.append(makeThumb(g.artwork_id, g.system));
+          const txt = el('div', '');
+          txt.append(el('div', 'game-name', g.name));
+          txt.append(el('div', 'game-sys', g.system || 'Unknown system'));
+          cell.append(txt);
+          tdGame.append(cell);
+
+          const tdRA = el('td', '');
+          const pill = makeRAPill(g.achievements);
+          tdRA.append(pill || el('span', 'k mono', '-'));
+
+          tr.append(tdGame, tdRA, el('td', 'mono', String(g.launches)), el('td', 'mono', fmtDur(g.total_time_s)));
           tbody.append(tr);
         }
       }

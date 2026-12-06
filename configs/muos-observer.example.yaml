@@ -10,6 +10,30 @@ store:
   # active session recovery across restarts, and checkpoint reconciliation.
   sqlite_path: /var/lib/muos-observer/state.db
 
+artwork:
+  # Server-side thumbnail resolver and cache for Web UI and Gaming Wrapped SVG cards.
+  # Zero images are ever transmitted from the handheld over HTTPS push.
+  enabled: true
+  # Optional local directory matching muOS MUOS/info/catalogue/<System>/box/<Game>.png layout:
+  # local_dir: /srv/muos/catalogue
+  # Defaults to <dirname(sqlite_path)>/artwork-cache when omitted:
+  # cache_dir: /var/lib/muos-observer/artwork-cache
+  max_download_bytes: 4194304
+  max_dimension: 4096
+  thumb_max_edge: 240
+
+integrations:
+  # Optional RetroAchievements Web API v1 sync for achievement progress and box art.
+  retroachievements:
+    enabled: false
+    username: ""
+    # Prefer api_key_file or api_key_env over inline api_key:
+    # api_key_file: /etc/muos-observer/ra.key
+    # api_key_env: MUOS_RA_API_KEY
+    sync_interval: 30m
+    timeout: 15s
+    download_artwork: true
+
 devices:
   - id: rg40xxh
     name: "Anbernic RG40XX H"

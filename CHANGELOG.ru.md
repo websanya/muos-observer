@@ -4,6 +4,14 @@
 
 Этот файл содержит историю всех заметных изменений в `muos-observer`.
 
+## [1.2.0], 2026-12-06
+
+### Добавлено
+- **Серверный резолвер обложек игр и кеш миниатюр.** Пакет `internal/artwork` читает обложки из опционального локального каталога `artwork.local_dir` в формате каталога muOS через `os.OpenRoot`, а также кеширует скачанные обложки и иконки RetroAchievements в `artwork.cache_dir` с лимитом 4 МиБ, проверкой размеров до 4096x4096 и 16 Мп и сжатием на чистом Go до 240 пикселей. Маршрут `GET /api/v1/artwork/{id}` отдает миниатюры строго по 16-символьному hex-идентификатору, а `GET /wrapped/card.svg` встраивает обложку главной игры как `data:` URI.
+- **Опциональная интеграция с RetroAchievements Web API v1.** Параметр `integrations.retroachievements.enabled: true` периодически опрашивает `API_GetUserCompletionProgress.php` и `API_GetUserRecentlyPlayedGames.php`, без потерь объединяет прогресс и обложки в таблице SQLite `ra_games` и сопоставляет игры консоли через `internal/gamematch` с учетом тегов регионов No-Intro и порядка артиклей. Совпавшие игры получают сводку достижений в `/api/v1/status`, `/api/v1/games`, `/api/v1/wrapped` и на карточке `/wrapped/card.svg`.
+- **Палитры NeoRetro Daylight и Midnight для Web UI и карточек Wrapped.** Встроенная панель на `/` и генератор на `/wrapped` получили переключатель тем `System`, `Daylight` и `Midnight`, миниатюры обложек и бейджи достижений. Маршрут `GET /wrapped/card.svg` принимает параметр `?theme=midnight`, `?theme=daylight` или `?theme=default`.
+- **Демо-обложки и тестовые достижения.** Команда `muos-observer demo` теперь генерирует процедурные обложки картриджей и заполняет примеры достижений в памяти без API-ключей.
+
 ## [1.1.1], 2026-12-06
 
 ### Исправлено

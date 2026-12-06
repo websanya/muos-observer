@@ -16,12 +16,44 @@ import (
 	"sync"
 	"time"
 
+	"github.com/websanya/muos-observer/internal/artwork"
 	"github.com/websanya/muos-observer/internal/config"
 	"github.com/websanya/muos-observer/internal/engine"
 	"github.com/websanya/muos-observer/internal/model"
 	"github.com/websanya/muos-observer/internal/muos"
 	"github.com/websanya/muos-observer/internal/store"
 )
+
+// ArtworkResolver provides safe thumbnail lookup and inline data URI generation.
+type ArtworkResolver interface {
+	ResolveID(ctx context.Context, k artwork.Key) string
+	Get(ctx context.Context, id string) ([]byte, string, bool)
+	DataURI(ctx context.Context, id string) (string, bool)
+}
+
+type serverOptions struct {
+	artwork    ArtworkResolver
+	raEnabled  bool
+	raUsername string
+}
+
+// Option configures optional Server integrations.
+type Option func(*serverOptions)
+
+// WithArtwork wires a server-side artwork resolver for /api/v1/artwork/{id} and Wrapped SVG embedding.
+func WithArtwork(r ArtworkResolver) Option {
+	return func(o *serverOptions) {
+		o.artwork = r
+	}
+}
+
+// WithRAInfo exposes RetroAchievements enablement and username in /api/v1/wrapped metadata.
+func WithRAInfo(enabled bool, username string) Option {
+	return func(o *serverOptions) {
+		o.raEnabled = enabled
+		o.raUsername = strings.TrimSpace(username)
+	}
+}
 
 type SnapshotProvider interface {
 	LatestSnapshot() model.FleetSnapshot
@@ -109,6 +141,24 @@ func New(
 	ingester PushIngester,
 	st *store.Store,
 ) (*Server, error) {
+	return NewWithOptions(cfg, devices, snaps, ingester, st)
+}
+
+func NewWithOptions(
+	cfg config.HTTPSinkConfig,
+	devices []config.DeviceConfig,
+	snaps SnapshotProvider,
+	ingester PushIngester,
+	st *store.Store,
+	opts ...Option,
+) (*Server, error) {
+	var o serverOptions
+	for _, fn := range opts {
+		if fn != nil {
+			fn(&o)
+		}
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		snap := snaps.LatestSnapshot()
@@ -122,7 +172,33 @@ func New(
 
 	if cfg.API.Enabled {
 		mux.HandleFunc("GET /api/v1/status", func(w http.ResponseWriter, r *http.Request) {
-			writeJSON(w, http.StatusOK, snaps.LatestSnapshot())
+			snap := snaps.LatestSnapshot()
+			if len(snap.Devices) > 0 && (o.artwork != nil || st != nil) {
+				enriched := make(map[string]model.DeviceSnapshot, len(snap.Devices))
+				for id, dev := range snap.Devices {
+					if dev.Values.ActiveGame != nil && strings.TrimSpace(*dev.Values.ActiveGame) != "" {
+						activeName := strings.TrimSpace(*dev.Values.ActiveGame)
+						activeSys := ""
+						if dev.Values.ActiveSystem != nil {
+							activeSys = strings.TrimSpace(*dev.Values.ActiveSystem)
+						}
+						if o.artwork != nil {
+							if artID := o.artwork.ResolveID(r.Context(), artwork.Key{System: activeSys, Name: activeName}); artID != "" {
+								idCopy := artID
+								dev.Values.ActiveArtworkID = &idCopy
+							}
+						}
+						if st != nil {
+							if ach, err := st.LookupGameAchievements(r.Context(), activeSys, "", activeName, ""); err == nil && ach != nil {
+								dev.Values.ActiveAchievements = ach
+							}
+						}
+					}
+					enriched[id] = dev
+				}
+				snap.Devices = enriched
+			}
+			writeJSON(w, http.StatusOK, snap)
 		})
 		mux.HandleFunc("GET /api/v1/games", func(w http.ResponseWriter, r *http.Request) {
 			deviceID := r.URL.Query().Get("device")
@@ -132,6 +208,7 @@ func New(
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "query_failed"})
 				return
 			}
+			attachGameArtwork(r.Context(), o.artwork, games)
 			writeJSON(w, http.StatusOK, games)
 		})
 		mux.HandleFunc("GET /api/v1/sessions", func(w http.ResponseWriter, r *http.Request) {
@@ -151,11 +228,33 @@ func New(
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "query_failed"})
 				return
 			}
+			attachGameArtwork(r.Context(), o.artwork, wrapped.TopGames)
+			attachWrappedRAMeta(wrapped, o.raEnabled, o.raUsername)
 			writeJSON(w, http.StatusOK, wrapped)
+		})
+		mux.HandleFunc("GET /api/v1/artwork/{id}", func(w http.ResponseWriter, r *http.Request) {
+			if o.artwork == nil {
+				http.NotFound(w, r)
+				return
+			}
+			id := r.PathValue("id")
+			if !artwork.ValidID(id) {
+				http.NotFound(w, r)
+				return
+			}
+			raw, ct, ok := o.artwork.Get(r.Context(), id)
+			if !ok || len(raw) == 0 {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", ct)
+			w.Header().Set("Cache-Control", "private, max-age=3600")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(raw)
 		})
 		mux.HandleFunc("GET /{$}", makeStaticHTMLHandler("index.html"))
 		mux.HandleFunc("GET /wrapped", makeStaticHTMLHandler("wrapped.html"))
-		mux.HandleFunc("GET /wrapped/card.svg", makeWrappedCardSVGHandler(st, snaps))
+		mux.HandleFunc("GET /wrapped/card.svg", makeWrappedCardSVGHandler(st, snaps, o.artwork, o.raEnabled, o.raUsername))
 	}
 
 	if cfg.Metrics.Enabled {
