@@ -158,7 +158,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            dist/muos-observer-* dist/SHA256SUMS.txt \
-            --title "muos-observer ${GITHUB_REF_NAME}" \
-            --generate-notes
+          VER="${GITHUB_REF_NAME#v}"
+          awk -v ver="## [${VER}]" '
+            index($0, ver) == 1 { in_sec=1; next }
+            in_sec && /^## \[/ { exit }
+            in_sec { print }
+          ' CHANGELOG.md > /tmp/release-notes.md
+          if [ -s /tmp/release-notes.md ]; then
+            gh release create "${GITHUB_REF_NAME}" \
+              dist/muos-observer-* dist/SHA256SUMS.txt \
+              --title "muos-observer ${GITHUB_REF_NAME}" \
+              --notes-file /tmp/release-notes.md
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              dist/muos-observer-* dist/SHA256SUMS.txt \
+              --title "muos-observer ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi

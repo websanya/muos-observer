@@ -1,0 +1,33 @@
+name: Device or muOS version compatibility
+description: Share sanitized /state/*.json fixtures from a new muOS build or handheld model
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Collect safe, redacted fixtures from your handheld in one command:
+        ```bash
+        muos-observer probe -url http://<handheld-ip> -dump-sanitized ./muos-fixtures
+        ```
+        Review the files before uploading to confirm no private data remains.
+  - type: input
+    id: handheld
+    attributes:
+      label: Handheld model and SD layout
+      placeholder: "Anbernic RG35XX SP, single-SD / dual-SD"
+    validations:
+      required: true
+  - type: input
+    id: muos_version
+    attributes:
+      label: muOS version and build
+      placeholder: "2606.0_ANDROMEDA"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes and attached fixtures
+      description: Drag and drop sanitized status.json, detail.json, and tracker.json here, and note anything that failed to parse or display.
+    validations:
+      required: true

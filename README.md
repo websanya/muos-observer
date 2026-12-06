@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/muos-observer)](https://github.com/websanya/muos-observer/releases/latest)
+[![GHCR](https://img.shields.io/badge/GHCR-muos--observer-2496ED?logo=docker&logoColor=white)](https://github.com/websanya/muos-observer/pkgs/container/muos-observer)
 [![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -86,6 +87,10 @@ See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for reverse-proxy configs (Nginx an
      -v muos_state:/var/lib/muos-observer \
      ghcr.io/websanya/muos-observer:latest
    ```
+
+## Tested hardware
+
+Verified on Anbernic RG40XX H running muOS `2606.0_ANDROMEDA` (both single-SD and dual-SD layouts, including `.muxzip` Archive Manager installation). Any handheld running muOS Andromeda with Web Dashboard enabled works with the same `/state/*.json` API.
 
 ## Reporting new muOS versions or devices
 

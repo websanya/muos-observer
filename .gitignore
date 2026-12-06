@@ -13,6 +13,7 @@ muos.json
 # Local configs & secrets containing real IPs, serials, MACs, or tokens
 config.yaml
 config.yml
+!.github/ISSUE_TEMPLATE/config.yml
 *.local.yaml
 *.local.yml
 *.env

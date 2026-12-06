@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a bug in muos-observer, dashboards, or muos-push.sh
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: muos-observer version
+      placeholder: "v1.1.1"
+    validations:
+      required: true
+  - type: input
+    id: muos
+    attributes:
+      label: Handheld model and muOS version
+      placeholder: "Anbernic RG40XX H, 2606.0_ANDROMEDA (dual-SD)"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: Describe the expected behavior and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or sanitized config
+      description: Remove Bearer tokens, domains, serials, MACs, and SSIDs before pasting.
+      render: shell
