@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" role="img" aria-label="muOS Gaming Wrapped">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4ede0"/>
+      <stop offset="55%" stop-color="#efe6d6"/>
+      <stop offset="100%" stop-color="#e9dfd0"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e64d56"/>
+      <stop offset="50%" stop-color="#2d68d8"/>
+      <stop offset="100%" stop-color="#28a89a"/>
+    </linearGradient>
+    <clipPath id="topArtClip">
+      <rect x="100" y="594" width="104" height="104" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+  <rect x="48" y="48" width="1000" height="1270" rx="28" fill="#272038"/>
+  <rect x="40" y="40" width="1000" height="1270" rx="28" fill="#fffdf7" fill-opacity="1" stroke="#272038" stroke-width="4"/>
+  <rect x="80" y="88" width="920" height="6" rx="3" fill="url(#accent)"/>
+
+  
+  <text x="80" y="156" fill="#e64d56" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26" font-weight="700" letter-spacing="4">MUOS GAMING WRAPPED</text>
+  <rect x="740" y="122" width="260" height="46" rx="23" fill="#272038" stroke="#272038" stroke-width="1.5"/>
+  <text x="870" y="153" text-anchor="middle" fill="#fff7e8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" font-weight="700">ALL TIME</text>
+  <text x="80" y="202" fill="#6a607a" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="28" font-weight="600">ALL HANDHELDS</text>
+
+  
+  <text x="80" y="346" fill="#1f1930" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="136" font-weight="800">38.6h</text>
+  <text x="84" y="392" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" letter-spacing="3">TOTAL PLAYTIME</text>
+  
+  <rect x="680" y="256" width="320" height="124" rx="18" fill="#ede3d1" stroke="#272038" stroke-width="2"/>
+  <text x="706" y="290" fill="#e64d56" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" letter-spacing="2">RETROACHIEVEMENTS</text>
+  <text x="706" y="336" fill="#1f1930" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="36" font-weight="800">134 / 184</text>
+  <text x="706" y="366" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">1 mastered  |  3 beaten</text>
+
+  
+  <rect x="80" y="430" width="290" height="118" rx="20" fill="#ede3d1" fill-opacity="1" stroke="#272038" stroke-width="2.5"/>
+  <text x="110" y="476" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">TITLES</text>
+  <text x="110" y="526" fill="#1f1930" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700">6</text>
+
+  <rect x="395" y="430" width="290" height="118" rx="20" fill="#ede3d1" fill-opacity="1" stroke="#272038" stroke-width="2.5"/>
+  <text x="425" y="476" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">LAUNCHES</text>
+  <text x="425" y="526" fill="#1f1930" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700">50</text>
+
+  <rect x="710" y="430" width="290" height="118" rx="20" fill="#ede3d1" fill-opacity="1" stroke="#272038" stroke-width="2.5"/>
+  <text x="740" y="476" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="2">LONGEST RUN</text>
+  <text x="740" y="526" fill="#1f8a7d" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="40" font-weight="700">1h 42m</text>
+
+  
+  <rect x="80" y="578" width="920" height="136" rx="22" fill="#fdf1ee" fill-opacity="1" stroke="#272038" stroke-width="3"/>
+  <image x="100" y="594" width="104" height="104" preserveAspectRatio="xMidYMid slice" clip-path="url(#topArtClip)" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAADwCAYAAAA&#43;VemSAAADDklEQVR42uzdMUsbcRjH8V9LIEu3QEIJlBJC6dq0dOrWDn0TnTo4&#43;HocHJx8Exl0c0x0DSIZBJEIblkEUSddxASJl&#43;Ryn89qIvI/vj4Qcs/VPrd/3gcopfeOAAQMCBgQMAgYEDAgYOC52rwXXF2PnRKsSLPRSUxg2EwCBgEDAgYEDIlPoWf68P2v04M3Mh32ExMYqkXAIGBAwICAIfEp9EImR/vfZvw4rV//TrzP&#43;6ryvsQEBgQMAgYEDAgYBAwIGFiad/OejfTSTix3I0HxdyPZiQUbTMAgYEDAgIBBwICAAQEDAgYBAwIGBAwCBhJbKZ&#43;0dv87XUiSJJOtvcQEBgQMAgYEDAgYBAwIGBAwIGAQMCBgQMCAgEHAgIABAYOAAQEDAgYEDAIGKrGVsqgtfEBiAoOAAQEDAgYBAwIGBAwIGAQMCBgQMCBgEDAgYEDAIGBAwICAAQFDYifWKtycHbtaLE2920tMYEDAgIBBwICAAQGDgAEBAwIGBAwCBhLfhV66i68/KnUh26PBq17/6XCnUudz/ns7MYEBAQMChggYEDAgYEDAIGBAwICAAQGDgAEBAwIGAQMCBgQMCBgEDAgYEDAgYBAwIGBAwJB4MgOJJxWQmMCAgAEBg4ABAQMCBgEDAgYEDAgYBAwkvgvNurk8PSjV3/vxyx8XLTGBQcCAgAEBg4ABAQMCBgQMAgYEDAgYEDAIGBAwIGAQMCBgQMCAgEHAgICBxFbKOdqjgaub2PKYmMCAgAEBAwIGAQMCBgQMAgYEDAgYEDAIGBAwIGBAwCBgQMDAhm7kqHd7rhYkJjAIGBAwIGAQMCBgQMCAgEHAgIABAQMCBgEDAgYEDAIGBAyUdiPHuOZ/Azzq3N4V8ntVBiUmYBAwIGBAwCBgQMCAgAEBg4ABAQMCBgEDAgYEDKz4fuCi7n8EEhMYBAwIGBAwCBgQMCBgQMAgYEDAgIABAYOAAQEDAgYBAwIG1nEjx3TYd3qQmMCAgEHAgIABAQMLfQrdbHScEiQmMCBgQMAgYEDAgIBBwEBZPAwAy1Zl3JvtDewAAAAASUVORK5CYII="/>
+  <rect x="100" y="594" width="104" height="104" rx="14" fill="none" stroke="#272038" stroke-width="2"/>
+  <text x="228" y="618" fill="#e64d56" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="3">#1 MOST PLAYED GAME</text>
+  <rect x="756" y="593" width="220" height="32" rx="8" fill="#ede3d1" stroke="#272038" stroke-width="1.5"/>
+  <text x="866" y="614" text-anchor="middle" fill="#e64d56" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">BEATEN 38/52 RA</text>
+  <text x="228" y="664" fill="#1f1930" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="36" font-weight="800">Metroid Fusion</text>
+  <text x="228" y="698" fill="#4f4661" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20">Nintendo Game Boy Advance  |  18h 0m  |  18 runs</text>
+
+  
+  <text x="80" y="760" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700" letter-spacing="3">TOP SYSTEMS</text>
+  <text x="80" y="790" fill="#1f1930" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="26" font-weight="600">#1  Nintendo Game Boy Advance</text>
+  <text x="1000" y="790" text-anchor="end" fill="#272038" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">18h 0m</text>
+  <rect x="80" y="790" transform="translate(0, 14)" width="920" height="18" rx="9" fill="#e9dfd0"/>
+  <rect x="80" y="790" transform="translate(0, 14)" width="860" height="18" rx="9" fill="#e64d56"/>
+  <text x="80" y="882" fill="#1f1930" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="26" font-weight="600">#2  Nintendo SNES - SFC</text>
+  <text x="1000" y="882" text-anchor="end" fill="#272038" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">13h 0m</text>
+  <rect x="80" y="882" transform="translate(0, 14)" width="920" height="18" rx="9" fill="#e9dfd0"/>
+  <rect x="80" y="882" transform="translate(0, 14)" width="621" height="18" rx="9" fill="#2d68d8"/>
+  <text x="80" y="974" fill="#1f1930" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="26" font-weight="600">#3  Sony PlayStation</text>
+  <text x="1000" y="974" text-anchor="end" fill="#272038" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">7h 0m</text>
+  <rect x="80" y="974" transform="translate(0, 14)" width="920" height="18" rx="9" fill="#e9dfd0"/>
+  <rect x="80" y="974" transform="translate(0, 14)" width="334" height="18" rx="9" fill="#28a89a"/>
+
+  
+  <rect x="80" y="1080" width="920" height="114" rx="20" fill="#ede3d1" fill-opacity="1" stroke="#272038" stroke-width="2.5"/>
+  <text x="116" y="1120" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">S3 SLEEP DRAIN</text>
+  <text x="116" y="1166" fill="#9a6200" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">0.41%/h</text>
+
+  <text x="436" y="1120" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SUSPENDS</text>
+  <text x="436" y="1166" fill="#2d68d8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">12</text>
+
+  <text x="720" y="1120" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">TOP SITE</text>
+  <text x="720" y="1166" fill="#1f8a7d" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">home</text>
+
+  
+  <text x="80" y="1276" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19">self-hosted via github.com/websanya/muos-observer</text>
+</svg>

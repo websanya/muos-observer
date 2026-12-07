@@ -93,7 +93,7 @@
       "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [{ "expr": "muos_analytics_sleep_drain_rate_pct_per_hour{device=\"$device\"}", "refId": "A" }],
-      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 2 }, "overrides": [] },
+      "fieldConfig": { "defaults": { "unit": "suffix:%/h", "decimals": 2 }, "overrides": [] },
       "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" }
     },
     {
@@ -163,16 +163,28 @@
           "refId": "A",
           "type": "json",
           "source": "url",
+          "parser": "backend",
+          "format": "table",
           "url": "$api_base/api/v1/wrapped?device=$device",
+          "url_options": { "method": "GET", "data": "" },
           "root_selector": "top_games",
           "columns": [
             { "selector": "name", "text": "Game", "type": "string" },
             { "selector": "system", "text": "System", "type": "string" },
             { "selector": "launches", "text": "Launches", "type": "number" },
-            { "selector": "total_time_s", "text": "Playtime (s)", "type": "number" }
+            { "selector": "total_time_s", "text": "Playtime", "type": "number" }
           ]
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Playtime" },
+            "properties": [{ "id": "unit", "value": "s" }]
+          }
+        ]
+      }
     }
   ],
   "refresh": "30s",

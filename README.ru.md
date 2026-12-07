@@ -13,7 +13,29 @@
 Посмотрите интерактивное превью и документацию на сайте [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/?lang=ru).
 
 <p align="center">
-  <img src="docs/assets/wrapped-card-demo.svg" alt="Пример карточки muOS Gaming Wrapped" width="420">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wrapped-card-midnight.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/wrapped-card-daylight.svg">
+    <img src="docs/assets/wrapped-card-midnight.svg" alt="Пример карточки muOS Gaming Wrapped с обложкой и достижениями RetroAchievements" width="420">
+  </picture>
+</p>
+
+## Скриншоты
+
+Встроенный Web UI на `/` переключается между темами NeoRetro Daylight и Midnight и показывает текущее состояние консоли, миниатюры обложек и прогресс RetroAchievements:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/webui-midnight.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/webui-daylight.png">
+    <img src="docs/assets/webui-midnight.png" alt="Встроенный Web UI muos-observer в теме NeoRetro" width="840">
+  </picture>
+</p>
+
+Отдельный дашборд для Prometheus и Grafana ([dashboards/grafana-prometheus-only.json](dashboards/grafana-prometheus-only.json)) рисует разрывы во время сна S3 вместо ложных падений до `0%` заряда или `0 °C`, считает скорость разряда во сне и подтягивает таблицу игр из SQLite через Infinity:
+
+<p align="center">
+  <img src="docs/assets/grafana-dashboard.png" alt="Дашборд muos-observer в Grafana с разрывами во сне S3" width="840">
 </p>
 
 ## Попробуйте за 10 секунд

@@ -410,7 +410,9 @@
           "refId": "A",
           "type": "json",
           "source": "url",
+          "parser": "backend",
           "url": "$api_base/api/v1/wrapped?device=$device",
+          "url_options": { "method": "GET", "data": "" },
           "format": "table",
           "columns": [
             { "selector": "total_titles", "text": "Titles", "type": "number" },
@@ -433,7 +435,9 @@
           "refId": "A",
           "type": "json",
           "source": "url",
+          "parser": "backend",
           "url": "$api_base/api/v1/games?device=$device&limit=50",
+          "url_options": { "method": "GET", "data": "" },
           "format": "table",
           "columns": [
             { "selector": "name", "text": "Game", "type": "string" },
@@ -465,7 +469,9 @@
           "refId": "A",
           "type": "json",
           "source": "url",
+          "parser": "backend",
           "url": "$api_base/api/v1/wrapped?device=$device",
+          "url_options": { "method": "GET", "data": "" },
           "root_selector": "by_system",
           "format": "table",
           "columns": [
@@ -496,7 +502,9 @@
           "refId": "A",
           "type": "json",
           "source": "url",
+          "parser": "backend",
           "url": "$api_base/api/v1/sessions?device=$device&limit=100",
+          "url_options": { "method": "GET", "data": "" },
           "format": "table",
           "columns": [
             { "selector": "start_at", "text": "Started", "type": "timestamp_epoch_s" },

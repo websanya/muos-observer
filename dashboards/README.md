@@ -6,6 +6,8 @@
 
 Use this dashboard if you run Prometheus and Grafana without Zabbix or Loki.
 
+![muOS Observer Prometheus and Grafana dashboard](../docs/assets/grafana-dashboard.png)
+
 This dashboard uses two data sources:
 
 1. Prometheus scrapes `GET /metrics` on `muos-observer` when `sinks.http.metrics.enabled` is `true`.

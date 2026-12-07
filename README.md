@@ -13,7 +13,29 @@
 Browse the interactive preview and documentation at [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/).
 
 <p align="center">
-  <img src="docs/assets/wrapped-card-demo.svg" alt="muOS Gaming Wrapped sample card" width="420">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wrapped-card-midnight.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/wrapped-card-daylight.svg">
+    <img src="docs/assets/wrapped-card-midnight.svg" alt="muOS Gaming Wrapped sample card with cover art and RetroAchievements" width="420">
+  </picture>
+</p>
+
+## Screenshots
+
+The built-in Web UI on `/` switches between NeoRetro Daylight and Midnight, showing live handheld telemetry, cartridge covers, and RetroAchievements progress:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/webui-midnight.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/webui-daylight.png">
+    <img src="docs/assets/webui-midnight.png" alt="muos-observer built-in Web UI in NeoRetro theme" width="840">
+  </picture>
+</p>
+
+The standalone Prometheus and Grafana dashboard ([dashboards/grafana-prometheus-only.json](dashboards/grafana-prometheus-only.json)) plots clean gaps during S3 sleep instead of dropping to `0%` battery or `0 °C`, alongside validated sleep drain rates and SQLite Top Games via Infinity:
+
+<p align="center">
+  <img src="docs/assets/grafana-dashboard.png" alt="muos-observer Prometheus and Grafana dashboard with S3 sleep gaps" width="840">
 </p>
 
 ## Try it in 10 seconds

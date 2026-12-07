@@ -6,6 +6,8 @@
 
 Используйте этот дашборд, если у вас работают Prometheus и Grafana без Zabbix и Loki.
 
+![Дашборд muOS Observer для Prometheus и Grafana](../docs/assets/grafana-dashboard.png)
+
 Источники данных:
 
 1. Prometheus опрашивает `GET /metrics` у `muos-observer` при включенном `sinks.http.metrics.enabled: true`.
