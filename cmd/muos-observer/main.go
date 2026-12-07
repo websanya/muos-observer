@@ -28,7 +28,7 @@ import (
 	"github.com/websanya/muos-observer/internal/store"
 )
 
-var version = "1.2.0"
+var version = "1.2.1"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -67,7 +67,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, `muos-observer %s — self-hosted observability & Gaming Wrapped for muOS Andromeda handhelds
+	fmt.Fprintf(os.Stderr, `muos-observer %s: self-hosted telemetry and Gaming Wrapped for muOS Andromeda handhelds
 
 Usage:
   muos-observer run         -config <path>              Run the observer daemon
@@ -235,7 +235,7 @@ func dumpSanitizedFixtures(ctx context.Context, ep config.EndpointConfig, timeou
 		fmt.Print(", tracker.json")
 	}
 	fmt.Println(").")
-	fmt.Println("Please review the files before posting publicly in case a newer muOS version added new private fields.")
+	fmt.Println("Review the files before posting publicly in case a newer muOS build adds extra private fields.")
 	return nil
 }
 

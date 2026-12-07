@@ -1,4 +1,4 @@
-VERSION ?= 1.2.0
+VERSION ?= 1.2.1
 GO_IMAGE ?= golang:1.27-trixie
 
 .PHONY: test vet build docker-test docker-vuln docker-gosec docker-build

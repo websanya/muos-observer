@@ -129,7 +129,7 @@ On your handheld, enable both settings:
 
 ### Option A. Install with a `.muxzip` archive without SSH
 
-This is the recommended method. Generate a personalized archive on your server:
+Generate a device-specific archive on your server:
 
 ```bash
 muos-observer pack-muxzip \
@@ -141,7 +141,7 @@ muos-observer pack-muxzip \
 
 Copy `muos-observer-rg40xxh.muxzip` into `/ARCHIVE` on your SD card, open **Applications**, run **Archive Manager** on the handheld, and reboot. Keep this `.muxzip` file private because it embeds your device Bearer token.
 
-On dual-SD muOS Andromeda setups, Archive Manager extracts `init/` to `/run/muos/storage/init/` on SD2, and `muos-observer-push.sh` resolves `muos-observer.env` relative to its own script directory before falling back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`.
+On dual-SD muOS Andromeda setups, Archive Manager extracts `init/` to `/run/muos/storage/init/` on SD2, and `muos-observer-push.sh` resolves `muos-observer.env` relative to the script's directory before falling back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`.
 
 ### Option B. Manual SSH installation
 

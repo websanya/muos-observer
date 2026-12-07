@@ -1,6 +1,6 @@
 {
   "uid": "muos-observer-overview",
-  "title": "muOS Observer — Handheld Telemetry & Gaming Wrapped",
+  "title": "muOS Observer: Handheld Telemetry & Gaming Wrapped",
   "description": "Zero-install observability dashboard for muOS Andromeda handhelds combining Zabbix live/historical metrics, Loki operational events, and Grafana Infinity long-term SQLite Wrapped.",
   "tags": ["muos", "handheld", "anbernic", "zabbix", "loki", "infinity"],
   "timezone": "browser",
@@ -395,7 +395,7 @@
     {
       "id": 30,
       "type": "row",
-      "title": "Long-Term Gaming Wrapped (Grafana Infinity → SQLite API)",
+      "title": "Long-Term Gaming Wrapped (Grafana Infinity / SQLite API)",
       "collapsed": false,
       "gridPos": { "x": 0, "y": 30, "w": 24, "h": 1 }
     },

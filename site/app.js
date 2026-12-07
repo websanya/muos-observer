@@ -10,7 +10,7 @@
   const ECOSYSTEM_LINKS = {
     neoretroUrl: "https://websanya.github.io/muos-neoretro/",
     repoUrl: "https://github.com/websanya/muos-observer",
-    releaseUrl: "https://github.com/websanya/muos-observer/releases/tag/v1.2.0",
+    releaseUrl: "https://github.com/websanya/muos-observer/releases/tag/v1.2.1",
     docsArchUrl: "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md",
     docsPushUrl: "https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md",
     docsDashboardsUrl: "https://github.com/websanya/muos-observer/blob/main/dashboards/README.md",
@@ -30,7 +30,7 @@
     }
   };
 
-  // Exact SVG card palettes matching internal/sink/httpserver/web.go in muos-observer v1.2.0.
+  // Exact SVG card palettes matching internal/sink/httpserver/web.go in muos-observer v1.2.1.
   const CARD_PALETTES = {
     daylight: {
       bg0: "#f4ede0", bg1: "#efe6d6", bg2: "#e9dfd0",
@@ -335,7 +335,7 @@
   const PROMETHEUS_SAMPLES = {
     awake: [
       { text: "muos_observer_up 1", cls: "" },
-      { text: 'muos_observer_info{version="1.2.0"} 1', cls: "" },
+      { text: 'muos_observer_info{version="1.2.1"} 1', cls: "" },
       { text: 'muos_device_online{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
       { text: 'muos_device_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
       { text: 'muos_device_source_clock_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
@@ -350,7 +350,7 @@
     ],
     sleeping: [
       { text: "muos_observer_up 1", cls: "" },
-      { text: 'muos_observer_info{version="1.2.0"} 1', cls: "" },
+      { text: 'muos_observer_info{version="1.2.1"} 1', cls: "" },
       { text: 'muos_device_online{device="rg40xxh",model="rg40xx-h"} 0', cls: "" },
       { text: 'muos_device_valid{device="rg40xxh",model="rg40xx-h"} 0', cls: "" },
       { text: 'muos_device_source_clock_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
@@ -432,7 +432,7 @@
       ecosystemStrip: {
         label: "Companion theme",
         linkText: "NeoRetro Theme for muOS",
-        releaseBadge: "v1.2.0",
+        releaseBadge: "v1.2.1",
         licenseBadge: "MIT License",
         privacyBadge: "Zero cloud"
       },
@@ -496,7 +496,7 @@
         },
         downloadSvg: "Download SVG",
         downloadPng: "Download PNG, 1080x1350",
-        syntheticNote: "Sample data matching muos-observer v1.2.0 output.",
+        syntheticNote: "Sample data matching muos-observer v1.2.1 output.",
         periodHistoryNote: "Period view counts dated sessions only. Legacy totals without session history are excluded."
       },
       sleepPlayground: {
@@ -826,7 +826,7 @@
           },
           {
             q: "Does muos-observer work with Home Assistant MQTT or Zabbix Trapper today?",
-            a: "Not in v1.2.0. Both sinks.mqtt and sinks.zabbix_trapper are planned options that return a clear validation error until implemented."
+            a: "Not in v1.2.1. Both sinks.mqtt and sinks.zabbix_trapper are planned options that return a clear validation error until implemented."
           },
           {
             q: "What permissions does the Docker container need?",
@@ -841,11 +841,11 @@
           body: "Match your handheld screen to this page with Daylight paper and Midnight plum themes.",
           cta: "Open NeoRetro for muOS"
         },
-        repoTitle: "muos-observer v1.2.0",
+        repoTitle: "muos-observer v1.2.1",
         repoBody: "Open source under the MIT License. Written in Go with pure-Go SQLite and zero runtime CGO dependencies.",
         links: {
           github: "GitHub repository",
-          release: "Release v1.2.0",
+          release: "Release v1.2.1",
           architecture: "Architecture docs",
           httpsPush: "HTTPS push guide",
           dashboards: "Dashboards and templates",
@@ -862,7 +862,7 @@
       ecosystemStrip: {
         label: "Парный проект",
         linkText: "Тема NeoRetro для muOS",
-        releaseBadge: "v1.2.0",
+        releaseBadge: "v1.2.1",
         licenseBadge: "Лицензия MIT",
         privacyBadge: "Без облака"
       },
@@ -926,7 +926,7 @@
         },
         downloadSvg: "Скачать SVG",
         downloadPng: "Скачать PNG, 1080x1350",
-        syntheticNote: "Тестовые данные в\u00a0формате muos-observer v1.2.0.",
+        syntheticNote: "Тестовые данные в\u00a0формате muos-observer v1.2.1.",
         periodHistoryNote: "За выбранный период считаются только сессии с\u00a0датой. Старая суммарная статистика без истории сюда не попадает."
       },
       sleepPlayground: {
@@ -1256,7 +1256,7 @@
           },
           {
             q: "Работают ли уже Home Assistant MQTT и\u00a0Zabbix Trapper?",
-            a: "В\u00a0v1.2.0 их еще нет. Опции sinks.mqtt и\u00a0sinks.zabbix_trapper зарезервированы в\u00a0конфиге: пока поддержка не добавлена, валидатор возвращает ошибку."
+            a: "В\u00a0v1.2.1 их еще нет. Опции sinks.mqtt и\u00a0sinks.zabbix_trapper зарезервированы в\u00a0конфиге: пока поддержка не добавлена, валидатор возвращает ошибку."
           },
           {
             q: "Какие права нужны Docker-контейнеру на папку с\u00a0базой?",
@@ -1271,11 +1271,11 @@
           body: "Оформите интерфейс консоли в\u00a0тех же палитрах Daylight и\u00a0Midnight, что и\u00a0на этой странице.",
           cta: "Открыть NeoRetro для muOS"
         },
-        repoTitle: "muos-observer v1.2.0",
+        repoTitle: "muos-observer v1.2.1",
         repoBody: "Открытый код под лицензией MIT. Написан на Go со встроенным SQLite и\u00a0без зависимостей CGO в\u00a0рантайме.",
         links: {
           github: "Репозиторий GitHub",
-          release: "Релиз v1.2.0",
+          release: "Релиз v1.2.1",
           architecture: "Документация по архитектуре",
           httpsPush: "Настройка HTTPS-пуша",
           dashboards: "Дашборды и шаблоны",

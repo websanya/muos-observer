@@ -1,5 +1,5 @@
 [Unit]
-Description=muOS Observer — Zero-install observability bridge for muOS Andromeda handhelds
+Description=muOS Observer: telemetry and Gaming Wrapped daemon for muOS Andromeda handhelds
 After=network-online.target
 Wants=network-online.target
 

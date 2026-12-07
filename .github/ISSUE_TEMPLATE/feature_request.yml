@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What problem does this solve?
-      description: Describe the setup or use case, such as Home Assistant, RetroAchievements, or another firmware.
+      description: Describe the setup or use case, such as Home Assistant MQTT, Zabbix Trapper, or another firmware.
     validations:
       required: true
   - type: textarea

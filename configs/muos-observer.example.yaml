@@ -6,13 +6,13 @@ log:
   format: json           # json | text
 
 store:
-  # Embedded SQLite DB (pure-Go) for long-term gaming history ("Wrapped"),
+  # Embedded pure-Go SQLite DB for long-term playtime history (Gaming Wrapped),
   # active session recovery across restarts, and checkpoint reconciliation.
   sqlite_path: /var/lib/muos-observer/state.db
 
 artwork:
   # Server-side thumbnail resolver and cache for Web UI and Gaming Wrapped SVG cards.
-  # Zero images are ever transmitted from the handheld over HTTPS push.
+  # No images are sent from the handheld over HTTPS push.
   enabled: true
   # Optional local directory matching muOS MUOS/info/catalogue/<System>/box/<Game>.png layout:
   # local_dir: /srv/muos/catalogue
@@ -72,7 +72,7 @@ devices:
         - site: travel
           url: http://10.10.0.50
 
-    # Optional HTTPS Push mode (works from ANY internet / hotel / hotspot over port 443).
+    # Optional HTTPS push mode (works from any internet connection, hotel Wi-Fi, or mobile hotspot over port 443).
     # Drop scripts/muos-push.sh + scripts/muos-observer.env into MUOS/init/ on the handheld.
     # Can be used standalone (web_dashboard.enabled: false) or hybrid alongside pull endpoints.
     push:
@@ -115,9 +115,7 @@ analytics:
   #   "Nintendo NES - Famicom": "NES"
   #   "FC": "NES"
 
-# ---------------------------------------------------------------------------
-# Pluggable Sinks — keep disabled anything not present in your stack
-# ---------------------------------------------------------------------------
+# Pluggable sinks: keep disabled anything not used in your stack.
 sinks:
   # 1. Atomic multi-device fleet JSON snapshot (Zabbix Agent 2 + LLD)
   file_snapshot:
@@ -165,7 +163,7 @@ sinks:
     host_map:
       rg40xxh: "Anbernic RG40XX H"
 
-  # 6. (planned) Home Assistant MQTT Auto-Discovery
+  # 6. (planned) Home Assistant MQTT auto-discovery
   mqtt:
     enabled: false
     broker: tcp://127.0.0.1:1883

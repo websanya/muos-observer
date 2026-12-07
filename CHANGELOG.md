@@ -4,6 +4,12 @@
 
 This file documents all notable changes to `muos-observer`.
 
+## [1.2.1], 2026-12-07
+
+### Changed
+- Aligned EN/RU docs, the GitHub Pages landing (`site/`), CLI usage output, embedded Web UI controls, example config comments, the systemd unit description, and the Zabbix/Loki Grafana dashboard title to plain technical phrasing, sentence-case labels, consistent units (`°C`, `%/h`), and zero em dashes.
+- Updated GitHub issue templates for `v1.2.1` and removed shipped RetroAchievements from feature request examples.
+
 ## [1.2.0], 2026-12-06
 
 ### Added

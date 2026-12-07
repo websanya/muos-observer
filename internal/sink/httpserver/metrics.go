@@ -113,7 +113,7 @@ func RenderPrometheusMetrics(snap model.FleetSnapshot) string {
 		addInt("muos_runtime_tasks", "Active process/task count.", shortLbl, v.Tasks)
 		addInt64("muos_runtime_mem_total_bytes", "Total RAM in bytes.", shortLbl, v.MemTotalBytes)
 		addInt64("muos_runtime_mem_available_bytes", "Available RAM in bytes.", shortLbl, v.MemAvailableBytes)
-		addFloat("muos_runtime_mem_used_percent", "RAM utilization percentage.", shortLbl, v.MemUsedPercent)
+		addFloat("muos_runtime_mem_used_percent", "RAM usage percentage.", shortLbl, v.MemUsedPercent)
 
 		addInt("muos_network_wifi_signal_dbm", "Wi-Fi RSSI signal strength in dBm.", shortLbl, v.WiFiSignalDBM)
 		addInt("muos_network_wifi_freq_mhz", "Wi-Fi channel frequency in MHz.", shortLbl, v.WiFiFreqMHz)
