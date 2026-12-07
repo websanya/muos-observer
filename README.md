@@ -8,7 +8,7 @@
 [![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-`muos-observer` tracks playtime, generates Gaming Wrapped cards, and collects battery telemetry for handhelds running muOS Andromeda 2606.0 or newer. All data stays in a local SQLite database on your machine, with no cloud accounts and zero microSD writes on the handheld during telemetry collection.
+`muos-observer` tracks playtime, builds Gaming Wrapped cards, and collects battery telemetry from handhelds on muOS Andromeda 2606.0 or newer. Everything stays in a local SQLite database on your machine, with no cloud accounts. Telemetry collection makes zero microSD writes on the handheld.
 
 Browse the interactive preview and documentation at [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/).
 
@@ -45,8 +45,8 @@ You enable only the outputs you want. One static Go binary compiled with `CGO_EN
 
 You can pick either transport mode, or run both at once:
 
-1. **LAN pull mode.** `muos-observer` polls muOS Andromeda's built-in Web Dashboard at `/state/status.json`, `/state/detail.json`, and `/state/tracker.json`. You install nothing on the handheld. Multi-site endpoints let `muos-observer` reach your handheld across home, office, or VPN subnets.
-2. **HTTPS push mode.** The 5 KB BusyBox script [scripts/muos-push.sh](scripts/muos-push.sh) runs from `MUOS/init/`, keeps temporary files in `/tmp` RAM, and posts gzip payloads of about 1 KB over HTTPS port 443 from any Wi-Fi or mobile hotspot.
+1. In LAN pull mode, `muos-observer` polls muOS Andromeda's built-in Web Dashboard at `/state/status.json`, `/state/detail.json`, and `/state/tracker.json`. You install nothing on the handheld. Multi-site endpoints let `muos-observer` reach the handheld across home, office, or VPN subnets.
+2. In HTTPS push mode, the 5 KB BusyBox script [scripts/muos-push.sh](scripts/muos-push.sh) runs from `MUOS/init/`, keeps temporary files in `/tmp` RAM, and posts gzip payloads of about 1 KB over HTTPS port 443 from any Wi-Fi or mobile hotspot.
 
 ## Install on the handheld without SSH
 
@@ -60,18 +60,18 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
-Copy `muos-observer-rg40xxh.muxzip` to `/ARCHIVE` on your SD card. On the handheld, open Applications, then select Archive Manager to install it. The file has mode `0600` because it holds your device token. Keep it private.
+Copy `muos-observer-rg40xxh.muxzip` to `/ARCHIVE` on your SD card. On the handheld, open Applications and select Archive Manager to install the archive. The file gets mode `0600` because it holds your device token, so keep this archive private.
 
 See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx and Caddy reverse-proxy configurations and manual SSH setup.
 
 ## What it measures
 
-- **Playtime and Gaming Wrapped.** Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently. It merges legacy pre-Andromeda folder prefixes such as `FC` into `Nintendo NES - Famicom`, applies custom `system_aliases`, and generates 1080x1350 SVG and PNG Wrapped cards in NeoRetro Midnight, NeoRetro Daylight, or Classic Dark themes for all time, a year, a month, or the last 30 days.
-- **Server-side artwork and RetroAchievements.** Optional local muOS catalogue box art via `artwork.local_dir` and RetroAchievements Web API v1 sync via `integrations.retroachievements` add game covers, achievement progress, and mastered counts to the Web UI and Wrapped cards without transmitting images from the handheld.
-- **Battery drain tracking.** `muos-observer` records OS-native shutdown-to-boot drops via `power.off_delta`, active play drain, and live S3 sleep drain in `%/h`. Sleep calculations exclude reboots, charging cycles, and offline play.
-- **Clock-skew safety.** Handhelds without an RTC battery boot with wrong clocks before NTP syncs. `muos-observer` detects skew in both directions against `max_clock_skew` and falls back to monotonic `uptime` so live handhelds do not trigger false stale alerts.
-- **Gap handling during sleep.** When a handheld sleeps, the `/metrics` endpoint omits volatile gauges and Zabbix discards `null` values. Charts show gaps instead of fake drops to 0% or 0 °C.
-- **Low-cardinality metrics.** Game titles, hostnames, IPs, and Wi-Fi SSIDs never enter Prometheus labels, Loki stream labels, or Zabbix discovery keys.
+- Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently. `muos-observer` merges legacy pre-Andromeda folder prefixes such as `FC` into `Nintendo NES - Famicom`, applies custom `system_aliases`, and builds 1080x1350 SVG and PNG Wrapped cards in NeoRetro Midnight, NeoRetro Daylight, or Classic Dark themes for all time, a year, a month, or the last 30 days.
+- Server-side artwork and RetroAchievements sync add game covers, achievement progress, and mastered counts to the Web UI and Wrapped cards without sending images from the handheld. Covers load from local muOS catalogues via `artwork.local_dir` or sync through `integrations.retroachievements` (RetroAchievements Web API v1).
+- `muos-observer` tracks battery drain across OS-native shutdown-to-boot drops (`power.off_delta`), active play, and live S3 sleep in `%/h`. Sleep math excludes reboots, charging cycles, and offline play.
+- Handhelds without an RTC battery boot with wrong clocks before NTP syncs. `muos-observer` detects skew in both directions against `max_clock_skew` and falls back to monotonic `uptime` so live handhelds don't trigger false stale alerts.
+- When a handheld sleeps, `/metrics` omits volatile gauges and Zabbix discards `null` values. Charts show gaps instead of fake drops to 0% or 0 °C.
+- Game titles, hostnames, IPs, and Wi-Fi SSIDs never enter Prometheus labels, Loki stream labels, or Zabbix discovery keys.
 
 ## Quick setup for your own handheld
 

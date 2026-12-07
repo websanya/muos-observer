@@ -11,13 +11,13 @@
   <link rel="canonical" href="https://websanya.github.io/muos-observer/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://websanya.github.io/muos-observer/">
-  <meta property="og:title" content="muos-observer | Gaming Wrapped and battery telemetry for muOS Andromeda">
+  <meta property="og:title" content="muos-observer | Self-hosted Gaming Wrapped and battery telemetry for muOS Andromeda">
   <meta property="og:description" content="Self-hosted playtime tracker, 1080x1350 Gaming Wrapped card generator, and S3 sleep battery telemetry for retro handhelds running muOS Andromeda.">
   <meta property="og:image" content="https://websanya.github.io/muos-observer/og-image.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="muos-observer | Gaming Wrapped and battery telemetry for muOS Andromeda">
+  <meta name="twitter:title" content="muos-observer | Self-hosted Gaming Wrapped and battery telemetry for muOS Andromeda">
   <meta name="twitter:description" content="Self-hosted playtime tracker, 1080x1350 Gaming Wrapped card generator, and S3 sleep battery telemetry for muOS Andromeda.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-observer/og-image.png">
 
@@ -144,8 +144,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <p class="kicker-pill" data-i18n="hero.kicker">muOS Andromeda 2606.0+, static Go binary</p>
-          <h1 class="hero-title" data-i18n="hero.headline">Track every hour you play and every percent your battery loses in sleep.</h1>
-          <p class="hero-lead" data-i18n="hero.subhead">muos-observer collects playtime, Gaming Wrapped cards, and S3 sleep battery drain from your muOS handheld into a local SQLite database. Your data stays on your hardware, and nothing writes to the microSD card.</p>
+          <h1 class="hero-title" data-i18n="hero.headline">Track every hour you play and every percent your battery loses in S3 sleep.</h1>
+          <p class="hero-lead" data-i18n="hero.subhead">muos-observer collects playtime, S3 sleep drain, and device telemetry from your muOS handheld into local SQLite, then builds 1080x1350 Gaming Wrapped cards. Your data stays on your hardware with zero writes to the handheld microSD.</p>
 
           <ul class="fact-chips" aria-label="Key technical specs">
             <li class="fact-chip" data-i18n="hero.facts.0">12 MB static Go binary</li>
@@ -154,7 +154,7 @@
           </ul>
 
           <div class="cta-row">
-            <a href="#demo-box" class="btn btn-primary" id="hero-demo-cta" data-i18n="hero.ctaPrimary">Run the 10-second Docker demo</a>
+            <a href="#demo-box" class="btn btn-primary" id="hero-demo-cta" data-i18n="hero.ctaPrimary">Run the Docker demo</a>
             <a href="#muxzip-install" class="btn btn-secondary" data-i18n="hero.ctaSecondary">Install without SSH</a>
             <a class="text-link" data-eco-link="repoUrl" href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener noreferrer">
               <span data-i18n="hero.ctaRepo">View on GitHub</span>
@@ -166,7 +166,7 @@
 
           <div id="demo-box" class="terminal-card">
             <div class="terminal-header">
-              <span class="terminal-title" data-i18n="hero.demoLabel">Start the built-in demo with sample handheld data and no config file</span>
+              <span class="terminal-title" data-i18n="hero.demoLabel">Start the built-in demo with sample handheld data (no config file needed)</span>
               <button type="button" class="btn-copy" data-copy-key="heroDemo">
                 <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
                   <rect x="5" y="5" width="9" height="9" rx="1"/>
@@ -192,7 +192,7 @@
 
           <div class="hw-body">
             <h2 id="wrapped-heading" class="widget-title" data-i18n="wrappedPlayground.title">Gaming Wrapped cards built from your own database</h2>
-            <p class="widget-subhead" data-i18n="wrappedPlayground.subhead">Switch handhelds, time periods, and card styles to preview the 1080x1350 vector card with cover art and RetroAchievements progress.</p>
+            <p class="widget-subhead" data-i18n="wrappedPlayground.subhead">Switch handhelds, periods, and card styles to preview the 1080x1350 vector card with cover art and RetroAchievements progress.</p>
 
             <div class="playground-controls">
               <div class="control-group">
@@ -200,16 +200,16 @@
                 <div class="segmented seg-wrap" role="group" aria-labelledby="wrapped-device-label">
                   <button type="button" class="seg-btn" data-wrapped-device="rg40xxh" aria-pressed="true" data-i18n="wrappedPlayground.devices.rg40xxh">Anbernic RG40XX H</button>
                   <button type="button" class="seg-btn" data-wrapped-device="rg35xxsp" aria-pressed="false" data-i18n="wrappedPlayground.devices.rg35xxsp">Anbernic RG35XX SP</button>
-                  <button type="button" class="seg-btn" data-wrapped-device="all" aria-pressed="false" data-i18n="wrappedPlayground.devices.all">All Handhelds</button>
+                  <button type="button" class="seg-btn" data-wrapped-device="all" aria-pressed="false" data-i18n="wrappedPlayground.devices.all">All handhelds</button>
                 </div>
               </div>
 
               <div class="control-group">
                 <span class="control-label" id="wrapped-period-label" data-i18n="wrappedPlayground.periodLabel">Period</span>
                 <div class="segmented" role="group" aria-labelledby="wrapped-period-label">
-                  <button type="button" class="seg-btn" data-wrapped-period="all" aria-pressed="true" data-i18n="wrappedPlayground.periods.all">All Time</button>
+                  <button type="button" class="seg-btn" data-wrapped-period="all" aria-pressed="true" data-i18n="wrappedPlayground.periods.all">All time</button>
                   <button type="button" class="seg-btn" data-wrapped-period="year" aria-pressed="false" data-i18n="wrappedPlayground.periods.year">2026</button>
-                  <button type="button" class="seg-btn" data-wrapped-period="30d" aria-pressed="false" data-i18n="wrappedPlayground.periods.30d">Last 30 Days</button>
+                  <button type="button" class="seg-btn" data-wrapped-period="30d" aria-pressed="false" data-i18n="wrappedPlayground.periods.30d">Last 30 days</button>
                 </div>
               </div>
 
@@ -241,7 +241,7 @@
             </div>
 
             <p class="caption-note" id="wrapped-period-note" hidden data-i18n="wrappedPlayground.periodHistoryNote">Period view counts dated sessions only. Legacy totals without session history are excluded.</p>
-            <p class="caption-note muted" data-i18n="wrappedPlayground.syntheticNote">Synthetic sample data matching muos-observer v1.2.0 output.</p>
+            <p class="caption-note muted" data-i18n="wrappedPlayground.syntheticNote">Sample data matching muos-observer v1.2.0 output.</p>
           </div>
         </aside>
       </div>
@@ -251,22 +251,22 @@
     <section id="sleep-telemetry" class="section band-alt">
       <div class="container sleep-grid">
         <div class="sleep-copy">
-          <p class="eyebrow" data-i18n="sleepPlayground.eyebrow">Real S3 sleep telemetry</p>
+          <p class="eyebrow" data-i18n="sleepPlayground.eyebrow">S3 sleep telemetry</p>
           <h2 class="section-title" data-i18n="sleepPlayground.title">Built for handhelds that spend most of the day asleep</h2>
-          <p class="section-subhead" data-i18n="sleepPlayground.subhead">Retro handhelds drop Wi-Fi every time you press the power button. Toggle sleep mode to see how muos-observer keeps dashboards calm and charts accurate.</p>
+          <p class="section-subhead" data-i18n="sleepPlayground.subhead">Retro handhelds drop Wi-Fi every time you press the power button. Toggle sleep mode to see how muos-observer avoids false alerts and zero-drop charts.</p>
 
           <div class="accent-stack">
             <article class="accent-card accent-jade">
               <h3 data-i18n="sleepPlayground.points.0.title">Clean chart gaps instead of zero drops</h3>
-              <p data-i18n="sleepPlayground.points.0.body">When a handheld enters S3 sleep, Prometheus omits volatile gauges and Zabbix discards null fields. Graphs pause cleanly instead of plunging to zero percent battery or zero degrees Celsius.</p>
+              <p data-i18n="sleepPlayground.points.0.body">When a handheld enters S3 sleep, Prometheus omits volatile gauges and Zabbix discards null fields. Graphs pause cleanly instead of dropping to 0% battery or 0°C.</p>
             </article>
             <article class="accent-card accent-gold">
               <h3 data-i18n="sleepPlayground.points.1.title">Guarded sleep drain math</h3>
-              <p data-i18n="sleepPlayground.points.1.body">On transition from offline to online, muos-observer checks discharging state, continuous uptime, and tracker deltas across a 30 minute to 72 hour window before recording percent per hour sleep drain.</p>
+              <p data-i18n="sleepPlayground.points.1.body">When a device comes back online, muos-observer checks discharging state, continuous uptime, and tracker deltas across a 30-minute to 72-hour window before recording %/h sleep drain.</p>
             </article>
             <article class="accent-card accent-cobalt">
               <h3 data-i18n="sleepPlayground.points.2.title">Clock-skew safety without an RTC</h3>
-              <p data-i18n="sleepPlayground.points.2.body">Boards without a clock battery often boot with old timestamps before NTP syncs. A 60 second symmetric clock-skew guard falls back to monotonic uptime so live devices stay healthy.</p>
+              <p data-i18n="sleepPlayground.points.2.body">Boards without a clock battery often boot with stale timestamps before NTP syncs. A 60-second symmetric clock-skew guard falls back to monotonic uptime so live devices stay valid.</p>
             </article>
           </div>
         </div>
@@ -303,7 +303,7 @@
               </div>
               <div class="kv-item">
                 <dt data-i18n="sleepPlayground.widget.fields.socTemp">SoC temp</dt>
-                <dd data-sleep-field="socTemp">49.8 C</dd>
+                <dd data-sleep-field="socTemp">49.8°C</dd>
               </div>
               <div class="kv-item">
                 <dt data-i18n="sleepPlayground.widget.fields.wifi">Wi-Fi</dt>
@@ -360,8 +360,8 @@
       <div class="container">
         <div class="section-head">
           <p class="eyebrow" data-i18n="transport.eyebrow">Transport and handheld install</p>
-          <h2 class="section-title" data-i18n="transport.title">Pull on your LAN or push from any Wi-Fi without touching microSD</h2>
-          <p class="section-subhead" data-i18n="transport.subhead">Run zero-install HTTP polling at home, send compressed HTTPS pushes on the road, or run both modes together.</p>
+          <h2 class="section-title" data-i18n="transport.title">Pull on your LAN or push from any Wi-Fi without touching the microSD card</h2>
+          <p class="section-subhead" data-i18n="transport.subhead">Use zero-install HTTP polling at home, send compressed HTTPS pushes on the road, or combine both modes.</p>
         </div>
 
         <div class="two-col-grid">
@@ -389,7 +389,7 @@
             <ul class="bullet-list">
               <li data-i18n="transport.modes.1.bullets.0">Buffers payloads in /tmp tmpfs for zero microSD card writes.</li>
               <li data-i18n="transport.modes.1.bullets.1">Skips immediately when Wi-Fi is off and sends tracker.json only on hash changes.</li>
-              <li data-i18n="transport.modes.1.bullets.2">Verifies per-device SHA-256 Bearer tokens, 1 MiB compressed limits, and hardware identity.</li>
+              <li data-i18n="transport.modes.1.bullets.2">Verifies per-device SHA-256 Bearer tokens, 1 MiB compressed / 4 MiB unpacked payload limits, and hardware identity.</li>
             </ul>
           </article>
         </div>
@@ -405,7 +405,7 @@
           <div class="hw-body muxzip-layout">
             <div class="muxzip-steps-col">
               <h3 class="widget-title" data-i18n="transport.muxzip.title">Install on your handheld without SSH</h3>
-              <p class="widget-subhead" data-i18n="transport.muxzip.subhead">Generate a personalized .muxzip archive on your server with your ingest URL and Bearer token embedded.</p>
+              <p class="widget-subhead" data-i18n="transport.muxzip.subhead">Generate a device-specific .muxzip archive on your server with the ingest URL and Bearer token baked in.</p>
 
               <ol class="step-list">
                 <li class="step-item">
@@ -419,7 +419,7 @@
                   <span class="step-num" data-i18n="transport.muxzip.steps.1.step">02</span>
                   <div>
                     <h4 data-i18n="transport.muxzip.steps.1.title">Install via Archive Manager</h4>
-                    <p data-i18n="transport.muxzip.steps.1.body">Copy the file to /ARCHIVE on your SD card. Open Applications, select Archive Manager on the handheld, and install it.</p>
+                    <p data-i18n="transport.muxzip.steps.1.body">Copy the file to /ARCHIVE on your SD card. Open Applications, select Archive Manager on the handheld, and install the archive.</p>
                   </div>
                 </li>
                 <li class="step-item">
@@ -456,7 +456,7 @@
                   <rect x="3" y="7" width="10" height="7" rx="1"/>
                   <path d="M5 7V5a3 3 0 0 1 6 0v2"/>
                 </svg>
-                <p data-i18n="transport.muxzip.securityNote">muos-observer writes the .muxzip file with mode 0600 because it holds your device Bearer token. Keep the file private.</p>
+                <p data-i18n="transport.muxzip.securityNote">muos-observer writes the .muxzip file with mode 0600 because the archive holds your device Bearer token. Keep the file private.</p>
               </div>
             </div>
           </div>
@@ -469,7 +469,7 @@
       <div class="container">
         <div class="section-head">
           <p class="eyebrow" data-i18n="stacks.eyebrow">Choose your stack</p>
-          <h2 class="section-title" data-i18n="stacks.title">Start with one container or wire it into your monitoring stack</h2>
+          <h2 class="section-title" data-i18n="stacks.title">Start with one container or hook into your monitoring stack</h2>
           <p class="section-subhead" data-i18n="stacks.subhead">One static Go binary handles every output mode. Enable only the sinks you run.</p>
         </div>
 
@@ -488,7 +488,7 @@
           </button>
           <button type="button" class="stack-tab" role="tab" id="tab-pushloki" aria-selected="false" aria-controls="stack-panel" tabindex="-1" data-stack-tab="pushloki">
             <span class="tab-audience" data-i18n="stacks.tabs.3.audience">Roaming and Docker</span>
-            <span class="tab-label" data-i18n="stacks.tabs.3.label">Direct Loki and HTTPS Push</span>
+            <span class="tab-label" data-i18n="stacks.tabs.3.label">Direct Loki and HTTPS push</span>
           </button>
         </div>
 
@@ -503,7 +503,7 @@
           <div class="hw-body stack-panel-grid">
             <div class="stack-details">
               <h3 class="card-title" id="stack-title">Built-in Web UI and Gaming Wrapped</h3>
-              <p class="card-summary" id="stack-summary">Run one container on port 9477 for NeoRetro Daylight and Midnight views, cached cover art, optional RetroAchievements badges, and shareable Gaming Wrapped downloads.</p>
+              <p class="card-summary" id="stack-summary">Run one container on port 9477 for NeoRetro Daylight and Midnight views, cached cover art, optional RetroAchievements badges, and shareable Gaming Wrapped cards.</p>
               <ul class="bullet-list" id="stack-bullets"></ul>
             </div>
 
@@ -531,29 +531,29 @@
         <div class="section-head">
           <p class="eyebrow" data-i18n="engineering.eyebrow">Engineering details</p>
           <h2 class="section-title" data-i18n="engineering.title">Built for the quirks of embedded handheld hardware</h2>
-          <p class="section-subhead" data-i18n="engineering.subhead">Pocket Linux boards behave differently from always-on servers. Here is how muos-observer handles six real constraints.</p>
+          <p class="section-subhead" data-i18n="engineering.subhead">Pocket Linux handhelds don't behave like always-on servers, so the collector handles Wi-Fi drops, missing RTC clocks, and duplicate polls explicitly.</p>
         </div>
 
         <div class="eng-grid">
           <article class="panel-card eng-card">
             <span class="mono-pill" data-i18n="engineering.cards.0.tag">SQLite</span>
             <h3 data-i18n="engineering.cards.0.title">Idempotent tracker ingestion</h3>
-            <p data-i18n="engineering.cards.0.body">Sessions from tracker.json insert by natural key device_id, game_key, and start_at. Repeated pulls and pushes never double-count your playtime.</p>
+            <p data-i18n="engineering.cards.0.body">Sessions from tracker.json insert by the natural key (device_id, game_key, start_at). Repeated pulls and pushes never double-count your playtime.</p>
           </article>
           <article class="panel-card eng-card">
             <span class="mono-pill" data-i18n="engineering.cards.1.tag">Normalization</span>
             <h3 data-i18n="engineering.cards.1.title">Unified legacy folder names</h3>
-            <p data-i18n="engineering.cards.1.body">Pre-Andromeda folder prefixes such as FC and SFC map automatically onto full Andromeda system names. Custom system_aliases override any mapping.</p>
+            <p data-i18n="engineering.cards.1.body">Pre-Andromeda folder prefixes such as FC and SFC map automatically to full Andromeda system names. Custom system_aliases override any mapping.</p>
           </article>
           <article class="panel-card eng-card">
             <span class="mono-pill" data-i18n="engineering.cards.2.tag">150s grace</span>
             <h3 data-i18n="engineering.cards.2.title">Presence hysteresis for Wi-Fi drops</h3>
-            <p data-i18n="engineering.cards.2.body">Short access point drops flip live valid state to 0 right away while holding open sessions in SQLite for 150 seconds. Brief disconnects do not split active runs.</p>
+            <p data-i18n="engineering.cards.2.body">Short access point drops flip the live valid state to 0 right away while holding open sessions in SQLite for 150 seconds. Brief disconnects don't split active runs.</p>
           </article>
           <article class="panel-card eng-card">
             <span class="mono-pill" data-i18n="engineering.cards.3.tag">Anti-poisoning</span>
             <h3 data-i18n="engineering.cards.3.title">Hardware identity checks</h3>
-            <p data-i18n="engineering.cards.3.body">Every startup, site switch, and restart confirms serial, MAC, hostname, or device fields from detail.json. Another host on a reused DHCP address cannot overwrite state.</p>
+            <p data-i18n="engineering.cards.3.body">Every startup, site switch, and restart confirms serial, MAC, hostname, or device fields from detail.json. Another host on a reused DHCP address can't overwrite device state.</p>
           </article>
           <article class="panel-card eng-card">
             <span class="mono-pill" data-i18n="engineering.cards.4.tag">Low cardinality</span>
@@ -575,7 +575,7 @@
         <div class="section-head">
           <p class="eyebrow" data-i18n="comparison.eyebrow">Comparison</p>
           <h2 class="section-title" data-i18n="comparison.title">How muos-observer compares</h2>
-          <p class="section-subhead" data-i18n="comparison.subhead">A factual look at storage, telemetry depth, and integrations across three ways to track muOS play.</p>
+          <p class="section-subhead" data-i18n="comparison.subhead">Storage, telemetry depth, and integrations across three ways to track muOS play.</p>
         </div>
 
         <div class="table-frame">
@@ -624,7 +624,7 @@
               </button>
             </div>
             <pre class="terminal-code"><code id="code-probeDump">muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures</code></pre>
-            <p class="terminal-note" data-i18n="hardwareAndFaq.probeNote">Review the output files before posting publicly in case a newer muOS build adds new private fields.</p>
+            <p class="terminal-note" data-i18n="hardwareAndFaq.probeNote">Review the output files before posting publicly in case a newer muOS build introduces extra private fields.</p>
           </div>
         </div>
 
@@ -644,11 +644,11 @@
           <div class="companion-copy">
             <span class="mono-pill pill-cobalt" data-i18n="footer.ecosystemCard.kicker">Companion project</span>
             <h2 class="companion-title" data-i18n="footer.ecosystemCard.title">NeoRetro Theme for muOS</h2>
-            <p class="companion-body" data-i18n="footer.ecosystemCard.body">Match your handheld screen to this page with Daylight paper and Midnight plum themes built for muOS.</p>
+            <p class="companion-body" data-i18n="footer.ecosystemCard.body">Match your handheld screen to this page with Daylight paper and Midnight plum themes.</p>
           </div>
           <div class="companion-cta">
             <a class="btn btn-primary" data-eco-link="neoretroUrl" href="https://websanya.github.io/muos-neoretro/" target="_blank" rel="noopener noreferrer">
-              <span data-i18n="footer.ecosystemCard.cta">Explore NeoRetro for muOS</span>
+              <span data-i18n="footer.ecosystemCard.cta">Open NeoRetro for muOS</span>
               <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
                 <path d="M5 11L11 5M6 5h5v5"/>
               </svg>

@@ -6,23 +6,23 @@
 
 Используйте этот дашборд, если у вас работают Prometheus и Grafana без Zabbix и Loki.
 
-Этот дашборд использует два источника данных:
+Источники данных:
 
 1. Prometheus опрашивает `GET /metrics` у `muos-observer` при включенном `sinks.http.metrics.enabled: true`.
 2. Infinity, плагин `yesoreyeram-infinity-datasource`, читает `GET /api/v1/wrapped` для таблицы популярных игр.
 
-**Быстрый старт.** Запустите готовый стек Docker Compose из [presets/grafana-prometheus-docker/docker-compose.yml](../presets/grafana-prometheus-docker/docker-compose.yml). При ручном импорте `grafana-prometheus-only.json` вне этого стека задайте переменные `device` и `api_base`.
+Запустите готовый стек Docker Compose из [presets/grafana-prometheus-docker/docker-compose.yml](../presets/grafana-prometheus-docker/docker-compose.yml). При ручном импорте `grafana-prometheus-only.json` вне этого стека задайте переменные `device` и `api_base`.
 
 ## 2. Шаблон Zabbix `zabbix-template-muos-observer.yaml`
 
-**Совместимость.** Шаблон работает в Zabbix 7.0+ и 8.0+ через мастер-элемент активного агента `fleet.muos.snapshot`.
+Шаблон работает в Zabbix 7.0+ и 8.0+ через мастер-элемент активного агента `fleet.muos.snapshot`.
 
 ### Как это работает
 
 - Один мастер-элемент читает `/var/lib/zabbix-fleet/muos.json` каждые 30 секунд.
 - Правило обнаружения Low-Level Discovery по пути `$.lld_devices` создает элементы данных для каждой настроенной консоли.
-- Числовые поля, которые принимают `null`, используют предобработку `JSONPATH` и числовой `MATCHES_REGEX` с действием `DISCARD_VALUE`, чтобы спящие консоли не переводили элементы в статус `Unsupported`.
-- Триггеры срабатывают на сбой состояния демона по `$.observer.ok`, зависание снимка по `$.at`, низкий заряд при разрядке, высокую температуру SoC и длительное расхождение часов, а не на обычный сон.
+- Для числовых полей, которые могут принимать `null`, настроена предобработка `JSONPATH` и числовой `MATCHES_REGEX` с действием `DISCARD_VALUE`, чтобы спящие консоли не переводили элементы в статус `Unsupported`.
+- Триггеры срабатывают на сбой демона по `$.observer.ok`, зависание снимка по `$.at`, низкий заряд при разрядке, высокую температуру SoC и длительное расхождение часов, но игнорируют обычный сон.
 
 ### Шаги импорта
 
