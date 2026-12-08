@@ -429,8 +429,8 @@
   const COPY = {
     en: {
       meta: {
-        title: "muos-observer | Playtime, Wrapped & Sleep Stats for muOS",
-        description: "Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export."
+        title: "muos-observer | Playtime, Summary Cards & Sleep Stats for muOS",
+        description: "Self-hosted playtime tracker for muOS Andromeda: 1080x1350 shareable summary cards (Wrapped style), RetroAchievements, sleep drain telemetry, and Prometheus/Grafana export."
       },
       ecosystemStrip: {
         label: "Companion theme",
@@ -460,8 +460,8 @@
       },
       hero: {
         kicker: "muOS Andromeda 2606.0+, self-hosted",
-        headline: "muos-observer: self-hosted Gaming Wrapped and S3 sleep telemetry for muOS.",
-        subhead: "A 12 MB Go binary or Docker container with local SQLite for muOS (MustardOS) 2606.0 Andromeda+ handhelds. Tracks unlimited playtime sessions, syncs RetroAchievements, builds 1080x1350 Gaming Wrapped cards, and exports overnight S3 battery drain (%/h) to Web UI, Prometheus, Grafana, Zabbix, and Loki with zero microSD writes.",
+        headline: "muos-observer: self-hosted playtime stats, summary cards, and battery tracking for muOS.",
+        subhead: "A 12 MB Go binary or Docker container with local SQLite for muOS (MustardOS) 2606.0 Andromeda+ handhelds. Tracks unlimited playtime, syncs RetroAchievements, builds 1080x1350 Wrapped-style summary cards, and measures overnight sleep drain (%/h) with zero microSD writes.",
         facts: [
           "Cover art + RetroAchievements",
           "Zero microSD writes",
@@ -805,15 +805,15 @@
         faqItems: [
           {
             q: "How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?",
-            a: "RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 Gaming Wrapped cards, and measures overnight S3 sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki."
+            a: "RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 shareable summary cards, and measures overnight sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki."
           },
           {
             q: "Which muOS handhelds and firmware versions are supported?",
             a: "Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API."
           },
           {
-            q: "Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure S3 drain?",
-            a: "Handhelds drop Wi-Fi in S3 sleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h."
+            q: "Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure sleep drain?",
+            a: "Handhelds drop Wi-Fi while asleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h."
           },
           {
             q: "How does RetroAchievements sync work?",
@@ -860,7 +860,7 @@
     ru: {
       meta: {
         title: "muos-observer: статистика игр и\u00a0телеметрия батареи для muOS",
-        description: "Локальный трекер для muOS Andromeda без облака: карточки Gaming Wrapped 1080x1350, RetroAchievements, разряд батареи во сне S3 и\u00a0экспорт в\u00a0Prometheus/Grafana."
+        description: "Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и\u00a0экспорт в\u00a0Prometheus/Grafana."
       },
       ecosystemStrip: {
         label: "Парный проект",
@@ -890,8 +890,8 @@
       },
       hero: {
         kicker: "muOS Andromeda 2606.0+, локальный сервер",
-        headline: "muos-observer: локальный трекер игр, Gaming Wrapped и\u00a0телеметрия сна S3 для muOS.",
-        subhead: "Локальный Go-сервис (бинарник 12 МБ или Docker) со встроенным SQLite для консолей на muOS (MustardOS) 2606.0 Andromeda+. Считает игровые сессии, подтягивает RetroAchievements, собирает карточки Gaming Wrapped 1080x1350 и\u00a0экспортирует разряд батареи во сне S3 (%/ч) в\u00a0веб-интерфейс, Prometheus, Grafana, Zabbix и\u00a0Loki без записи на microSD консоли.",
+        headline: "muos-observer: статистика игр, итоговые карточки и\u00a0контроль батареи для muOS.",
+        subhead: "Локальный Go-сервис (бинарник 12 МБ или Docker) со встроенным SQLite для консолей на muOS (MustardOS) 2606.0 Andromeda+. Считает игровые сессии, подтягивает RetroAchievements, собирает итоговые карточки 1080x1350 (как Spotify Wrapped) и\u00a0измеряет разряд батареи во сне (%/ч) без записи на microSD консоли.",
         facts: [
           "Обложки + RetroAchievements",
           "Без записи на microSD",
@@ -1235,15 +1235,15 @@
         faqItems: [
           {
             q: "Чем muos-observer отличается от RetroShelf и\u00a0встроенного muOS Activity Tracker?",
-            a: "RetroShelf работает через облачный сервер с\u00a0аккаунтом и\u00a0не собирает телеметрию железа, а\u00a0встроенный muOS Activity Tracker хранит до 50 сессий на игру в\u00a0JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в\u00a0локальном SQLite, добавляет синхронизацию RetroAchievements и\u00a0карточки Gaming Wrapped 1080x1350, а\u00a0также измеряет ночной разряд во сне S3 (%/ч) и\u00a0температуру SoC с\u00a0выгрузкой в\u00a0Prometheus, Grafana, Zabbix и\u00a0Loki."
+            a: "RetroShelf работает через облачный сервер с\u00a0аккаунтом и\u00a0не собирает телеметрию железа, а\u00a0встроенный muOS Activity Tracker хранит до 50 сессий на игру в\u00a0JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в\u00a0локальном SQLite, добавляет синхронизацию RetroAchievements и\u00a0итоговые карточки 1080x1350, а\u00a0также измеряет ночной разряд во сне (%/ч) и\u00a0температуру SoC с\u00a0выгрузкой в\u00a0Prometheus, Grafana, Zabbix и\u00a0Loki."
           },
           {
             q: "Какие консоли и\u00a0версии muOS поддерживаются?",
             a: "Работа подтверждена на Anbernic RG40XX H с\u00a0прошивкой muOS 2606.0_ANDROMEDA (одна и\u00a0две карты SD, установка .muxzip через Archive Manager). Подойдет любая консоль на muOS Andromeda 2606.0+ с\u00a0включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и\u00a0/state/tracker.json."
           },
           {
-            q: "Почему обычные графики батареи падают в\u00a00% во время сна и\u00a0как muos-observer считает разряд S3?",
-            a: "В\u00a0глубоком сне S3 консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и\u00a0ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и\u00a0отбрасывает их в\u00a0Zabbix), отфильтровывает перезагрузки, зарядку и\u00a0офлайн-игру, опирается на монотонный uptime при отсутствии RTC и\u00a0считает честный ночной разряд в\u00a0%/ч."
+            q: "Почему обычные графики батареи падают в\u00a00% во время сна и\u00a0как muos-observer считает разряд во сне?",
+            a: "Во сне консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и\u00a0ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и\u00a0отбрасывает их в\u00a0Zabbix), отфильтровывает перезагрузки, зарядку и\u00a0офлайн-игру, опирается на монотонный uptime при отсутствии RTC и\u00a0считает честный ночной разряд в\u00a0%/ч."
           },
           {
             q: "Как работает синхронизация с\u00a0RetroAchievements?",

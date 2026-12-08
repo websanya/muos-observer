@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <title>muos-observer: статистика игр и телеметрия батареи для muOS</title>
-  <meta name="description" content="Локальный трекер для muOS Andromeda без облака: карточки Gaming Wrapped 1080x1350, RetroAchievements, разряд батареи во сне S3 и экспорт в Prometheus/Grafana.">
+  <meta name="description" content="Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
 
@@ -29,17 +29,17 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:url" content="https://websanya.github.io/muos-observer/ru/">
   <meta property="og:title" content="muos-observer: статистика игр и телеметрия батареи для muOS">
-  <meta property="og:description" content="Локальный трекер для muOS Andromeda без облака: карточки Gaming Wrapped 1080x1350, RetroAchievements, разряд батареи во сне S3 и экспорт в Prometheus/Grafana.">
+  <meta property="og:description" content="Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana.">
   <meta property="og:image" content="https://websanya.github.io/muos-observer/og-image-ru.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="muos-observer для muOS Andromeda: локальный трекер игр, карточка Gaming Wrapped 1080x1350 и телеметрия сна S3">
+  <meta property="og:image:alt" content="muos-observer для muOS Andromeda: локальный трекер игр, итоговая карточка 1080x1350 и телеметрия батареи во сне">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="muos-observer: статистика игр и телеметрия батареи для muOS">
-  <meta name="twitter:description" content="Локальный трекер для muOS Andromeda без облака: карточки Gaming Wrapped 1080x1350, RetroAchievements, разряд батареи во сне S3 и экспорт в Prometheus/Grafana.">
+  <meta name="twitter:description" content="Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-observer/og-image-ru.png">
-  <meta name="twitter:image:alt" content="muos-observer для muOS Andromeda: локальный трекер игр, карточка Gaming Wrapped 1080x1350 и телеметрия сна S3">
+  <meta name="twitter:image:alt" content="muos-observer для muOS Andromeda: локальный трекер игр, итоговая карточка 1080x1350 и телеметрия батареи во сне">
 
   <link rel="icon" href="../favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png">
@@ -88,7 +88,7 @@
       "@id": "https://websanya.github.io/muos-observer/ru/#webpage",
       "url": "https://websanya.github.io/muos-observer/ru/",
       "name": "muos-observer: статистика игр и телеметрия батареи для muOS",
-      "description": "Локальный трекер для muOS Andromeda без облака: карточки Gaming Wrapped 1080x1350, RetroAchievements, разряд батареи во сне S3 и экспорт в Prometheus/Grafana.",
+      "description": "Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana.",
       "inLanguage": "ru",
       "isPartOf": {
         "@id": "https://websanya.github.io/muos-observer/#website"
@@ -117,7 +117,7 @@
       ],
       "@id": "https://websanya.github.io/muos-observer/#software",
       "name": "muos-observer",
-      "description": "Локальный Go-сервис со встроенным SQLite для консолей на muOS (MustardOS) Andromeda 2606.0+: учет игрового времени, синхронизация RetroAchievements Web API v1, карточки Gaming Wrapped 1080x1350 и телеметрия ночного разряда батареи во сне S3 (Web UI, Prometheus, Grafana, Zabbix, Loki) без облака и без записи на microSD.",
+      "description": "Локальный Go-сервис со встроенным SQLite для консолей на muOS (MustardOS) Andromeda 2606.0+: учет игрового времени, синхронизация RetroAchievements Web API v1, итоговые карточки 1080x1350 (в стиле Wrapped) и телеметрия ночного разряда батареи во сне (Web UI, Prometheus, Grafana, Zabbix, Loki) без облака и без записи на microSD.",
       "url": "https://websanya.github.io/muos-observer/",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Observability, Retro Gaming Telemetry",
@@ -149,9 +149,9 @@
       ],
       "featureList": [
         "Идемпотентный учет игровых сессий из tracker.json в локальном SQLite без облачных аккаунтов",
-        "Карточки Gaming Wrapped 1080x1350 (SVG/PNG) с обложками игр в 3 визуальных темах",
+        "Итоговые карточки 1080x1350 (SVG/PNG) с обложками игр в 3 визуальных темах",
         "Встроенная синхронизация RetroAchievements Web API v1 (открытые, пройденные и закрытые на 100% наборы)",
-        "Измерение разряда батареи во сне S3 в %/ч с фильтрами перезагрузок, зарядки и плат без RTC",
+        "Измерение разряда батареи во сне в %/ч с фильтрами перезагрузок, зарядки и плат без RTC",
         "Нулевая запись на microSD консоли: опрос RAM по локальной сети или HTTPS-пуш .muxzip с буфером в /tmp",
         "Ограниченная кардинальность метрик Prometheus /metrics, пресеты Grafana Infinity, шаблоны Zabbix и логи Loki"
       ],
@@ -190,7 +190,7 @@
           "name": "Чем muos-observer отличается от RetroShelf и встроенного muOS Activity Tracker?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker хранит до 50 сессий на игру в JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в локальном SQLite, добавляет синхронизацию RetroAchievements и карточки Gaming Wrapped 1080x1350, а также измеряет ночной разряд во сне S3 (%/ч) и температуру SoC с выгрузкой в Prometheus, Grafana, Zabbix и Loki."
+            "text": "RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker хранит до 50 сессий на игру в JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в локальном SQLite, добавляет синхронизацию RetroAchievements и итоговые карточки 1080x1350, а также измеряет ночной разряд во сне (%/ч) и температуру SoC с выгрузкой в Prometheus, Grafana, Zabbix и Loki."
           }
         },
         {
@@ -203,10 +203,10 @@
         },
         {
           "@type": "Question",
-          "name": "Почему обычные графики батареи падают в 0% во время сна и как muos-observer считает разряд S3?",
+          "name": "Почему обычные графики батареи падают в 0% во время сна и как muos-observer считает разряд во сне?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "В глубоком сне S3 консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и отбрасывает их в Zabbix), отфильтровывает перезагрузки, зарядку и офлайн-игру, опирается на монотонный uptime при отсутствии RTC и считает честный ночной разряд в %/ч."
+            "text": "Во сне консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и отбрасывает их в Zabbix), отфильтровывает перезагрузки, зарядку и офлайн-игру, опирается на монотонный uptime при отсутствии RTC и считает честный ночной разряд в %/ч."
           }
         },
         {
@@ -352,8 +352,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <p class="kicker-pill" data-i18n="hero.kicker">muOS Andromeda 2606.0+, локальный сервер</p>
-          <h1 class="hero-title" data-i18n="hero.headline">muos-observer: локальный трекер игр, Gaming Wrapped и телеметрия сна S3 для muOS.</h1>
-          <p class="hero-lead" data-i18n="hero.subhead">Локальный Go-сервис (бинарник 12 МБ или Docker) со встроенным SQLite для консолей на muOS (MustardOS) 2606.0 Andromeda+. Считает игровые сессии, подтягивает RetroAchievements, собирает карточки Gaming Wrapped 1080x1350 и экспортирует разряд батареи во сне S3 (%/ч) в веб-интерфейс, Prometheus, Grafana, Zabbix и Loki без записи на microSD консоли.</p>
+          <h1 class="hero-title" data-i18n="hero.headline">muos-observer: статистика игр, итоговые карточки и контроль батареи для muOS.</h1>
+          <p class="hero-lead" data-i18n="hero.subhead">Локальный Go-сервис (бинарник 12 МБ или Docker) со встроенным SQLite для консолей на muOS (MustardOS) 2606.0 Andromeda+. Считает игровые сессии, подтягивает RetroAchievements, собирает итоговые карточки 1080x1350 (как Spotify Wrapped) и измеряет разряд батареи во сне (%/ч) без записи на microSD консоли.</p>
 
           <ul class="fact-chips" aria-label="Key technical specs">
             <li class="fact-chip chip-jade" data-i18n="hero.facts.0">Обложки + RetroAchievements</li>
@@ -389,7 +389,7 @@
 
           <div class="hw-body">
             <div class="wrapped-stage" id="wrapped-svg-stage" aria-live="polite">
-              <img src="../assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Пример карточки Gaming Wrapped 1080x1350 из muos-observer для Anbernic RG40XX H с прогрессом RetroAchievements и расходом во сне S3" fetchpriority="high" decoding="async">
+              <img src="../assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Пример итоговой карточки 1080x1350 из muos-observer для Anbernic RG40XX H с прогрессом RetroAchievements и расходом во сне" fetchpriority="high" decoding="async">
             </div>
 
             <div class="playground-controls">
@@ -466,7 +466,7 @@
       </div>
     </section>
 
-    <!-- 5. Interactive S3 Sleep Section -->
+    <!-- 5. Interactive Sleep Section -->
     <section id="sleep-telemetry" class="section">
       <div class="container sleep-grid">
         <div class="sleep-copy">
@@ -810,9 +810,9 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
           <div class="faq-col">
             <h2 class="section-title faq-heading" data-i18n="hardwareAndFaq.faqTitle">Частые вопросы</h2>
             <div class="faq-list" id="faq-list">
-            <details class="faq-item" open><summary><span>Чем muos-observer отличается от RetroShelf и встроенного muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker хранит до 50 сессий на игру в JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в локальном SQLite, добавляет синхронизацию RetroAchievements и карточки Gaming Wrapped 1080x1350, а также измеряет ночной разряд во сне S3 (%/ч) и температуру SoC с выгрузкой в Prometheus, Grafana, Zabbix и Loki.</p></details>
+            <details class="faq-item" open><summary><span>Чем muos-observer отличается от RetroShelf и встроенного muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker хранит до 50 сессий на игру в JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в локальном SQLite, добавляет синхронизацию RetroAchievements и итоговые карточки 1080x1350, а также измеряет ночной разряд во сне (%/ч) и температуру SoC с выгрузкой в Prometheus, Grafana, Zabbix и Loki.</p></details>
             <details class="faq-item"><summary><span>Какие консоли и версии muOS поддерживаются?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Работа подтверждена на Anbernic RG40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Подойдет любая консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и /state/tracker.json.</p></details>
-            <details class="faq-item"><summary><span>Почему обычные графики батареи падают в 0% во время сна и как muos-observer считает разряд S3?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">В глубоком сне S3 консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и отбрасывает их в Zabbix), отфильтровывает перезагрузки, зарядку и офлайн-игру, опирается на монотонный uptime при отсутствии RTC и считает честный ночной разряд в %/ч.</p></details>
+            <details class="faq-item"><summary><span>Почему обычные графики батареи падают в 0% во время сна и как muos-observer считает разряд во сне?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Во сне консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и отбрасывает их в Zabbix), отфильтровывает перезагрузки, зарядку и офлайн-игру, опирается на монотонный uptime при отсутствии RTC и считает честный ночной разряд в %/ч.</p></details>
             <details class="faq-item"><summary><span>Как работает синхронизация с RetroAchievements?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Укажите свой ник и ключ Web API в разделе integrations.retroachievements файла config.yaml. Сервер сам сопоставит сыгранные игры, сохранит открытые, пройденные и закрытые на 100% наборы в SQLite и покажет их в Web UI и на итоговых карточках без нагрузки на консоль.</p></details>
             <details class="faq-item"><summary><span>Не изнашивает ли трекер карту памяти microSD?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. В режиме опроса по локальной сети на консоль ничего не ставится. Скрипт HTTPS-пуша читает /run/muos/state из оперативной памяти и держит временные буферы только в /tmp (tmpfs).</p></details>
             <details class="faq-item"><summary><span>Нужно ли подключаться к консоли по SSH для настройки пуша?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Запустите muos-observer pack-muxzip на сервере, скопируйте готовый файл .muxzip в папку /ARCHIVE на карте памяти и установите архив через Archive Manager.</p></details>

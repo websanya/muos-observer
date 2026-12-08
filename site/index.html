@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <title>muos-observer | Playtime, Wrapped &amp; Sleep Stats for muOS</title>
-  <meta name="description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export.">
+  <title>muos-observer | Playtime, Summary Cards &amp; Sleep Stats for muOS</title>
+  <meta name="description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 shareable summary cards (Wrapped style), RetroAchievements, sleep drain telemetry, and Prometheus/Grafana export.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
 
@@ -28,18 +28,18 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="ru_RU">
   <meta property="og:url" content="https://websanya.github.io/muos-observer/">
-  <meta property="og:title" content="muos-observer | Playtime, Wrapped &amp; Sleep Stats for muOS">
-  <meta property="og:description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export.">
+  <meta property="og:title" content="muos-observer | Playtime, Summary Cards &amp; Sleep Stats for muOS">
+  <meta property="og:description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 shareable summary cards (Wrapped style), RetroAchievements, sleep drain telemetry, and Prometheus/Grafana export.">
   <meta property="og:image" content="https://websanya.github.io/muos-observer/og-image.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="muos-observer for muOS Andromeda showing 1080x1350 Gaming Wrapped card, RetroAchievements, and S3 sleep drain telemetry">
+  <meta property="og:image:alt" content="muos-observer for muOS Andromeda showing 1080x1350 shareable summary card, RetroAchievements, and sleep drain telemetry">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="muos-observer | Playtime, Wrapped &amp; Sleep Stats for muOS">
-  <meta name="twitter:description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export.">
+  <meta name="twitter:title" content="muos-observer | Playtime, Summary Cards &amp; Sleep Stats for muOS">
+  <meta name="twitter:description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 shareable summary cards (Wrapped style), RetroAchievements, sleep drain telemetry, and Prometheus/Grafana export.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-observer/og-image.png">
-  <meta name="twitter:image:alt" content="muos-observer for muOS Andromeda showing 1080x1350 Gaming Wrapped card, RetroAchievements, and S3 sleep drain telemetry">
+  <meta name="twitter:image:alt" content="muos-observer for muOS Andromeda showing 1080x1350 shareable summary card, RetroAchievements, and sleep drain telemetry">
 
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png">
@@ -87,8 +87,8 @@
       "@type": "WebPage",
       "@id": "https://websanya.github.io/muos-observer/#webpage",
       "url": "https://websanya.github.io/muos-observer/",
-      "name": "muos-observer | Playtime, Wrapped & Sleep Stats for muOS",
-      "description": "Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export.",
+      "name": "muos-observer | Playtime, Summary Cards & Sleep Stats for muOS",
+      "description": "Self-hosted playtime tracker for muOS Andromeda: 1080x1350 shareable summary cards (Wrapped style), RetroAchievements, sleep drain telemetry, and Prometheus/Grafana export.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://websanya.github.io/muos-observer/#website"
@@ -117,7 +117,7 @@
       ],
       "@id": "https://websanya.github.io/muos-observer/#software",
       "name": "muos-observer",
-      "description": "Self-hosted Go and pure-Go SQLite playtime tracker, RetroAchievements Web API v1 sync, 1080x1350 Gaming Wrapped SVG/PNG card generator, and S3 sleep battery drain telemetry collector (Web UI, Prometheus, Grafana, Zabbix, Loki) for muOS (MustardOS) Andromeda handhelds.",
+      "description": "Self-hosted Go and pure-Go SQLite playtime tracker, RetroAchievements Web API v1 sync, 1080x1350 shareable summary card (Wrapped style) generator, and sleep battery drain telemetry collector (Web UI, Prometheus, Grafana, Zabbix, Loki) for muOS (MustardOS) Andromeda handhelds.",
       "url": "https://websanya.github.io/muos-observer/",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Observability, Retro Gaming Telemetry",
@@ -149,9 +149,9 @@
       ],
       "featureList": [
         "Idempotent playtime tracking from muOS tracker.json stored in local SQLite with zero cloud accounts",
-        "1080x1350 SVG/PNG Gaming Wrapped cards with cover art and 3 visual themes",
+        "1080x1350 SVG/PNG shareable summary cards (Wrapped style) with cover art and 3 visual themes",
         "Built-in RetroAchievements Web API v1 sync for unlocked, beaten, and mastered game progress",
-        "Overnight S3 sleep battery drain measurement in %/h with reboot, charging, and no-RTC guards",
+        "Overnight sleep battery drain measurement in %/h with reboot, charging, and no-RTC guards",
         "Zero handheld microSD writes via LAN RAM polling or /tmp-buffered travel HTTPS push (.muxzip)",
         "Bounded-cardinality Prometheus /metrics, Grafana Infinity presets, Zabbix templates, and Loki logs"
       ],
@@ -190,7 +190,7 @@
           "name": "How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 Gaming Wrapped cards, and measures overnight S3 sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki."
+            "text": "RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 shareable summary cards, and measures overnight sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki."
           }
         },
         {
@@ -203,10 +203,10 @@
         },
         {
           "@type": "Question",
-          "name": "Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure S3 drain?",
+          "name": "Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure sleep drain?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Handhelds drop Wi-Fi in S3 sleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h."
+            "text": "Handhelds drop Wi-Fi while asleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h."
           }
         },
         {
@@ -352,8 +352,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <p class="kicker-pill" data-i18n="hero.kicker">muOS Andromeda 2606.0+, self-hosted</p>
-          <h1 class="hero-title" data-i18n="hero.headline">muos-observer: self-hosted Gaming Wrapped and S3 sleep telemetry for muOS.</h1>
-          <p class="hero-lead" data-i18n="hero.subhead">A 12 MB Go binary or Docker container with local SQLite for muOS (MustardOS) 2606.0 Andromeda+ handhelds. Tracks unlimited playtime sessions, syncs RetroAchievements, builds 1080x1350 Gaming Wrapped cards, and exports overnight S3 battery drain (%/h) to Web UI, Prometheus, Grafana, Zabbix, and Loki with zero microSD writes.</p>
+          <h1 class="hero-title" data-i18n="hero.headline">muos-observer: self-hosted playtime stats, summary cards, and battery tracking for muOS.</h1>
+          <p class="hero-lead" data-i18n="hero.subhead">A 12 MB Go binary or Docker container with local SQLite for muOS (MustardOS) 2606.0 Andromeda+ handhelds. Tracks unlimited playtime, syncs RetroAchievements, builds 1080x1350 Wrapped-style summary cards, and measures overnight sleep drain (%/h) with zero microSD writes.</p>
 
           <ul class="fact-chips" aria-label="Key technical specs">
             <li class="fact-chip chip-jade" data-i18n="hero.facts.0">Cover art + RetroAchievements</li>
@@ -389,7 +389,7 @@
 
           <div class="hw-body">
             <div class="wrapped-stage" id="wrapped-svg-stage" aria-live="polite">
-              <img src="assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Sample 1080x1350 Gaming Wrapped card generated by muos-observer for Anbernic RG40XX H with RetroAchievements and S3 sleep drain" fetchpriority="high" decoding="async">
+              <img src="assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Sample 1080x1350 shareable summary card generated by muos-observer for Anbernic RG40XX H with RetroAchievements and sleep drain" fetchpriority="high" decoding="async">
             </div>
 
             <div class="playground-controls">
@@ -466,7 +466,7 @@
       </div>
     </section>
 
-    <!-- 5. Interactive S3 Sleep Section -->
+    <!-- 5. Interactive Sleep Section -->
     <section id="sleep-telemetry" class="section">
       <div class="container sleep-grid">
         <div class="sleep-copy">
@@ -810,9 +810,9 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
           <div class="faq-col">
             <h2 class="section-title faq-heading" data-i18n="hardwareAndFaq.faqTitle">Common questions</h2>
             <div class="faq-list" id="faq-list">
-            <details class="faq-item" open><summary><span>How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 Gaming Wrapped cards, and measures overnight S3 sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki.</p></details>
+            <details class="faq-item" open><summary><span>How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 shareable summary cards, and measures overnight sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki.</p></details>
             <details class="faq-item"><summary><span>Which muOS handhelds and firmware versions are supported?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API.</p></details>
-            <details class="faq-item"><summary><span>Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure S3 drain?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Handhelds drop Wi-Fi in S3 sleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h.</p></details>
+            <details class="faq-item"><summary><span>Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure sleep drain?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Handhelds drop Wi-Fi while asleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h.</p></details>
             <details class="faq-item"><summary><span>How does RetroAchievements sync work?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and summary cards with zero extra load on the handheld.</p></details>
             <details class="faq-item"><summary><span>Does muos-observer wear down my handheld microSD card?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs.</p></details>
             <details class="faq-item"><summary><span>Do I need SSH access on the handheld to set up HTTPS push?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Run muos-observer pack-muxzip on your server, copy the generated .muxzip to /ARCHIVE on your SD card, and install the archive from Archive Manager.</p></details>

@@ -1,6 +1,6 @@
-# muos-observer: self-hosted Gaming Wrapped and S3 sleep telemetry for muOS.
+# muos-observer: self-hosted playtime stats, summary cards, and battery tracking for muOS.
 
-> A 12 MB Go binary or Docker container with local SQLite for muOS (MustardOS) 2606.0 Andromeda+ handhelds. Tracks unlimited playtime sessions, syncs RetroAchievements, builds 1080x1350 Gaming Wrapped cards, and exports overnight S3 battery drain (%/h) to Web UI, Prometheus, Grafana, Zabbix, and Loki with zero microSD writes.
+> A 12 MB Go binary or Docker container with local SQLite for muOS (MustardOS) 2606.0 Andromeda+ handhelds. Tracks unlimited playtime, syncs RetroAchievements, builds 1080x1350 Wrapped-style summary cards, and measures overnight sleep drain (%/h) with zero microSD writes.
 
 - Canonical page: https://websanya.github.io/muos-observer/
 - GitHub: https://github.com/websanya/muos-observer
@@ -59,13 +59,13 @@ Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled e
 ## Common questions
 
 ### How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?
-RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 Gaming Wrapped cards, and measures overnight S3 sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki.
+RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 shareable summary cards, and measures overnight sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki.
 
 ### Which muOS handhelds and firmware versions are supported?
 Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API.
 
-### Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure S3 drain?
-Handhelds drop Wi-Fi in S3 sleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h.
+### Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure sleep drain?
+Handhelds drop Wi-Fi while asleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h.
 
 ### How does RetroAchievements sync work?
 Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and summary cards with zero extra load on the handheld.
