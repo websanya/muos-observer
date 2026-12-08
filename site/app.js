@@ -426,8 +426,8 @@
   const COPY = {
     en: {
       meta: {
-        title: "muos-observer | Self-hosted Gaming Wrapped and battery telemetry for muOS Andromeda",
-        description: "Self-hosted playtime tracker, 1080x1350 Gaming Wrapped cards with cover art and RetroAchievements, and S3 sleep battery telemetry for muOS Andromeda handhelds."
+        title: "muos-observer | Self-hosted playtime stats, summary cards, and battery tracking for muOS Andromeda",
+        description: "Self-hosted playtime tracker, 1080x1350 shareable summary cards with cover art and RetroAchievements, and sleep battery telemetry for muOS Andromeda handhelds."
       },
       ecosystemStrip: {
         label: "Companion theme",
@@ -439,7 +439,7 @@
       nav: {
         links: {
           wrapped: "Preview",
-          sleep: "S3 Sleep",
+          sleep: "Sleep",
           start: "Start",
           compare: "Compare"
         },
@@ -457,8 +457,8 @@
       },
       hero: {
         kicker: "muOS Andromeda 2606.0+, self-hosted",
-        headline: "Playtime, Gaming Wrapped, and S3 sleep telemetry for your muOS handheld.",
-        subhead: "Runs on your PC, Raspberry Pi, or NAS with local SQLite. Pulls playtime, game cover art, RetroAchievements progress, and battery stats with zero cloud accounts and zero writes to your handheld microSD.",
+        headline: "Playtime stats, shareable summary cards, and battery tracking for your muOS handheld.",
+        subhead: "Runs on your PC, Raspberry Pi, or NAS with local SQLite. Tracks played games, box art, RetroAchievements, and overnight battery drain, then generates 1080x1350 Wrapped-style summary cards with zero cloud accounts and zero writes to your microSD.",
         facts: [
           "Cover art + RetroAchievements",
           "Zero microSD writes",
@@ -472,7 +472,7 @@
         copiedButton: "Copied"
       },
       wrappedPlayground: {
-        eyebrow: "Interactive Wrapped preview",
+        eyebrow: "Interactive summary card",
         deviceLabel: "Handheld",
         periodLabel: "Period",
         styleLabel: "Card style",
@@ -498,14 +498,14 @@
       },
       highlights: [
         {
-          tag: "Wrapped + RA",
-          title: "Box art and RetroAchievements",
-          body: "Syncs unlocked, beaten, and mastered progress from the RetroAchievements Web API v1 and loads game covers on the server into both the Web UI and Wrapped cards."
+          tag: "Cards + RA",
+          title: "Summary cards, box art, and RetroAchievements",
+          body: "Builds 1080x1350 shareable playtime cards (Wrapped style) with game covers and unlocked, beaten, and mastered progress from RetroAchievements Web API v1."
         },
         {
-          tag: "S3 sleep",
+          tag: "Sleep mode",
           title: "Honest battery drain graphs",
-          body: "Measures overnight S3 sleep drain in %/h with reboot and charging guards. Graphs pause cleanly while the handheld sleeps instead of plunging to 0%."
+          body: "Measures overnight sleep drain in %/h with reboot and charging guards. Graphs pause cleanly while the handheld sleeps instead of plunging to 0%."
         },
         {
           tag: "Local first",
@@ -514,7 +514,7 @@
         }
       ],
       sleepPlayground: {
-        eyebrow: "S3 sleep telemetry",
+        eyebrow: "Sleep battery telemetry",
         title: "Built for handhelds that spend most of the day asleep",
         subhead: "Retro handhelds drop Wi-Fi every time you press power. Toggle sleep mode to see how muos-observer avoids false alerts and zero-drop charts.",
         points: [
@@ -542,7 +542,7 @@
             battery: "Battery",
             socTemp: "SoC temp",
             wifi: "Wi-Fi",
-            sleepDrain: "Last S3 sleep drain",
+            sleepDrain: "Last sleep drain",
             nowPlaying: "Now playing"
           },
           awakeValues: {
@@ -563,8 +563,8 @@
           sparklineAwakeBadge: "84%",
           sparklineSleepBadge: "omitted",
           sparklineAwakeCaption: "Active telemetry at 84%. Polled every 20 seconds.",
-          sparklineSleepCaption: "Volatile gauge omitted during S3 sleep; no false drop to 0%.",
-          sparklineGapLabel: "S3 SLEEP GAP",
+          sparklineSleepCaption: "Volatile gauge omitted while sleeping; no false drop to 0%.",
+          sparklineGapLabel: "SLEEP GAP",
           sparklineNeverZero: "0% never emitted",
           sparklineNowLabel: "now",
           metricsSummary: "Inspect raw GET /metrics output",
@@ -586,18 +586,18 @@
               summary: "Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done.",
               bullets: [
                 "Runs locally on port 9477 and discards fake data on exit.",
-                "Lets you click through the Web UI, Wrapped studio, and /metrics before editing YAML.",
+                "Lets you click through the Web UI, summary card studio, and /metrics before editing YAML.",
                 "Zero writes to your disk or handheld."
               ],
               snippetLabel: "Run the in-memory demo",
               snippetKey: "heroDemo",
-              note: "Opens the live dashboard on /, Gaming Wrapped on /wrapped, and Prometheus metrics on /metrics."
+              note: "Opens the live dashboard on /, summary cards on /wrapped, and Prometheus metrics on /metrics."
             },
             real: {
               label: "Run for your handheld",
               summary: "Run one container or the 12 MB static Go binary (Linux/macOS) with a small config.yaml. Embedded SQLite keeps your history on your own machine.",
               bullets: [
-                "No external database, Grafana, or Prometheus required for the Web UI and Wrapped cards.",
+                "No external database, Grafana, or Prometheus required for the Web UI and summary cards.",
                 "Add integrations.retroachievements in config.yaml to sync achievements and covers on the server.",
                 "Prefer no Docker? Grab the 12 MB binary from GitHub Releases and run muos-observer -config config.yaml."
               ],
@@ -749,7 +749,7 @@
             builtin: "JSON files on handheld microSD"
           },
           {
-            label: "Gaming Wrapped and covers",
+            label: "Summary cards and covers",
             observer: "1080x1350 SVG/PNG, cover art, 3 themes",
             retroshelf: "Web shelf and year in review",
             builtin: "None"
@@ -761,7 +761,7 @@
             builtin: "Not tracked"
           },
           {
-            label: "S3 sleep and play drain",
+            label: "Sleep and active battery drain",
             observer: "Measured in %/h with reboot and charging guards",
             retroshelf: "Not tracked",
             builtin: "Not tracked"
@@ -802,7 +802,7 @@
         faqItems: [
           {
             q: "How does RetroAchievements sync work?",
-            a: "Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and Wrapped cards with zero extra load on the handheld."
+            a: "Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and summary cards with zero extra load on the handheld."
           },
           {
             q: "Does muos-observer wear down my handheld microSD card?",
@@ -844,8 +844,8 @@
     },
     ru: {
       meta: {
-        title: "muos-observer | Локальный Gaming Wrapped и телеметрия батареи для muOS Andromeda",
-        description: "Локальный трекер игровых сессий, карточки Gaming Wrapped 1080x1350 с обложками и RetroAchievements, а также замер разряда в режиме сна S3 для консолей на muOS Andromeda."
+        title: "muos-observer | Локальная статистика игр, итоговые карточки и телеметрия батареи для muOS Andromeda",
+        description: "Локальный трекер игровых сессий, итоговые карточки 1080x1350 с обложками и RetroAchievements, а также замер разряда батареи во сне для консолей на muOS Andromeda."
       },
       ecosystemStrip: {
         label: "Парный проект",
@@ -857,7 +857,7 @@
       nav: {
         links: {
           wrapped: "Превью",
-          sleep: "Сон S3",
+          sleep: "Сон и\u00a0батарея",
           start: "Запуск",
           compare: "Сравнение"
         },
@@ -875,8 +875,8 @@
       },
       hero: {
         kicker: "muOS Andromeda 2606.0+, локальный сервер",
-        headline: "Игровое время, Gaming Wrapped и\u00a0телеметрия сна S3 для консоли на muOS.",
-        subhead: "Работает на ПК, Raspberry Pi или NAS с\u00a0локальной базой SQLite. Собирает сессии, обложки игр, прогресс RetroAchievements и\u00a0замеры батареи без облачных аккаунтов и\u00a0без записи на microSD консоли.",
+        headline: "Статистика игр, итоговые карточки и\u00a0контроль батареи для консоли на muOS.",
+        subhead: "Работает на ПК, Raspberry Pi или NAS с\u00a0локальной базой SQLite. Собирает время в\u00a0играх, обложки, достижения RetroAchievements и\u00a0разряд батареи во сне, а\u00a0затем строит итоговые карточки 1080x1350 (как Spotify Wrapped) без облака и\u00a0без записи на microSD.",
         facts: [
           "Обложки + RetroAchievements",
           "Без записи на microSD",
@@ -890,7 +890,7 @@
         copiedButton: "Скопировано"
       },
       wrappedPlayground: {
-        eyebrow: "Интерактивное превью Wrapped",
+        eyebrow: "Интерактивная карточка итогов",
         deviceLabel: "Консоль",
         periodLabel: "Период",
         styleLabel: "Стиль карточки",
@@ -916,14 +916,14 @@
       },
       highlights: [
         {
-          tag: "Wrapped + RA",
-          title: "Обложки игр и\u00a0RetroAchievements",
-          body: "Подтягивает открытые, пройденные и\u00a0закрытые на 100% игры через RetroAchievements Web API v1, а\u00a0обложки кеширует на сервере для Web UI и\u00a0карточек Wrapped."
+          tag: "Итоги + RA",
+          title: "Карточки итогов, обложки и\u00a0RetroAchievements",
+          body: "Строит итоговые карточки 1080x1350 за месяц, год или все время (в\u00a0духе Spotify Wrapped), кеширует обложки игр и\u00a0подтягивает прогресс RetroAchievements через Web API v1."
         },
         {
-          tag: "Сон S3",
+          tag: "Режим сна",
           title: "Честные графики разряда батареи",
-          body: "Считает ночной расход в\u00a0режиме сна S3 в\u00a0%/ч с\u00a0защитой от перезагрузок и\u00a0зарядки. Пока консоль спит, график ставится на паузу вместо провала в\u00a00%."
+          body: "Считает ночной расход во сне в\u00a0%/ч с\u00a0защитой от перезагрузок и\u00a0зарядки. Пока консоль спит, график ставится на паузу вместо провала в\u00a00%."
         },
         {
           tag: "Локально",
@@ -932,7 +932,7 @@
         }
       ],
       sleepPlayground: {
-        eyebrow: "Режим сна S3",
+        eyebrow: "Режим сна и\u00a0батарея",
         title: "Рассчитан на консоли, которые большую часть времени спят",
         subhead: "Консоль отключает Wi-Fi при каждом нажатии кнопки питания. Переключите режим сна, чтобы увидеть, как muos-observer обходится без ложных тревог и\u00a0провалов на графиках.",
         points: [
@@ -960,7 +960,7 @@
             battery: "Батарея",
             socTemp: "Температура SoC",
             wifi: "Сигнал Wi-Fi",
-            sleepDrain: "Разряд в\u00a0режиме сна S3",
+            sleepDrain: "Разряд во сне",
             nowPlaying: "Сейчас запущено"
           },
           awakeValues: {
@@ -981,8 +981,8 @@
           sparklineAwakeBadge: "84%",
           sparklineSleepBadge: "скрыто",
           sparklineAwakeCaption: "Активная телеметрия: заряд 84%, опрос каждые 20 секунд.",
-          sparklineSleepCaption: "В\u00a0режиме сна S3 текущие метрики не отдаются, поэтому на графике нет падения до 0%.",
-          sparklineGapLabel: "ПАУЗА СНА S3",
+          sparklineSleepCaption: "Пока консоль спит, текущие метрики не отдаются, поэтому на графике нет падения до 0%.",
+          sparklineGapLabel: "ПАУЗА ВО СНЕ",
           sparklineNeverZero: "0% не отдается",
           sparklineNowLabel: "сейчас",
           metricsSummary: "Показать сырой вывод GET /metrics",
@@ -1004,18 +1004,18 @@
               summary: "Поднимает временный сервер в\u00a0оперативной памяти с\u00a0тестовыми консолями, обложками и\u00a0RetroAchievements. Конфиг и\u00a0консоль не нужны, остановка по Ctrl+C.",
               bullets: [
                 "Открывается локально на порту 9477 и\u00a0не сохраняет тестовые данные на диск.",
-                "Можно покликать Web UI, генератор карточек Wrapped и\u00a0/metrics до настройки YAML.",
+                "Можно покликать Web UI, конструктор итоговых карточек и\u00a0/metrics до настройки YAML.",
                 "Никаких изменений в\u00a0системе и\u00a0на самой консоли."
               ],
               snippetLabel: "Запуск демо в\u00a0памяти",
               snippetKey: "heroDemo",
-              note: "Откроются дашборд на /, Gaming Wrapped на /wrapped и\u00a0метрики Prometheus на /metrics."
+              note: "Откроются дашборд на /, итоговые карточки на /wrapped и\u00a0метрики Prometheus на /metrics."
             },
             real: {
               label: "Для своей консоли",
               summary: "Запустите один контейнер или статический бинарник на Go (12 МБ, Linux/macOS) с\u00a0коротким config.yaml. Встроенный SQLite хранит историю у\u00a0вас локально.",
               bullets: [
-                "Для Web UI и\u00a0карточек Wrapped не нужны внешняя база данных, Prometheus и\u00a0Grafana.",
+                "Для Web UI и\u00a0итоговых карточек не нужны внешняя база данных, Prometheus и\u00a0Grafana.",
                 "Чтобы подтянуть обложки и\u00a0прогресс RetroAchievements, добавьте блок integrations.retroachievements в\u00a0config.yaml.",
                 "Не хотите Docker? Скачайте бинарник 12 МБ из GitHub Releases и\u00a0запустите muos-observer -config config.yaml."
               ],
@@ -1167,7 +1167,7 @@
             builtin: "JSON-файлы на microSD консоли"
           },
           {
-            label: "Gaming Wrapped и\u00a0обложки",
+            label: "Итоговые карточки и\u00a0обложки",
             observer: "SVG/PNG 1080x1350, обложки, 3 темы",
             retroshelf: "Веб-полка и\u00a0итоги года",
             builtin: "Нет"
@@ -1179,7 +1179,7 @@
             builtin: "Не отслеживается"
           },
           {
-            label: "Разряд в\u00a0режиме сна S3 и\u00a0в\u00a0игре",
+            label: "Разряд батареи во сне и\u00a0в\u00a0игре",
             observer: "Замер в\u00a0%/ч с\u00a0фильтрами перезагрузок и\u00a0зарядки",
             retroshelf: "Не отслеживается",
             builtin: "Не отслеживается"
@@ -1220,7 +1220,7 @@
         faqItems: [
           {
             q: "Как работает синхронизация с\u00a0RetroAchievements?",
-            a: "Укажите свой ник и\u00a0ключ Web API в\u00a0разделе integrations.retroachievements файла config.yaml. Сервер сам сопоставит сыгранные игры, сохранит открытые, пройденные и\u00a0закрытые на 100% наборы в\u00a0SQLite и\u00a0покажет их в\u00a0Web UI и\u00a0на карточках Wrapped без нагрузки на консоль."
+            a: "Укажите свой ник и\u00a0ключ Web API в\u00a0разделе integrations.retroachievements файла config.yaml. Сервер сам сопоставит сыгранные игры, сохранит открытые, пройденные и\u00a0закрытые на 100% наборы в\u00a0SQLite и\u00a0покажет их в\u00a0Web UI и\u00a0на итоговых карточках без нагрузки на консоль."
           },
           {
             q: "Не изнашивает ли трекер карту памяти microSD?",
@@ -1455,7 +1455,7 @@
       '  <text x="80" y="760" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700" letter-spacing="3">TOP SYSTEMS</text>\n' +
       systemRows + "\n" +
       '  <rect x="80" y="1080" width="920" height="114" rx="20" fill="' + pal.stripFill + '" fill-opacity="' + pal.stripOpacity + '" stroke="' + pal.tileStroke + '" stroke-width="' + pal.tileStrokeW + '"/>\n' +
-      '  <text x="116" y="1120" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">S3 SLEEP DRAIN</text>\n' +
+      '  <text x="116" y="1120" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SLEEP DRAIN</text>\n' +
       '  <text x="116" y="1166" fill="' + pal.drainInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">' + escXml(card.sleepDrain) + "</text>\n" +
       '  <text x="436" y="1120" fill="' + pal.mutedInk + '" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SUSPENDS</text>\n' +
       '  <text x="436" y="1166" fill="' + pal.suspendsInk + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">' + card.suspends + "</text>\n" +

@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>muos-observer | Self-hosted Gaming Wrapped and battery telemetry for muOS Andromeda</title>
-  <meta name="description" content="Self-hosted playtime tracker, 1080x1350 Gaming Wrapped cards with cover art and RetroAchievements, and S3 sleep battery telemetry for muOS Andromeda handhelds.">
+  <title>muos-observer | Self-hosted playtime stats, summary cards, and battery tracking for muOS Andromeda</title>
+  <meta name="description" content="Self-hosted playtime tracker, 1080x1350 shareable summary cards with cover art and RetroAchievements, and sleep battery telemetry for muOS Andromeda handhelds.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
 
   <link rel="canonical" href="https://websanya.github.io/muos-observer/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://websanya.github.io/muos-observer/">
-  <meta property="og:title" content="muos-observer | Self-hosted Gaming Wrapped and battery telemetry for muOS Andromeda">
-  <meta property="og:description" content="Self-hosted playtime tracker, 1080x1350 Gaming Wrapped cards with cover art and RetroAchievements, and S3 sleep battery telemetry for muOS Andromeda handhelds.">
+  <meta property="og:title" content="muos-observer | Self-hosted playtime stats, summary cards, and battery tracking for muOS Andromeda">
+  <meta property="og:description" content="Self-hosted playtime tracker, 1080x1350 shareable summary cards with cover art and RetroAchievements, and sleep battery telemetry for muOS Andromeda handhelds.">
   <meta property="og:image" content="https://websanya.github.io/muos-observer/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="muos-observer | Self-hosted Gaming Wrapped and battery telemetry for muOS Andromeda">
-  <meta name="twitter:description" content="Self-hosted playtime tracker, 1080x1350 Gaming Wrapped cards with cover art and RetroAchievements, and S3 sleep battery telemetry for muOS Andromeda.">
+  <meta name="twitter:title" content="muos-observer | Self-hosted playtime stats, summary cards, and battery tracking for muOS Andromeda">
+  <meta name="twitter:description" content="Self-hosted playtime tracker, 1080x1350 shareable summary cards with cover art and RetroAchievements, and sleep battery telemetry for muOS Andromeda.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-observer/og-image.png">
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='24' rx='4' fill='%23272038'/%3E%3Crect x='4' y='6' width='24' height='20' rx='2' fill='%23f4ede0'/%3E%3Crect x='7' y='9' width='18' height='10' rx='1' fill='%23272038'/%3E%3Crect x='9' y='11' width='6' height='6' fill='%23e64d56'/%3E%3Crect x='17' y='13' width='6' height='4' fill='%2328a89a'/%3E%3Crect x='7' y='21' width='5' height='3' fill='%23272038'/%3E%3Crect x='20' y='21' width='2' height='3' fill='%23e64d56'/%3E%3Crect x='23' y='21' width='2' height='3' fill='%232d68d8'/%3E%3C/svg%3E">
@@ -94,7 +94,7 @@
 
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="#wrapped-demo" data-i18n="nav.links.wrapped">Preview</a>
-        <a href="#sleep-telemetry" data-i18n="nav.links.sleep">S3 Sleep</a>
+        <a href="#sleep-telemetry" data-i18n="nav.links.sleep">Sleep</a>
         <a href="#start" data-i18n="nav.links.start">Start</a>
         <a href="#compare" data-i18n="nav.links.compare">Compare</a>
       </nav>
@@ -144,8 +144,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <p class="kicker-pill" data-i18n="hero.kicker">muOS Andromeda 2606.0+, self-hosted</p>
-          <h1 class="hero-title" data-i18n="hero.headline">Playtime, Gaming Wrapped, and S3 sleep telemetry for your muOS handheld.</h1>
-          <p class="hero-lead" data-i18n="hero.subhead">Runs on your PC, Raspberry Pi, or NAS with local SQLite. Pulls playtime, game cover art, RetroAchievements progress, and battery stats with zero cloud accounts and zero writes to your handheld microSD.</p>
+          <h1 class="hero-title" data-i18n="hero.headline">Playtime stats, shareable summary cards, and battery tracking for your muOS handheld.</h1>
+          <p class="hero-lead" data-i18n="hero.subhead">Runs on your PC, Raspberry Pi, or NAS with local SQLite. Tracks played games, box art, RetroAchievements, and overnight battery drain, then generates 1080x1350 Wrapped-style summary cards with zero cloud accounts and zero writes to your microSD.</p>
 
           <ul class="fact-chips" aria-label="Key technical specs">
             <li class="fact-chip chip-jade" data-i18n="hero.facts.0">Cover art + RetroAchievements</li>
@@ -174,7 +174,7 @@
           <div class="hw-bar">
             <div class="hw-bar-left">
               <span class="hw-led led-jade" aria-hidden="true"></span>
-              <span class="hw-bar-eyebrow" id="wrapped-heading" data-i18n="wrappedPlayground.eyebrow">Interactive Wrapped preview</span>
+              <span class="hw-bar-eyebrow" id="wrapped-heading" data-i18n="wrappedPlayground.eyebrow">Interactive summary card</span>
             </div>
             <span class="hw-bar-tag">1080x1350 SVG</span>
           </div>
@@ -238,14 +238,14 @@
       <div class="container">
         <div class="highlights-grid">
           <article class="panel-card highlight-card">
-            <span class="mono-pill pill-accent" data-i18n="highlights.0.tag">Wrapped + RA</span>
-            <h2 data-i18n="highlights.0.title">Box art and RetroAchievements</h2>
-            <p data-i18n="highlights.0.body">Syncs unlocked, beaten, and mastered progress from the RetroAchievements Web API v1 and loads game covers on the server into both the Web UI and Wrapped cards.</p>
+            <span class="mono-pill pill-accent" data-i18n="highlights.0.tag">Cards + RA</span>
+            <h2 data-i18n="highlights.0.title">Summary cards, box art, and RetroAchievements</h2>
+            <p data-i18n="highlights.0.body">Builds 1080x1350 shareable playtime cards (Wrapped style) with game covers and unlocked, beaten, and mastered progress from RetroAchievements Web API v1.</p>
           </article>
           <article class="panel-card highlight-card">
-            <span class="mono-pill pill-jade" data-i18n="highlights.1.tag">S3 sleep</span>
+            <span class="mono-pill pill-jade" data-i18n="highlights.1.tag">Sleep mode</span>
             <h2 data-i18n="highlights.1.title">Honest battery drain graphs</h2>
-            <p data-i18n="highlights.1.body">Measures overnight S3 sleep drain in %/h with reboot and charging guards. Graphs pause cleanly while the handheld sleeps instead of plunging to 0%.</p>
+            <p data-i18n="highlights.1.body">Measures overnight sleep drain in %/h with reboot and charging guards. Graphs pause cleanly while the handheld sleeps instead of plunging to 0%.</p>
           </article>
           <article class="panel-card highlight-card">
             <span class="mono-pill pill-cobalt" data-i18n="highlights.2.tag">Local first</span>
@@ -256,11 +256,11 @@
       </div>
     </section>
 
-    <!-- 5. Interactive S3 Sleep Section (Streamlined) -->
+    <!-- 5. Interactive Sleep Section (Streamlined) -->
     <section id="sleep-telemetry" class="section">
       <div class="container sleep-grid">
         <div class="sleep-copy">
-          <p class="eyebrow" data-i18n="sleepPlayground.eyebrow">S3 sleep telemetry</p>
+          <p class="eyebrow" data-i18n="sleepPlayground.eyebrow">Sleep battery telemetry</p>
           <h2 class="section-title" data-i18n="sleepPlayground.title">Built for handhelds that spend most of the day asleep</h2>
           <p class="section-subhead" data-i18n="sleepPlayground.subhead">Retro handhelds drop Wi-Fi every time you press power. Toggle sleep mode to see how muos-observer avoids false alerts and zero-drop charts.</p>
 
@@ -314,7 +314,7 @@
                 <dd data-sleep-field="wifi">-42 dBm</dd>
               </div>
               <div class="kv-item">
-                <dt data-i18n="sleepPlayground.widget.fields.sleepDrain">Last S3 sleep drain</dt>
+                <dt data-i18n="sleepPlayground.widget.fields.sleepDrain">Last sleep drain</dt>
                 <dd data-sleep-field="sleepDrain">0.41%/h</dd>
               </div>
               <div class="kv-item kv-wide">
@@ -388,7 +388,7 @@
                   </button>
                 </div>
                 <pre class="terminal-code"><code id="run-code"></code></pre>
-                <p class="terminal-note" id="run-note">Opens the live dashboard on /, Gaming Wrapped on /wrapped, and Prometheus metrics on /metrics.</p>
+                <p class="terminal-note" id="run-note">Opens the live dashboard on /, summary cards on /wrapped, and Prometheus metrics on /metrics.</p>
               </div>
             </div>
           </div>

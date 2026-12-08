@@ -8,7 +8,7 @@
 [![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-`muos-observer` tracks playtime, builds Gaming Wrapped cards, and collects battery telemetry from handhelds on muOS Andromeda 2606.0 or newer. Everything stays in a local SQLite database on your machine, with no cloud accounts. Telemetry collection makes zero microSD writes on the handheld.
+`muos-observer` tracks playtime, builds shareable 1080x1350 summary cards (Wrapped style), and collects battery telemetry from handhelds on muOS Andromeda 2606.0 or newer. Everything stays in a local SQLite database on your machine, with no cloud accounts. Telemetry collection makes zero microSD writes on the handheld.
 
 Browse the interactive preview and documentation at [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/).
 
@@ -32,10 +32,10 @@ The built-in Web UI on `/` switches between NeoRetro Daylight and Midnight, show
   </picture>
 </p>
 
-The standalone Prometheus and Grafana dashboard ([dashboards/grafana-prometheus-only.json](dashboards/grafana-prometheus-only.json)) plots clean gaps during S3 sleep instead of dropping to `0%` battery or `0 °C`, alongside validated sleep drain rates and SQLite Top Games via Infinity:
+The standalone Prometheus and Grafana dashboard ([dashboards/grafana-prometheus-only.json](dashboards/grafana-prometheus-only.json)) plots clean gaps while the handheld sleeps instead of dropping to `0%` battery or `0 °C`, alongside validated sleep drain rates and SQLite Top Games via Infinity:
 
 <p align="center">
-  <img src="docs/assets/grafana-dashboard.png" alt="muos-observer Prometheus and Grafana dashboard with S3 sleep gaps" width="840">
+  <img src="docs/assets/grafana-dashboard.png" alt="muos-observer Prometheus and Grafana dashboard with clean sleep gaps" width="840">
 </p>
 
 ## Try it in 10 seconds
@@ -49,7 +49,7 @@ docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
 Open these URLs in your browser:
 
 - `http://localhost:9477/` shows the live handheld dashboard and top games.
-- `http://localhost:9477/wrapped` displays the Gaming Wrapped card with period filters and PNG download.
+- `http://localhost:9477/wrapped` displays the shareable 1080x1350 summary card with period filters and PNG download.
 - `http://localhost:9477/metrics` exports the Prometheus metrics output.
 
 ## Choose your stack
@@ -90,7 +90,7 @@ See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx and Caddy reverse-proxy c
 
 - Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently. `muos-observer` merges legacy pre-Andromeda folder prefixes such as `FC` into `Nintendo NES - Famicom`, applies custom `system_aliases`, and builds 1080x1350 SVG and PNG Wrapped cards in NeoRetro Midnight, NeoRetro Daylight, or Classic Dark themes for all time, a year, a month, or the last 30 days.
 - Server-side artwork and RetroAchievements sync add game covers, achievement progress, and mastered counts to the Web UI and Wrapped cards without sending images from the handheld. Covers load from local muOS catalogues via `artwork.local_dir` or sync through `integrations.retroachievements` (RetroAchievements Web API v1).
-- `muos-observer` tracks battery drain across OS-native shutdown-to-boot drops (`power.off_delta`), active play, and live S3 sleep in `%/h`. Sleep math excludes reboots, charging cycles, and offline play.
+- `muos-observer` tracks battery drain across OS-native shutdown-to-boot drops (`power.off_delta`), active play, and overnight sleep (`suspend-to-RAM`) in `%/h`. Sleep math excludes reboots, charging cycles, and offline play.
 - Handhelds without an RTC battery boot with wrong clocks before NTP syncs. `muos-observer` detects skew in both directions against `max_clock_skew` and falls back to monotonic `uptime` so live handhelds don't trigger false stale alerts.
 - When a handheld sleeps, `/metrics` omits volatile gauges and Zabbix discards `null` values. Charts show gaps instead of fake drops to 0% or 0 °C.
 - Game titles, hostnames, IPs, and Wi-Fi SSIDs never enter Prometheus labels, Loki stream labels, or Zabbix discovery keys.

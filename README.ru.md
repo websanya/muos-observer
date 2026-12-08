@@ -8,7 +8,7 @@
 [![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-`muos-observer` считает игровое время, строит карточки Gaming Wrapped и собирает телеметрию батареи с портативных консолей на muOS Andromeda 2606.0 или новее. Данные лежат в локальной базе SQLite на вашем сервере. Облачные аккаунты не нужны, а на карту microSD консоли при сборе телеметрии ничего не пишется.
+`muos-observer` считает игровое время, строит итоговые карточки 1080x1350 (в стиле Spotify Wrapped) и собирает телеметрию батареи с портативных консолей на muOS Andromeda 2606.0 или новее. Данные лежат в локальной базе SQLite на вашем сервере. Облачные аккаунты не нужны, а на карту microSD консоли при сборе телеметрии ничего не пишется.
 
 Посмотрите интерактивное превью и документацию на сайте [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/?lang=ru).
 
@@ -32,10 +32,10 @@
   </picture>
 </p>
 
-Отдельный дашборд для Prometheus и Grafana ([dashboards/grafana-prometheus-only.json](dashboards/grafana-prometheus-only.json)) рисует разрывы во время сна S3 вместо ложных падений до `0%` заряда или `0 °C`, считает скорость разряда во сне и подтягивает таблицу игр из SQLite через Infinity:
+Отдельный дашборд для Prometheus и Grafana ([dashboards/grafana-prometheus-only.json](dashboards/grafana-prometheus-only.json)) рисует разрывы во время сна вместо ложных падений до `0%` заряда или `0 °C`, считает скорость разряда во сне и подтягивает таблицу игр из SQLite через Infinity:
 
 <p align="center">
-  <img src="docs/assets/grafana-dashboard.png" alt="Дашборд muos-observer в Grafana с разрывами во сне S3" width="840">
+  <img src="docs/assets/grafana-dashboard.png" alt="Дашборд muos-observer в Grafana с разрывами во время сна" width="840">
 </p>
 
 ## Попробуйте за 10 секунд
@@ -49,7 +49,7 @@ docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
 Откройте в браузере:
 
 - `http://localhost:9477/` показывает состояние консоли и топ игр.
-- `http://localhost:9477/wrapped` выводит карточку Gaming Wrapped с фильтрами по периодам и скачиванием PNG.
+- `http://localhost:9477/wrapped` выводит итоговую карточку 1080x1350 с фильтрами по периодам и скачиванием PNG.
 - `http://localhost:9477/metrics` отдает метрики Prometheus.
 
 ## Выберите свой стек
@@ -90,7 +90,7 @@ muos-observer pack-muxzip \
 
 - Встроенная база SQLite на чистом Go идемпотентно импортирует сессии из `tracker.json`. `muos-observer` сводит устаревшие префиксы каталогов вроде `FC` к `Nintendo NES - Famicom`, применяет пользовательский словарь `system_aliases` и строит карточки Wrapped 1080x1350 в SVG и PNG (NeoRetro Midnight, NeoRetro Daylight или Classic Dark) за все время, год, месяц или последние 30 дней.
 - Локальный каталог обложек `artwork.local_dir` и синхронизация с RetroAchievements Web API v1 через `integrations.retroachievements` добавляют в Web UI и на карточки Wrapped бокс-арты игр, прогресс достижений и число освоенных (mastered) игр без передачи картинок с консоли.
-- `muos-observer` считает системный разряд между выключением и включением через `power.off_delta`, расход в активной игре и скорость разряда во сне S3 в `%/ч`. При расчете разряда во сне исключаются перезагрузки, циклы зарядки и время игры в офлайне.
+- `muos-observer` считает системный разряд между выключением и включением через `power.off_delta`, расход в активной игре и скорость разряда в спящем режиме (`suspend-to-RAM`) в `%/ч`. При расчете разряда во сне исключаются перезагрузки, циклы зарядки и время игры в офлайне.
 - Консоли без батарейки RTC загружаются с неверным временем до синхронизации по NTP. `muos-observer` отслеживает расхождение в обе стороны относительно `max_clock_skew` и переключается на монотонный `uptime`, чтобы живая консоль не давала ложных срабатываний.
 - Когда консоль спит, `/metrics` опускает текущие метрики, а Zabbix отбрасывает значения `null`. На графиках видны разрывы вместо ложных падений до 0% или 0 °C.
 - Названия игр, имена хостов, IP-адреса и Wi-Fi SSID никогда не попадают в лейблы Prometheus, лейблы потоков Loki или ключи обнаружения Zabbix.
