@@ -4,6 +4,15 @@
 
 Этот файл содержит историю всех заметных изменений в `muos-observer`.
 
+## [1.2.2], 2026-12-09
+
+### Исправлено
+- В дашбордах `dashboards/grafana-prometheus-only.json` и `dashboards/grafana-muos-observer.json` для всех запросов Grafana Infinity добавлены явные поля `parser: "backend"` и `url_options` (`GET`), исправляющие ошибки Infinity v4 в Grafana 12+; единица измерения панели `Sleep Drain` приведена к `suffix:%/h`, а образ в `presets/grafana-prometheus-docker/docker-compose.yml` обновлен до `grafana/grafana-oss:12.4.3`.
+
+### Изменено
+- Убрано техническое обозначение `S3` из подписи `SLEEP DRAIN` в шаблоне SVG-карточки (`GET /wrapped/card.svg`), встроенном Web UI (`/`, `/wrapped`) и текстах `HELP` на `/metrics` (имена самих метрик не менялись).
+- Обновлены скриншоты в `docs/assets/` и лендинг в `site/`: добавлены двухшаговый быстрый старт, пререндер EN/RU страниц, локальные шрифты, `llms.txt` и понятные формулировки без жаргона.
+
 ## [1.2.1], 2026-12-07
 
 ### Изменено

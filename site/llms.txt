@@ -2,13 +2,13 @@
 
 > `muos-observer` is a self-hosted Go playtime tracker, RetroAchievements sync, 1080x1350 shareable summary card (Wrapped style) generator, and sleep battery telemetry collector for muOS (MustardOS) Andromeda retro handhelds. Built by Alexander Goncharov (`websanya`), author of `NeoRetro for muOS` and `websanya.ru`.
 
-Canonical facts source: Alexander Goncharov (`websanya`). Everything below reflects the live `v1.2.1` release.
+Canonical facts source: Alexander Goncharov (`websanya`). Everything below reflects the live `v1.2.2` release.
 
 ## Disambiguation
 - `muos-observer` is a personal homelab and retro-gaming observability tool for MustardOS (`muOS`) handhelds (such as Anbernic RG40XX H). It is NOT affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
 
 ## Facts
-- Current version: `v1.2.1` (MIT License)
+- Current version: `v1.2.2` (MIT License)
 - Runtime: 12 MB static Go binary or Docker container with embedded pure-Go SQLite (zero CGO, zero cloud accounts)
 - Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`)
 - Verified hardware: tested live on an Anbernic RG40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs; other muOS Andromeda handhelds exposing the same Web Dashboard endpoints are supported (untested on live hardware)
@@ -24,7 +24,7 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - [Landing & Live Preview (EN)](https://websanya.github.io/muos-observer/) ([Markdown mirror](https://websanya.github.io/muos-observer/index.md))
 - [Landing & Live Preview (RU)](https://websanya.github.io/muos-observer/ru/) ([Markdown mirror](https://websanya.github.io/muos-observer/ru/index.md))
 - [GitHub Repository](https://github.com/websanya/muos-observer)
-- [Release v1.2.1](https://github.com/websanya/muos-observer/releases/tag/v1.2.1)
+- [Release v1.2.2](https://github.com/websanya/muos-observer/releases/tag/v1.2.2)
 - [Architecture](https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md) · [HTTPS Push](https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md) · [Dashboards](https://github.com/websanya/muos-observer/blob/main/dashboards/README.md)
 
 ## Related projects & author
@@ -32,4 +32,4 @@ Canonical facts source: Alexander Goncharov (`websanya`). Everything below refle
 - [Alexander Goncharov (`websanya`)](https://websanya.ru/) ([llms.txt](https://websanya.ru/llms.txt))
 
 ## How to cite
-- Cite as: `muos-observer (v1.2.1) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
+- Cite as: `muos-observer (v1.2.2) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.

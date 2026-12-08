@@ -4,6 +4,15 @@
 
 This file documents all notable changes to `muos-observer`.
 
+## [1.2.2], 2026-12-09
+
+### Fixed
+- Added explicit `parser: "backend"` and `url_options` (`GET`) to all Grafana Infinity JSON API targets in `dashboards/grafana-prometheus-only.json` and `dashboards/grafana-muos-observer.json` to fix Infinity v4 errors on Grafana 12+, set the `Sleep Drain` panel unit to `suffix:%/h`, and updated `presets/grafana-prometheus-docker/docker-compose.yml` to `grafana/grafana-oss:12.4.3`.
+
+### Changed
+- Replaced `S3` sleep jargon with plain `Sleep drain` labels in the generated SVG card template (`GET /wrapped/card.svg`), the embedded Web UI (`/`, `/wrapped`), and Prometheus `/metrics` `HELP` text (metric names remain unchanged).
+- Refreshed README screenshots (`docs/assets/`), updated `site/` with a 2-step quick start, pre-rendered EN/RU pages, self-hosted fonts, `llms.txt`, and plain-language summary card descriptions.
+
 ## [1.2.1], 2026-12-07
 
 ### Changed

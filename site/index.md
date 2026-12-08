@@ -4,7 +4,7 @@
 
 - Canonical page: https://websanya.github.io/muos-observer/
 - GitHub: https://github.com/websanya/muos-observer
-- Release `v1.2.1`: https://github.com/websanya/muos-observer/releases/tag/v1.2.1
+- Release `v1.2.2`: https://github.com/websanya/muos-observer/releases/tag/v1.2.2
 - `llms.txt`: https://websanya.github.io/muos-observer/llms.txt
 
 ## Highlights
