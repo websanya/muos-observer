@@ -124,8 +124,8 @@ func RenderPrometheusMetrics(snap model.FleetSnapshot) string {
 		addInt64("muos_power_off_duration_seconds", "Last shutdown-to-boot off duration in seconds.", shortLbl, v.PowerOffDurationS)
 		addInt("muos_power_off_delta_percent", "Battery percentage delta across last shutdown-to-boot.", shortLbl, v.PowerOffDeltaPct)
 
-		addFloat("muos_analytics_sleep_drain_percent", "Last measured S3 sleep battery drop in percent.", shortLbl, v.SleepDrainPct)
-		addFloat("muos_analytics_sleep_drain_rate_pct_per_hour", "Last measured S3 sleep battery drain rate (%/h).", shortLbl, v.SleepDrainRatePctPerH)
+		addFloat("muos_analytics_sleep_drain_percent", "Last measured sleep battery drop in percent.", shortLbl, v.SleepDrainPct)
+		addFloat("muos_analytics_sleep_drain_rate_pct_per_hour", "Last measured sleep battery drain rate (%/h).", shortLbl, v.SleepDrainRatePctPerH)
 		addFloat("muos_analytics_play_drain_rate_pct_per_hour", "Last measured active play battery drain rate (%/h).", shortLbl, v.PlayDrainRatePctPerH)
 
 		if dev.Integrity != nil {

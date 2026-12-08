@@ -607,7 +607,7 @@ var wrappedCardTmpl = template.Must(template.New("wrapped_card").Parse(`<svg xml
 
   <!-- Hardware & Roaming strip -->
   <rect x="80" y="1080" width="920" height="114" rx="20" fill="{{.Palette.StripFill}}" fill-opacity="{{.Palette.StripOpacity}}" stroke="{{.Palette.TileStroke}}" stroke-width="{{.Palette.TileStrokeW}}"/>
-  <text x="116" y="1120" fill="{{.Palette.MutedInk}}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">S3 SLEEP DRAIN</text>
+  <text x="116" y="1120" fill="{{.Palette.MutedInk}}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SLEEP DRAIN</text>
   <text x="116" y="1166" fill="{{.Palette.DrainInk}}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">{{.SleepDrain}}</text>
 
   <text x="436" y="1120" fill="{{.Palette.MutedInk}}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SUSPENDS</text>

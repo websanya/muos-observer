@@ -76,7 +76,7 @@
 
   
   <rect x="80" y="1080" width="920" height="114" rx="20" fill="#ede3d1" fill-opacity="1" stroke="#272038" stroke-width="2.5"/>
-  <text x="116" y="1120" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">S3 SLEEP DRAIN</text>
+  <text x="116" y="1120" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SLEEP DRAIN</text>
   <text x="116" y="1166" fill="#9a6200" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700">0.41%/h</text>
 
   <text x="436" y="1120" fill="#6a607a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" letter-spacing="2">SUSPENDS</text>
