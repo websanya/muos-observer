@@ -40,7 +40,7 @@ The standalone Prometheus and Grafana dashboard ([dashboards/grafana-prometheus-
 
 ## Try it in 10 seconds
 
-Start the built-in demo with sample handheld data and no config file:
+Want to preview the UI without a handheld or config file? The `demo` subcommand starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements (zero disk writes, stop with `Ctrl+C`):
 
 ```bash
 docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo

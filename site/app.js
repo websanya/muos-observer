@@ -362,6 +362,7 @@
 
   const CODE_SNIPPETS = {
     heroDemo: "docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo",
+    lanProbe: "muos-observer probe -url http://192.168.1.50",
     packMuxzip:
       "muos-observer pack-muxzip \\\n" +
       "  -config /etc/muos-observer/config.yaml \\\n" +
@@ -415,7 +416,6 @@
   };
 
   const STACK_SNIPPET_MAP = {
-    webui: "stackWebui",
     prometheus: "stackPrometheus",
     zabbix: "stackZabbix",
     pushloki: "stackPushLoki"
@@ -427,7 +427,7 @@
     en: {
       meta: {
         title: "muos-observer | Self-hosted Gaming Wrapped and battery telemetry for muOS Andromeda",
-        description: "Self-hosted playtime tracker, 1080x1350 Gaming Wrapped card generator, and S3 sleep battery telemetry for retro handhelds running muOS Andromeda."
+        description: "Self-hosted playtime tracker, 1080x1350 Gaming Wrapped cards with cover art and RetroAchievements, and S3 sleep battery telemetry for muOS Andromeda handhelds."
       },
       ecosystemStrip: {
         label: "Companion theme",
@@ -438,9 +438,9 @@
       },
       nav: {
         links: {
-          wrapped: "Wrapped Demo",
-          sleep: "Sleep Telemetry",
-          stacks: "Stacks",
+          wrapped: "Preview",
+          sleep: "S3 Sleep",
+          start: "Start",
           compare: "Compare"
         },
         themeLabel: "Theme",
@@ -456,33 +456,30 @@
         githubLabel: "GitHub"
       },
       hero: {
-        kicker: "muOS Andromeda 2606.0+, static Go binary",
-        headline: "Track every hour you play and every percent your battery loses in S3 sleep.",
-        subhead: "muos-observer collects playtime, S3 sleep drain, and device telemetry from your muOS handheld into local SQLite, then builds 1080x1350 Gaming Wrapped cards. Your data stays on your hardware with zero writes to the handheld microSD.",
+        kicker: "muOS Andromeda 2606.0+, self-hosted",
+        headline: "Playtime, Gaming Wrapped, and S3 sleep telemetry for your muOS handheld.",
+        subhead: "Runs on your PC, Raspberry Pi, or NAS with local SQLite. Pulls playtime, game cover art, RetroAchievements progress, and battery stats with zero cloud accounts and zero writes to your handheld microSD.",
         facts: [
-          "12 MB static Go binary",
+          "Cover art + RetroAchievements",
           "Zero microSD writes",
-          "5 KB BusyBox push script"
+          "12 MB Go binary or Docker"
         ],
-        ctaPrimary: "Run the Docker demo",
-        ctaSecondary: "Install without SSH",
+        ctaPrimary: "How to run it",
         ctaRepo: "View on GitHub",
-        demoLabel: "Start the built-in demo with sample handheld data (no config file needed)",
+        demoHintPrefix: "No handheld handy?",
+        demoHintLink: "Try the 1-command Docker demo below.",
         copyButton: "Copy",
-        copiedButton: "Copied",
-        demoEndpoints: "Opens the live dashboard on /, Gaming Wrapped on /wrapped, and Prometheus metrics on /metrics."
+        copiedButton: "Copied"
       },
       wrappedPlayground: {
-        eyebrow: "Interactive preview",
-        title: "Gaming Wrapped cards built from your own database",
-        subhead: "Switch handhelds, periods, and card styles to preview the 1080x1350 vector card with cover art and RetroAchievements progress.",
+        eyebrow: "Interactive Wrapped preview",
         deviceLabel: "Handheld",
         periodLabel: "Period",
         styleLabel: "Card style",
         devices: {
-          rg40xxh: "Anbernic RG40XX H",
-          rg35xxsp: "Anbernic RG35XX SP",
-          all: "All handhelds"
+          rg40xxh: "RG40XX H",
+          rg35xxsp: "RG35XX SP",
+          all: "All"
         },
         periods: {
           all: "All time",
@@ -494,68 +491,73 @@
           daylight: "NeoRetro Daylight",
           default: "Classic Dark"
         },
-        downloadSvg: "Download SVG",
+        downloadSvg: "SVG",
         downloadPng: "Download PNG, 1080x1350",
         syntheticNote: "Sample data matching muos-observer v1.2.1 output.",
         periodHistoryNote: "Period view counts dated sessions only. Legacy totals without session history are excluded."
       },
+      highlights: [
+        {
+          tag: "Wrapped + RA",
+          title: "Box art and RetroAchievements",
+          body: "Syncs unlocked, beaten, and mastered progress from the RetroAchievements Web API v1 and loads game covers on the server into both the Web UI and Wrapped cards."
+        },
+        {
+          tag: "S3 sleep",
+          title: "Honest battery drain graphs",
+          body: "Measures overnight S3 sleep drain in %/h with reboot and charging guards. Graphs pause cleanly while the handheld sleeps instead of plunging to 0%."
+        },
+        {
+          tag: "Local first",
+          title: "One binary, zero microSD wear",
+          body: "Runs as a 12 MB static Go binary or Docker container with embedded SQLite. Reads handheld state from RAM only and never writes to the SD card."
+        }
+      ],
       sleepPlayground: {
         eyebrow: "S3 sleep telemetry",
         title: "Built for handhelds that spend most of the day asleep",
-        subhead: "Retro handhelds drop Wi-Fi every time you press the power button. Toggle sleep mode to see how muos-observer avoids false alerts and zero-drop charts.",
+        subhead: "Retro handhelds drop Wi-Fi every time you press power. Toggle sleep mode to see how muos-observer avoids false alerts and zero-drop charts.",
         points: [
           {
-            title: "Clean chart gaps instead of zero drops",
-            body: "When a handheld enters S3 sleep, Prometheus omits volatile gauges and Zabbix discards null fields. Graphs pause cleanly instead of dropping to 0% battery or 0°C."
+            title: "Clean chart gaps instead of 0% drops",
+            body: "Volatile gauges are omitted in Prometheus and discarded in Zabbix while sleeping."
           },
           {
             title: "Guarded sleep drain math",
-            body: "When a device comes back online, muos-observer checks discharging state, continuous uptime, and tracker deltas across a 30-minute to 72-hour window before recording %/h sleep drain."
+            body: "Excludes reboots, charging cycles, and offline play before recording %/h sleep drain."
           },
           {
-            title: "Clock-skew safety without an RTC",
-            body: "Boards without a clock battery often boot with stale timestamps before NTP syncs. A 60-second symmetric clock-skew guard falls back to monotonic uptime so live devices stay valid."
+            title: "Safe on boards without an RTC",
+            body: "Falls back to monotonic uptime when the handheld clock lags before NTP syncs."
           }
         ],
         widget: {
           title: "Live handheld state",
-          deviceMeta: "rg40xxh, Anbernic RG40XX H, muOS 2606.0_ANDROMEDA",
+          deviceMeta: "rg40xxh, Anbernic RG40XX H, muOS 2606.0",
           toggleToSleep: "Simulate sleep",
           toggleToWake: "Wake up",
           statusOnline: "Online",
           statusSleeping: "Sleeping",
           fields: {
-            site: "Site",
             battery: "Battery",
             socTemp: "SoC temp",
             wifi: "Wi-Fi",
-            uptime: "Uptime",
-            lastSeen: "Last seen",
-            nowPlaying: "Now playing",
-            sqliteHistory: "SQLite history",
-            sleepDrain: "Last S3 sleep drain"
+            sleepDrain: "Last S3 sleep drain",
+            nowPlaying: "Now playing"
           },
           awakeValues: {
-            site: "home",
             battery: "84%, discharging",
             socTemp: "49.8°C",
             wifi: "-42 dBm",
-            uptime: "1h 24m",
-            lastSeen: "just now",
-            nowPlaying: "Metroid Fusion on mgba",
-            sqliteHistory: "38.6h kept",
-            sleepDrain: "0.41%/h"
+            sleepDrain: "0.41%/h",
+            nowPlaying: "Metroid Fusion on mgba"
           },
           sleepingValues: {
-            site: "home",
             battery: "omitted, last 84%",
             socTemp: "omitted",
             wifi: "omitted",
-            uptime: "omitted",
-            lastSeen: "14m ago",
-            nowPlaying: "Idle, session closed",
-            sqliteHistory: "38.6h kept",
-            sleepDrain: "0.41%/h"
+            sleepDrain: "0.41%/h",
+            nowPlaying: "Idle, session closed"
           },
           sparklineTitle: "Battery percentage over 12 hours",
           sparklineAwakeBadge: "84%",
@@ -565,82 +567,81 @@
           sparklineGapLabel: "S3 SLEEP GAP",
           sparklineNeverZero: "0% never emitted",
           sparklineNowLabel: "now",
-          metricsTitle: "GET /metrics output",
+          metricsSummary: "Inspect raw GET /metrics output",
           metricsAwakeCount: "13 series",
           metricsSleepCount: "8 series",
           metricsAwakeAnnotation: "Handheld reachable and valid. All hardware gauges exported.",
           metricsSleepingAnnotation: "Volatile gauges omitted while sleeping. Presence, last seen timestamp, and offline class remain."
         }
       },
-      transport: {
-        eyebrow: "Transport and handheld install",
-        title: "Pull on your LAN or push from any Wi-Fi without touching the microSD card",
-        subhead: "Use zero-install HTTP polling at home, send compressed HTTPS pushes on the road, or combine both modes.",
-        modes: [
-          {
-            badge: "Zero install",
-            title: "Multi-site LAN pull",
-            summary: "muos-observer polls the built-in muOS Andromeda Web Dashboard endpoints on your local network or VPN. Nothing is installed on the handheld.",
-            bullets: [
-              "Polls status.json, detail.json, and tracker.json over HTTP.",
-              "Follows your handheld across home, office, and VPN subnets in priority order.",
-              "Disables persistent HTTP connections so S3 suspends never leave hung sockets."
-            ]
-          },
-          {
-            badge: "5 KB BusyBox script",
-            title: "Anywhere HTTPS push",
-            summary: "A POSIX shell script in MUOS/init reads state from RAM and posts 1 KB gzip payloads over HTTPS port 443 from hotels or mobile hotspots.",
-            bullets: [
-              "Buffers payloads in /tmp tmpfs for zero microSD card writes.",
-              "Skips immediately when Wi-Fi is off and sends tracker.json only on hash changes.",
-              "Verifies per-device SHA-256 Bearer tokens, 1 MiB compressed / 4 MiB unpacked payload limits, and hardware identity."
-            ]
-          }
-        ],
-        muxzip: {
-          title: "Install on your handheld without SSH",
-          subhead: "Generate a device-specific .muxzip archive on your server with the ingest URL and Bearer token baked in.",
-          commandLabel: "Build the archive on your server",
-          steps: [
-            {
-              step: "01",
-              title: "Generate the .muxzip",
-              body: "Run pack-muxzip on your server to bundle muos-observer-push.sh and your private muos-observer.env inside one archive."
+      start: {
+        eyebrow: "Quick start",
+        title: "Start in two steps",
+        subhead: "Run a throwaway demo first to see the UI with fake data, or connect your real muOS handheld in a couple of minutes.",
+        step1: {
+          title: "Run muos-observer on your PC, Raspberry Pi, or NAS",
+          tabs: {
+            demo: {
+              label: "Try demo (no handheld)",
+              summary: "Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done.",
+              bullets: [
+                "Runs locally on port 9477 and discards fake data on exit.",
+                "Lets you click through the Web UI, Wrapped studio, and /metrics before editing YAML.",
+                "Zero writes to your disk or handheld."
+              ],
+              snippetLabel: "Run the in-memory demo",
+              snippetKey: "heroDemo",
+              note: "Opens the live dashboard on /, Gaming Wrapped on /wrapped, and Prometheus metrics on /metrics."
             },
-            {
-              step: "02",
-              title: "Install via Archive Manager",
-              body: "Copy the file to /ARCHIVE on your SD card. Open Applications, select Archive Manager on the handheld, and install the archive."
-            },
-            {
-              step: "03",
-              title: "Enable services and reboot",
-              body: "Turn on Web Dashboard and User Init Scripts in Configuration, then reboot. Verified on single-SD and dual-SD setups."
+            real: {
+              label: "Run for your handheld",
+              summary: "Run one container or the 12 MB static Go binary (Linux/macOS) with a small config.yaml. Embedded SQLite keeps your history on your own machine.",
+              bullets: [
+                "No external database, Grafana, or Prometheus required for the Web UI and Wrapped cards.",
+                "Add integrations.retroachievements in config.yaml to sync achievements and covers on the server.",
+                "Prefer no Docker? Grab the 12 MB binary from GitHub Releases and run muos-observer -config config.yaml."
+              ],
+              snippetLabel: "Run with persistent SQLite",
+              snippetKey: "stackWebui",
+              note: "Mounts /var/lib/muos-observer for SQLite history and cached covers (writable by UID 65532)."
             }
-          ],
-          securityNote: "muos-observer writes the .muxzip file with mode 0600 because the archive holds your device Bearer token. Keep the file private."
+          }
+        },
+        step2: {
+          title: "Connect your muOS handheld",
+          muxzipSecurityNote: "muos-observer writes the .muxzip file with mode 0600 because the archive holds your device Bearer token. Keep the file private.",
+          tabs: {
+            lan: {
+              label: "Home Wi-Fi (recommended)",
+              summary: "At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.",
+              bullets: [
+                "Turn on Web Dashboard in muOS Configuration.",
+                "Run probe once to verify reachability and read hardware identity.",
+                "Paste the printed URL and identity fields into config.yaml; zero files touch the microSD."
+              ],
+              snippetLabel: "Probe your handheld on LAN",
+              snippetKey: "lanProbe",
+              note: "Prints the identity block to paste into config.yaml. Multi-site LAN lists also work over VPN."
+            },
+            push: {
+              label: "Travel HTTPS push (.muxzip)",
+              summary: "For trips and hotel Wi-Fi without VPN, build a private .muxzip on your server and install it on the handheld via Archive Manager without SSH.",
+              bullets: [
+                "Copy the generated .muxzip to /ARCHIVE on your SD card and install it in Archive Manager.",
+                "Enable Web Dashboard and User Init Scripts in muOS Configuration, then reboot.",
+                "The 5 KB BusyBox script reads RAM only and buffers gzip payloads in /tmp tmpfs."
+              ],
+              snippetLabel: "Build the .muxzip archive on your server",
+              snippetKey: "packMuxzip",
+              note: "Pushes 1 KB gzip payloads over HTTPS port 443 through Nginx or Caddy. Verified on single-SD and dual-SD setups."
+            }
+          }
         }
       },
       stacks: {
-        eyebrow: "Choose your stack",
-        title: "Start with one container or hook into your monitoring stack",
-        subhead: "One static Go binary handles every output mode. Enable only the sinks you run.",
+        drawerTitle: "Already run Prometheus, Grafana, Zabbix, or Loki?",
+        drawerSub: "Expand ready-to-use Compose presets, dashboards, and sink snippets.",
         tabs: [
-          {
-            id: "webui",
-            label: "Web UI only",
-            audience: "Single container",
-            title: "Built-in Web UI and Gaming Wrapped",
-            summary: "Run one container on port 9477 for NeoRetro Daylight and Midnight views, cached cover art, optional RetroAchievements badges, and shareable Gaming Wrapped cards.",
-            bullets: [
-              "No external database, agent, or Grafana setup required.",
-              "Stores games, sessions, sleep drain, and RetroAchievements in pure-Go SQLite.",
-              "Serves /, /wrapped, /wrapped/card.svg, /api/v1/artwork/{id}, and JSON APIs."
-            ],
-            snippetLabel: "Docker quickstart",
-            presetNote: "Built-in HTTP API sink on port 9477"
-          },
           {
             id: "prometheus",
             label: "Prometheus and Grafana",
@@ -648,7 +649,7 @@
             title: "Prometheus /metrics and standalone Grafana dashboard",
             summary: "Scrape hardware, battery, storage, and playtime gauges from /metrics while Grafana Infinity reads /api/v1/wrapped for game leaderboards.",
             bullets: [
-              "Ships a three-container Compose stack with Prometheus, Grafana OSS, and Infinity.",
+              "Ships a three-container Compose stack with Prometheus, Grafana OSS 12.4, and Infinity.",
               "Includes grafana-prometheus-only.json ready for direct import.",
               "Keeps game titles, IPs, hostnames, and SSIDs out of Prometheus labels."
             ],
@@ -686,9 +687,8 @@
         ]
       },
       engineering: {
-        eyebrow: "Engineering details",
-        title: "Built for the quirks of embedded handheld hardware",
-        subhead: "Pocket Linux handhelds don't behave like always-on servers, so the collector handles Wi-Fi drops, missing RTC clocks, and duplicate polls explicitly.",
+        drawerTitle: "Under the hood: handheld edge cases",
+        drawerSub: "How muos-observer handles Wi-Fi drops, legacy folder renames, reused DHCP IPs, and low-cardinality labels.",
         cards: [
           {
             tag: "SQLite",
@@ -743,31 +743,31 @@
         },
         rows: [
           {
-            label: "Data storage",
-            observer: "Local SQLite on your server",
-            retroshelf: "Hosted cloud server",
+            label: "Storage and account",
+            observer: "Local SQLite on your server, no account",
+            retroshelf: "Hosted cloud server, account required",
             builtin: "JSON files on handheld microSD"
           },
           {
-            label: "Account required",
-            observer: "None",
-            retroshelf: "Cloud account",
-            builtin: "None"
-          },
-          {
-            label: "Gaming Wrapped export",
-            observer: "1080x1350 SVG and PNG, cover art, 3 themes",
+            label: "Gaming Wrapped and covers",
+            observer: "1080x1350 SVG/PNG, cover art, 3 themes",
             retroshelf: "Web shelf and year in review",
             builtin: "None"
           },
           {
+            label: "RetroAchievements",
+            observer: "Built-in Web API v1 sync (unlocked, beaten, mastered)",
+            retroshelf: "Not integrated",
+            builtin: "Not tracked"
+          },
+          {
             label: "S3 sleep and play drain",
-            observer: "Measured in %/h with reboot and state guards",
+            observer: "Measured in %/h with reboot and charging guards",
             retroshelf: "Not tracked",
             builtin: "Not tracked"
           },
           {
-            label: "SoC temp, RAM, Wi-Fi, storage",
+            label: "Hardware telemetry (SoC, RAM, Wi-Fi)",
             observer: "Live metrics and history",
             retroshelf: "Not tracked",
             builtin: "Live Web Dashboard only"
@@ -779,28 +779,16 @@
             builtin: "Writes tracker files to SD card"
           },
           {
-            label: "Multi-device rollup",
-            observer: "Unified SQLite fleet and Wrapped",
-            retroshelf: "Shared cloud profile",
-            builtin: "Separate per handheld"
+            label: "History and multi-device rollup",
+            observer: "Unlimited SQLite rows across all handhelds",
+            retroshelf: "Cloud retention, shared profile",
+            builtin: "Last 50 sessions per game, per handheld"
           },
           {
-            label: "Session retention",
-            observer: "Unlimited local SQLite rows",
-            retroshelf: "Cloud retention",
-            builtin: "Last 50 sessions per game"
-          },
-          {
-            label: "Observability stacks",
-            observer: "Prometheus, Grafana, Zabbix 7 and 8, Loki",
-            retroshelf: "None",
-            builtin: "Raw local JSON endpoints"
-          },
-          {
-            label: "Supported firmware",
-            observer: "muOS Andromeda 2606.0+",
-            retroshelf: "muOS, OnionOS, Knulli, Spruce, ROCKNIX, NextUI, Android",
-            builtin: "Stock muOS"
+            label: "Monitoring stacks and firmware",
+            observer: "Prometheus, Grafana, Zabbix, Loki (muOS 2606.0+)",
+            retroshelf: "Web only (muOS, OnionOS, Knulli, ROCKNIX, Android)",
+            builtin: "Raw local JSON (stock muOS)"
           }
         ]
       },
@@ -813,6 +801,10 @@
         faqTitle: "Common questions",
         faqItems: [
           {
+            q: "How does RetroAchievements sync work?",
+            a: "Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and Wrapped cards with zero extra load on the handheld."
+          },
+          {
             q: "Does muos-observer wear down my handheld microSD card?",
             a: "No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs."
           },
@@ -823,10 +815,6 @@
           {
             q: "Can muos-observer track sessions while I travel without a VPN on the handheld?",
             a: "Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection."
-          },
-          {
-            q: "Does muos-observer work with Home Assistant MQTT or Zabbix Trapper today?",
-            a: "Not in v1.2.1. Both sinks.mqtt and sinks.zabbix_trapper are planned options that return a clear validation error until implemented."
           },
           {
             q: "What permissions does the Docker container need?",
@@ -857,7 +845,7 @@
     ru: {
       meta: {
         title: "muos-observer | Локальный Gaming Wrapped и телеметрия батареи для muOS Andromeda",
-        description: "Локальный трекер игровых сессий, карточки Gaming Wrapped 1080x1350 и телеметрия разряда батареи в режиме сна S3 для консолей на muOS Andromeda."
+        description: "Локальный трекер игровых сессий, карточки Gaming Wrapped 1080x1350 с обложками и RetroAchievements, а также замер разряда в режиме сна S3 для консолей на muOS Andromeda."
       },
       ecosystemStrip: {
         label: "Парный проект",
@@ -868,9 +856,9 @@
       },
       nav: {
         links: {
-          wrapped: "Демо Wrapped",
-          sleep: "Сон и батарея",
-          stacks: "Стеки",
+          wrapped: "Превью",
+          sleep: "Сон S3",
+          start: "Запуск",
           compare: "Сравнение"
         },
         themeLabel: "Тема",
@@ -886,33 +874,30 @@
         githubLabel: "GitHub"
       },
       hero: {
-        kicker: "muOS Andromeda 2606.0+, статический бинарник на Go",
-        headline: "Считает каждый час в\u00a0играх и\u00a0фиксирует разряд батареи в\u00a0режиме сна S3.",
-        subhead: "muos-observer собирает с\u00a0консоли игровые сессии и\u00a0телеметрию батареи в\u00a0локальную базу SQLite, а\u00a0затем строит карточки Gaming Wrapped 1080x1350. Данные остаются на вашем сервере: без облака и\u00a0без записи на microSD консоли.",
+        kicker: "muOS Andromeda 2606.0+, локальный сервер",
+        headline: "Игровое время, Gaming Wrapped и\u00a0телеметрия сна S3 для консоли на muOS.",
+        subhead: "Работает на ПК, Raspberry Pi или NAS с\u00a0локальной базой SQLite. Собирает сессии, обложки игр, прогресс RetroAchievements и\u00a0замеры батареи без облачных аккаунтов и\u00a0без записи на microSD консоли.",
         facts: [
-          "Один бинарник на Go, 12 МБ",
+          "Обложки + RetroAchievements",
           "Без записи на microSD",
-          "Push-скрипт BusyBox, 5 КБ"
+          "Бинарник 12 МБ или Docker"
         ],
-        ctaPrimary: "Запустить демо в Docker",
-        ctaSecondary: "Установить без SSH",
+        ctaPrimary: "Как запустить",
         ctaRepo: "Открыть на GitHub",
-        demoLabel: "Запустите встроенное демо на тестовых данных (конфиг не нужен)",
+        demoHintPrefix: "Нет консоли под рукой?",
+        demoHintLink: "Попробуйте демо одной командой в\u00a0Docker.",
         copyButton: "Копировать",
-        copiedButton: "Скопировано",
-        demoEndpoints: "Откроются дашборд на /, Gaming Wrapped на /wrapped и\u00a0метрики Prometheus на /metrics."
+        copiedButton: "Скопировано"
       },
       wrappedPlayground: {
-        eyebrow: "Интерактивное превью",
-        title: "Карточки Gaming Wrapped из вашей базы",
-        subhead: "Переключайте консоли, периоды и\u00a0оформление, чтобы посмотреть векторную карточку 1080x1350 с\u00a0обложкой и\u00a0прогрессом RetroAchievements.",
-        deviceLabel: "Устройство",
+        eyebrow: "Интерактивное превью Wrapped",
+        deviceLabel: "Консоль",
         periodLabel: "Период",
         styleLabel: "Стиль карточки",
         devices: {
-          rg40xxh: "Anbernic RG40XX H",
-          rg35xxsp: "Anbernic RG35XX SP",
-          all: "Все консоли"
+          rg40xxh: "RG40XX H",
+          rg35xxsp: "RG35XX SP",
+          all: "Все"
         },
         periods: {
           all: "Все время",
@@ -924,68 +909,73 @@
           daylight: "NeoRetro Daylight",
           default: "Classic Dark"
         },
-        downloadSvg: "Скачать SVG",
+        downloadSvg: "SVG",
         downloadPng: "Скачать PNG, 1080x1350",
         syntheticNote: "Тестовые данные в\u00a0формате muos-observer v1.2.1.",
         periodHistoryNote: "За выбранный период считаются только сессии с\u00a0датой. Старая суммарная статистика без истории сюда не попадает."
       },
+      highlights: [
+        {
+          tag: "Wrapped + RA",
+          title: "Обложки игр и\u00a0RetroAchievements",
+          body: "Подтягивает открытые, пройденные и\u00a0закрытые на 100% игры через RetroAchievements Web API v1, а\u00a0обложки кеширует на сервере для Web UI и\u00a0карточек Wrapped."
+        },
+        {
+          tag: "Сон S3",
+          title: "Честные графики разряда батареи",
+          body: "Считает ночной расход в\u00a0режиме сна S3 в\u00a0%/ч с\u00a0защитой от перезагрузок и\u00a0зарядки. Пока консоль спит, график ставится на паузу вместо провала в\u00a00%."
+        },
+        {
+          tag: "Локально",
+          title: "Один бинарник, без износа microSD",
+          body: "Запускается как статический бинарник на Go (12 МБ) или Docker-контейнер со встроенным SQLite. Читает состояние консоли только из RAM и\u00a0не пишет на SD-карту."
+        }
+      ],
       sleepPlayground: {
         eyebrow: "Режим сна S3",
         title: "Рассчитан на консоли, которые большую часть времени спят",
         subhead: "Консоль отключает Wi-Fi при каждом нажатии кнопки питания. Переключите режим сна, чтобы увидеть, как muos-observer обходится без ложных тревог и\u00a0провалов на графиках.",
         points: [
           {
-            title: "Паузы на графиках вместо провалов в\u00a0ноль",
-            body: "В\u00a0режиме сна S3 Prometheus не отдает текущие метрики, а\u00a0Zabbix отбрасывает поля с\u00a0null. На графике остается разрыв вместо падения до 0% заряда и\u00a00°C."
+            title: "Паузы на графиках вместо провалов в\u00a00%",
+            body: "Пока консоль спит, Prometheus не отдает текущие метрики, а\u00a0Zabbix отбрасывает пустые поля."
           },
           {
             title: "Расчет разряда с\u00a0проверкой условий",
-            body: "После выхода консоли из сна muos-observer проверяет статус разряда, непрерывный uptime и\u00a0прирост счетчиков трекера на интервале от 30 минут до 72 часов. Если условия выполнены, в\u00a0базу записывается расход в\u00a0%/ч."
+            body: "Исключает перезагрузки, зарядку и\u00a0офлайн-игры перед записью расхода в\u00a0%/ч."
           },
           {
-            title: "Защита от сбитых часов без RTC",
-            body: "Платы без батарейки часов часто загружаются со старым временем до синхронизации NTP. Допуск расхождения в\u00a060 секунд переключает проверку на монотонный uptime, чтобы живая консоль оставалась в\u00a0статусе valid."
+            title: "Защита плат без батарейки RTC",
+            body: "Переходит на монотонный uptime, если часы консоли отстают до синхронизации NTP."
           }
         ],
         widget: {
           title: "Состояние консоли",
-          deviceMeta: "rg40xxh, Anbernic RG40XX H, muOS 2606.0_ANDROMEDA",
-          toggleToSleep: "Перевести в сон",
+          deviceMeta: "rg40xxh, Anbernic RG40XX H, muOS 2606.0",
+          toggleToSleep: "Перевести в\u00a0сон",
           toggleToWake: "Разбудить",
-          statusOnline: "В сети",
+          statusOnline: "В\u00a0сети",
           statusSleeping: "Спит",
           fields: {
-            site: "Локация",
             battery: "Батарея",
             socTemp: "Температура SoC",
             wifi: "Сигнал Wi-Fi",
-            uptime: "Uptime",
-            lastSeen: "Последний отклик",
-            nowPlaying: "Сейчас запущено",
-            sqliteHistory: "История SQLite",
-            sleepDrain: "Разряд в\u00a0режиме сна S3"
+            sleepDrain: "Разряд в\u00a0режиме сна S3",
+            nowPlaying: "Сейчас запущено"
           },
           awakeValues: {
-            site: "home",
             battery: "84%, разряд",
             socTemp: "49.8°C",
             wifi: "-42 дБм",
-            uptime: "1ч 24м",
-            lastSeen: "только что",
-            nowPlaying: "Metroid Fusion, эмулятор mgba",
-            sqliteHistory: "38.6 ч сохранено",
-            sleepDrain: "0.41%/ч"
+            sleepDrain: "0.41%/ч",
+            nowPlaying: "Metroid Fusion, эмулятор mgba"
           },
           sleepingValues: {
-            site: "home",
             battery: "скрыто, было 84%",
             socTemp: "скрыто",
             wifi: "скрыто",
-            uptime: "скрыто",
-            lastSeen: "14 мин назад",
-            nowPlaying: "Ожидание, сессия закрыта",
-            sqliteHistory: "38.6 ч сохранено",
-            sleepDrain: "0.41%/ч"
+            sleepDrain: "0.41%/ч",
+            nowPlaying: "Ожидание, сессия закрыта"
           },
           sparklineTitle: "Уровень батареи за 12 часов",
           sparklineAwakeBadge: "84%",
@@ -995,99 +985,98 @@
           sparklineGapLabel: "ПАУЗА СНА S3",
           sparklineNeverZero: "0% не отдается",
           sparklineNowLabel: "сейчас",
-          metricsTitle: "Вывод GET /metrics",
+          metricsSummary: "Показать сырой вывод GET /metrics",
           metricsAwakeCount: "13 серий",
           metricsSleepCount: "8 серий",
           metricsAwakeAnnotation: "Консоль в\u00a0сети, данные актуальны. Экспортируются все метрики железа.",
           metricsSleepingAnnotation: "В\u00a0режиме сна текущие метрики не выводятся. Остаются статус присутствия, время последнего отклика и\u00a0код причины."
         }
       },
-      transport: {
-        eyebrow: "Доставка данных и\u00a0установка",
-        title: "Опрос по локальной сети или HTTPS-пуш с\u00a0любого Wi-Fi без записи на microSD",
-        subhead: "Опрашивайте консоль в\u00a0локальной сети без установки скриптов на устройство, шлите сжатые пакеты по HTTPS в\u00a0поездках или совмещайте оба режима.",
-        modes: [
-          {
-            badge: "Без установки",
-            title: "Опрос по нескольким точкам",
-            summary: "muos-observer сам опрашивает встроенный Web Dashboard в\u00a0muOS Andromeda по домашней сети или VPN. На саму консоль ничего ставить не нужно.",
-            bullets: [
-              "Читает status.json, detail.json и\u00a0tracker.json по HTTP.",
-              "Находит консоль дома, в\u00a0офисе или по VPN в\u00a0заданном порядке приоритета.",
-              "Отключает постоянные соединения HTTP, чтобы при уходе в\u00a0сон S3 не висели открытые сокеты."
-            ]
-          },
-          {
-            badge: "Скрипт BusyBox 5 КБ",
-            title: "HTTPS-пуш из любой сети",
-            summary: "POSIX-скрипт в\u00a0MUOS/init читает JSON из оперативной памяти и\u00a0шлет пакеты gzip около 1 КБ по HTTPS (порт 443) даже через мобильную точку доступа.",
-            bullets: [
-              "Хранит временные буферы только в\u00a0tmpfs (/tmp), без единой записи на microSD.",
-              "Сразу пропускает отправку без Wi-Fi и\u00a0шлет tracker.json только при изменении хеша.",
-              "Проверяет Bearer-токен через SHA-256, лимиты 1 МиБ в\u00a0сжатом / 4 МиБ в\u00a0распакованном виде и\u00a0идентификатор железа."
-            ]
-          }
-        ],
-        muxzip: {
-          title: "Установка на консоль без SSH",
-          subhead: "Соберите на сервере готовый архив .muxzip со вшитым URL приема и\u00a0токеном устройства.",
-          commandLabel: "Сборка архива на сервере",
-          steps: [
-            {
-              step: "01",
-              title: "Соберите .muxzip",
-              body: "Команда pack-muxzip упакует скрипт muos-observer-push.sh и\u00a0приватный файл muos-observer.env в\u00a0один архив."
+      start: {
+        eyebrow: "Быстрый старт",
+        title: "Запуск за два шага",
+        subhead: "Сначала можно открыть временное демо на тестовых данных, а\u00a0затем за пару минут подключить реальную консоль на muOS.",
+        step1: {
+          title: "Запустите muos-observer на ПК, Raspberry Pi или NAS",
+          tabs: {
+            demo: {
+              label: "Демо (без консоли)",
+              summary: "Поднимает временный сервер в\u00a0оперативной памяти с\u00a0тестовыми консолями, обложками и\u00a0RetroAchievements. Конфиг и\u00a0консоль не нужны, остановка по Ctrl+C.",
+              bullets: [
+                "Открывается локально на порту 9477 и\u00a0не сохраняет тестовые данные на диск.",
+                "Можно покликать Web UI, генератор карточек Wrapped и\u00a0/metrics до настройки YAML.",
+                "Никаких изменений в\u00a0системе и\u00a0на самой консоли."
+              ],
+              snippetLabel: "Запуск демо в\u00a0памяти",
+              snippetKey: "heroDemo",
+              note: "Откроются дашборд на /, Gaming Wrapped на /wrapped и\u00a0метрики Prometheus на /metrics."
             },
-            {
-              step: "02",
-              title: "Установите через Archive Manager",
-              body: "Скопируйте файл в\u00a0/ARCHIVE на карте памяти. Затем откройте Applications, выберите Archive Manager на консоли и\u00a0установите архив."
-            },
-            {
-              step: "03",
-              title: "Включите службы и\u00a0перезагрузите",
-              body: "Включите Web Dashboard и\u00a0User Init Scripts в\u00a0настройках muOS, затем перезагрузите консоль. Проверено на одной и\u00a0двух SD-картах."
+            real: {
+              label: "Для своей консоли",
+              summary: "Запустите один контейнер или статический бинарник на Go (12 МБ, Linux/macOS) с\u00a0коротким config.yaml. Встроенный SQLite хранит историю у\u00a0вас локально.",
+              bullets: [
+                "Для Web UI и\u00a0карточек Wrapped не нужны внешняя база данных, Prometheus и\u00a0Grafana.",
+                "Чтобы подтянуть обложки и\u00a0прогресс RetroAchievements, добавьте блок integrations.retroachievements в\u00a0config.yaml.",
+                "Не хотите Docker? Скачайте бинарник 12 МБ из GitHub Releases и\u00a0запустите muos-observer -config config.yaml."
+              ],
+              snippetLabel: "Запуск с\u00a0локальной базой SQLite",
+              snippetKey: "stackWebui",
+              note: "Каталог /var/lib/muos-observer хранит базу SQLite и\u00a0кеш обложек (нужны права на запись для UID 65532)."
             }
-          ],
-          securityNote: "Архив .muxzip создается с\u00a0правами 0600, потому что внутри лежит токен устройства. Не передавайте этот файл посторонним."
+          }
+        },
+        step2: {
+          title: "Подключите консоль на muOS",
+          muxzipSecurityNote: "Архив .muxzip создается с\u00a0правами 0600, потому что внутри лежит токен устройства. Не передавайте этот файл посторонним.",
+          tabs: {
+            lan: {
+              label: "Домашний Wi-Fi (проще)",
+              summary: "Дома muos-observer сам опрашивает встроенный Web Dashboard в\u00a0muOS по локальной сети. На саму консоль ничего ставить не нужно.",
+              bullets: [
+                "Включите Web Dashboard в\u00a0настройках muOS.",
+                "Запустите probe один раз, чтобы проверить доступ и\u00a0считать идентификатор железа.",
+                "Вставьте адрес и\u00a0поля идентификации в\u00a0config.yaml; на microSD консоли ничего не записывается."
+              ],
+              snippetLabel: "Проверка консоли в\u00a0локальной сети",
+              snippetKey: "lanProbe",
+              note: "Выведет блок с\u00a0идентификацией для config.yaml. Список адресов также работает дома, в\u00a0офисе и\u00a0по VPN."
+            },
+            push: {
+              label: "Поездки: HTTPS-пуш (.muxzip)",
+              summary: "Если хотите синхронизацию в\u00a0дороге без VPN, соберите приватный .muxzip на сервере и\u00a0установите его через Archive Manager без SSH.",
+              bullets: [
+                "Скопируйте готовый .muxzip в\u00a0/ARCHIVE на SD-карте и\u00a0установите через Archive Manager.",
+                "Включите Web Dashboard и\u00a0User Init Scripts в\u00a0настройках muOS, затем перезагрузите консоль.",
+                "Скрипт BusyBox (5 КБ) читает состояние только из RAM и\u00a0буферизует пакеты в\u00a0/tmp (tmpfs)."
+              ],
+              snippetLabel: "Сборка архива .muxzip на сервере",
+              snippetKey: "packMuxzip",
+              note: "Шлет сжатые пакеты по 1 КБ на порт 443 через Nginx или Caddy. Проверено на одной и\u00a0двух SD-картах."
+            }
+          }
         }
       },
       stacks: {
-        eyebrow: "Выбор стека",
-        title: "Один контейнер для старта или готовые пресеты для мониторинга",
-        subhead: "Один бинарник на Go закрывает все режимы вывода. Включайте только те приемники, которыми пользуетесь.",
+        drawerTitle: "Уже используете Prometheus, Grafana, Zabbix или Loki?",
+        drawerSub: "Откройте готовые пресеты Docker Compose, дашборды и\u00a0фрагменты конфига.",
         tabs: [
           {
-            id: "webui",
-            label: "Только Web UI",
-            audience: "Один контейнер",
-            title: "Встроенный интерфейс и\u00a0Gaming Wrapped",
-            summary: "Один контейнер на порту 9477 дает интерфейс в\u00a0стилях NeoRetro Daylight и\u00a0Midnight, кеш обложек, бейджи RetroAchievements и\u00a0экспорт карточек Wrapped.",
-            bullets: [
-              "Отдельная база данных, агенты и\u00a0Grafana не нужны.",
-              "Хранит игры, сессии, замеры сна и\u00a0прогресс RetroAchievements в\u00a0SQLite на чистом Go.",
-              "Отдает /, /wrapped, /wrapped/card.svg, /api/v1/artwork/{id} и\u00a0JSON API."
-            ],
-            snippetLabel: "Запуск в Docker",
-            presetNote: "Встроенный HTTP API на порту 9477"
-          },
-          {
             id: "prometheus",
-            label: "Prometheus и Grafana",
+            label: "Prometheus и\u00a0Grafana",
             audience: "Домашняя лаборатория",
             title: "Метрики Prometheus на /metrics и\u00a0дашборд Grafana",
             summary: "Prometheus собирает метрики батареи, температуры, накопителей и\u00a0времени в\u00a0играх, а\u00a0плагин Infinity берет топ игр из /api/v1/wrapped.",
             bullets: [
-              "Стек Docker Compose из трех контейнеров: Prometheus, Grafana OSS и\u00a0плагин Infinity.",
+              "Стек Docker Compose из трех контейнеров: Prometheus, Grafana OSS 12.4 и\u00a0плагин Infinity.",
               "Шаблон grafana-prometheus-only.json импортируется без доработок.",
               "Названия игр, IP-адреса, имена хостов и\u00a0Wi-Fi SSID не попадают в\u00a0лейблы метрик."
             ],
-            snippetLabel: "Конфиг и стек Docker Compose",
+            snippetLabel: "Конфиг и\u00a0стек Docker Compose",
             presetNote: "presets/grafana-prometheus-docker/"
           },
           {
             id: "zabbix",
-            label: "Zabbix и Loki",
+            label: "Zabbix и\u00a0Loki",
             audience: "Полный мониторинг",
             title: "Обнаружение устройств в\u00a0Zabbix Agent 2 и\u00a0отправка событий через Alloy",
             summary: "Атомарный снимок muos.json для Zabbix 7 и\u00a08 работает в\u00a0паре с\u00a0журналом JSONL (права 0640, с\u00a0поддержкой logrotate), который Grafana Alloy передает в\u00a0Loki.",
@@ -1096,13 +1085,13 @@
               "Фиксирует события выхода в\u00a0сеть, сна, смены локации, запуска игр и\u00a0разряда в\u00a0режиме сна.",
               "Дашборд grafana-muos-observer.json объединяет данные из Zabbix, Loki и\u00a0Infinity."
             ],
-            snippetLabel: "Systemd и файловые приемники",
+            snippetLabel: "Systemd и\u00a0файловые приемники",
             presetNote: "presets/zabbix-alloy-systemd/"
           },
           {
             id: "pushloki",
-            label: "Прямой Loki и HTTPS-пуш",
-            audience: "Поездки и Docker",
+            label: "Прямой Loki и\u00a0HTTPS-пуш",
+            audience: "Поездки и\u00a0Docker",
             title: "Прямая отправка loki_http и\u00a0прием HTTPS за Nginx или Caddy",
             summary: "Демон отправляет сжатые события прямо в\u00a0Loki без Alloy, а\u00a0консоли в\u00a0поездках шлют данные по HTTPS на порт 443 через обратный прокси.",
             bullets: [
@@ -1110,15 +1099,14 @@
               "Определяет домашнюю сеть или мобильную точку доступа по шлюзу site_by_gateway.",
               "Опция wrapped_path выгружает статический JSON для изолированных сетей Grafana."
             ],
-            snippetLabel: "Настройка push и loki_http",
-            presetNote: "presets/zabbix-loki-docker/ и docs/HTTPS-PUSH.md"
+            snippetLabel: "Настройка push и\u00a0loki_http",
+            presetNote: "presets/zabbix-loki-docker/ и\u00a0docs/HTTPS-PUSH.md"
           }
         ]
       },
       engineering: {
-        eyebrow: "Инженерные решения",
-        title: "Учтены особенности карманного железа",
-        subhead: "Карманный Linux ведет себя не так, как сервер в\u00a0стойке: консоли постоянно уходят в\u00a0сон, теряют Wi-Fi и\u00a0живут без батарейки RTC.",
+        drawerTitle: "Под капотом: особенности карманного железа",
+        drawerSub: "Как muos-observer обрабатывает обрывы Wi-Fi, старые названия папок, смену DHCP IP и\u00a0лейблы метрик.",
         cards: [
           {
             tag: "SQLite",
@@ -1168,36 +1156,36 @@
           },
           builtin: {
             name: "muOS Activity Tracker",
-            badge: "В прошивке"
+            badge: "В\u00a0прошивке"
           }
         },
         rows: [
           {
-            label: "Где хранятся данные",
-            observer: "Локальная база SQLite на вашем сервере",
-            retroshelf: "Облачный сервер сервиса",
+            label: "Где хранятся данные и\u00a0аккаунт",
+            observer: "Локальный SQLite на сервере, без аккаунта",
+            retroshelf: "Облачный сервер, нужен аккаунт",
             builtin: "JSON-файлы на microSD консоли"
           },
           {
-            label: "Нужен ли аккаунт",
-            observer: "Нет",
-            retroshelf: "Аккаунт в\u00a0облаке",
-            builtin: "Нет"
-          },
-          {
-            label: "Карточка Gaming Wrapped",
-            observer: "SVG и\u00a0PNG 1080x1350, обложки, 3 темы",
+            label: "Gaming Wrapped и\u00a0обложки",
+            observer: "SVG/PNG 1080x1350, обложки, 3 темы",
             retroshelf: "Веб-полка и\u00a0итоги года",
             builtin: "Нет"
           },
           {
+            label: "RetroAchievements",
+            observer: "Встроенная синхронизация Web API v1 (открыто, пройдено, 100%)",
+            retroshelf: "Не интегрировано",
+            builtin: "Не отслеживается"
+          },
+          {
             label: "Разряд в\u00a0режиме сна S3 и\u00a0в\u00a0игре",
-            observer: "Замер в\u00a0%/ч с\u00a0фильтрами перезагрузок",
+            observer: "Замер в\u00a0%/ч с\u00a0фильтрами перезагрузок и\u00a0зарядки",
             retroshelf: "Не отслеживается",
             builtin: "Не отслеживается"
           },
           {
-            label: "Температура SoC, RAM, Wi-Fi и\u00a0накопители",
+            label: "Телеметрия железа (SoC, RAM, Wi-Fi)",
             observer: "Живые метрики и\u00a0история",
             retroshelf: "Не отслеживается",
             builtin: "Только текущий экран Web Dashboard"
@@ -1209,39 +1197,31 @@
             builtin: "Пишет файлы сессий на карту SD"
           },
           {
-            label: "Общая статистика по нескольким консолям",
-            observer: "Единая база SQLite и общий Wrapped",
-            retroshelf: "Общий профиль в облаке",
-            builtin: "Отдельно на каждом устройстве"
+            label: "История сессий и\u00a0парк консолей",
+            observer: "Без лимита в\u00a0SQLite по всем консолям",
+            retroshelf: "Хранение в\u00a0облаке, общий профиль",
+            builtin: "До 50 сессий на игру, отдельно на каждом устройстве"
           },
           {
-            label: "Глубина истории сессий",
-            observer: "Без ограничений в SQLite",
-            retroshelf: "Хранение в облаке",
-            builtin: "До 50 последних сессий на игру"
-          },
-          {
-            label: "Интеграции с мониторингом",
-            observer: "Prometheus, Grafana, Zabbix 7 и 8, Loki",
-            retroshelf: "Нет",
-            builtin: "Сырой JSON в локальной сети"
-          },
-          {
-            label: "Поддерживаемые прошивки",
-            observer: "muOS Andromeda 2606.0+",
-            retroshelf: "muOS, OnionOS, Knulli, Spruce, ROCKNIX, NextUI, Android",
-            builtin: "Штатный трекер muOS"
+            label: "Стеки мониторинга и\u00a0прошивки",
+            observer: "Prometheus, Grafana, Zabbix, Loki (muOS 2606.0+)",
+            retroshelf: "Только веб (muOS, OnionOS, Knulli, ROCKNIX, Android)",
+            builtin: "Сырой локальный JSON (штатный muOS)"
           }
         ]
       },
       hardwareAndFaq: {
-        hardwareTitle: "Проверенное железо и совместимость",
+        hardwareTitle: "Проверенное железо и\u00a0совместимость",
         hardwareVerified: "Работа подтверждена на Anbernic RG40XX H с\u00a0прошивкой muOS 2606.0_ANDROMEDA на одной и\u00a0двух SD-картах, включая установку .muxzip через Archive Manager.",
         hardwareSupported: "Подойдет любая консоль на muOS Andromeda 2606.0+ с\u00a0включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и\u00a0/state/tracker.json.",
         probeTitle: "Сбор обезличенных файлов для новых прошивок",
         probeNote: "Проверьте созданные файлы перед публикацией: в\u00a0свежей версии muOS могут появиться новые приватные поля.",
         faqTitle: "Частые вопросы",
         faqItems: [
+          {
+            q: "Как работает синхронизация с\u00a0RetroAchievements?",
+            a: "Укажите свой ник и\u00a0ключ Web API в\u00a0разделе integrations.retroachievements файла config.yaml. Сервер сам сопоставит сыгранные игры, сохранит открытые, пройденные и\u00a0закрытые на 100% наборы в\u00a0SQLite и\u00a0покажет их в\u00a0Web UI и\u00a0на карточках Wrapped без нагрузки на консоль."
+          },
           {
             q: "Не изнашивает ли трекер карту памяти microSD?",
             a: "Нет. В\u00a0режиме опроса по локальной сети на консоль ничего не ставится. Скрипт HTTPS-пуша читает /run/muos/state из оперативной памяти и\u00a0держит временные буферы только в\u00a0/tmp (tmpfs)."
@@ -1253,10 +1233,6 @@
           {
             q: "Будут ли приходить данные в\u00a0поездках без VPN на консоли?",
             a: "Да. HTTPS-пуш отправляет сжатые запросы по 1 КБ на порт 443 через Nginx или Caddy. Офлайн-сессии (до 50 на игру) подтянутся из tracker.json при следующем подключении к\u00a0Wi-Fi."
-          },
-          {
-            q: "Работают ли уже Home Assistant MQTT и\u00a0Zabbix Trapper?",
-            a: "В\u00a0v1.2.1 их еще нет. Опции sinks.mqtt и\u00a0sinks.zabbix_trapper зарезервированы в\u00a0конфиге: пока поддержка не добавлена, валидатор возвращает ошибку."
           },
           {
             q: "Какие права нужны Docker-контейнеру на папку с\u00a0базой?",
@@ -1278,7 +1254,7 @@
           release: "Релиз v1.2.1",
           architecture: "Документация по архитектуре",
           httpsPush: "Настройка HTTPS-пуша",
-          dashboards: "Дашборды и шаблоны",
+          dashboards: "Дашборды и\u00a0шаблоны",
           license: "Лицензия MIT"
         },
         bottomNote: "muos-observer для muOS Andromeda 2606.0+. Без облачных аккаунтов."
@@ -1293,7 +1269,9 @@
     wrappedPeriod: "all",
     wrappedTheme: "midnight",
     sleepMode: "awake",
-    activeStack: "webui"
+    runMode: "demo",
+    connectMode: "lan",
+    activeStack: "prometheus"
   };
 
   function getNested(obj, path) {
@@ -1686,10 +1664,82 @@
     renderSparkline();
   }
 
+  function renderBulletList(listEl, items) {
+    if (!listEl) return;
+    const frag = document.createDocumentFragment();
+    items.forEach(function (text) {
+      const li = document.createElement("li");
+      li.textContent = text;
+      frag.appendChild(li);
+    });
+    listEl.replaceChildren(frag);
+  }
+
+  function resetCopyButton(btn, snippetKey) {
+    if (!btn) return;
+    btn.setAttribute("data-copy-key", snippetKey);
+    const lbl = btn.querySelector(".copy-label");
+    if (lbl) lbl.textContent = COPY[state.lang].hero.copyButton;
+    btn.classList.remove("copied");
+  }
+
+  function renderRunPanel() {
+    const step1 = COPY[state.lang].start.step1;
+    const mode = state.runMode === "real" ? "real" : "demo";
+    const tab = step1.tabs[mode] || step1.tabs.demo;
+
+    document.querySelectorAll("[data-run-tab]").forEach(function (btn) {
+      const selected = btn.getAttribute("data-run-tab") === mode;
+      btn.setAttribute("aria-selected", selected ? "true" : "false");
+      btn.setAttribute("tabindex", selected ? "0" : "-1");
+    });
+
+    const summaryEl = document.getElementById("run-summary");
+    if (summaryEl) summaryEl.textContent = tab.summary;
+    renderBulletList(document.getElementById("run-bullets"), tab.bullets);
+
+    const snippetLabelEl = document.getElementById("run-snippet-label");
+    if (snippetLabelEl) snippetLabelEl.textContent = tab.snippetLabel;
+    const codeEl = document.getElementById("run-code");
+    if (codeEl) codeEl.textContent = CODE_SNIPPETS[tab.snippetKey] || "";
+    const noteEl = document.getElementById("run-note");
+    if (noteEl) noteEl.textContent = tab.note;
+
+    resetCopyButton(document.getElementById("run-copy-btn"), tab.snippetKey);
+  }
+
+  function renderConnectPanel() {
+    const step2 = COPY[state.lang].start.step2;
+    const mode = state.connectMode === "push" ? "push" : "lan";
+    const tab = step2.tabs[mode] || step2.tabs.lan;
+
+    document.querySelectorAll("[data-connect-tab]").forEach(function (btn) {
+      const selected = btn.getAttribute("data-connect-tab") === mode;
+      btn.setAttribute("aria-selected", selected ? "true" : "false");
+      btn.setAttribute("tabindex", selected ? "0" : "-1");
+    });
+
+    const summaryEl = document.getElementById("connect-summary");
+    if (summaryEl) summaryEl.textContent = tab.summary;
+    renderBulletList(document.getElementById("connect-bullets"), tab.bullets);
+
+    const secEl = document.getElementById("connect-security-note");
+    if (secEl) secEl.hidden = mode !== "push";
+
+    const snippetLabelEl = document.getElementById("connect-snippet-label");
+    if (snippetLabelEl) snippetLabelEl.textContent = tab.snippetLabel;
+    const codeEl = document.getElementById("connect-code");
+    if (codeEl) codeEl.textContent = CODE_SNIPPETS[tab.snippetKey] || "";
+    const noteEl = document.getElementById("connect-note");
+    if (noteEl) noteEl.textContent = tab.note;
+
+    resetCopyButton(document.getElementById("connect-copy-btn"), tab.snippetKey);
+  }
+
   function renderStackPanel() {
     const tabs = COPY[state.lang].stacks.tabs;
     const active = tabs.find(function (t) { return t.id === state.activeStack; }) || tabs[0];
-    const snippetKey = STACK_SNIPPET_MAP[active.id] || "stackWebui";
+    const snippetKey = STACK_SNIPPET_MAP[active.id] || "stackPrometheus";
 
     document.querySelectorAll("[data-stack-tab]").forEach(function (btn) {
       const selected = btn.getAttribute("data-stack-tab") === active.id;
@@ -1714,30 +1764,15 @@
     setEl("stack-snippet-label", active.snippetLabel);
     setEl("stack-code", CODE_SNIPPETS[snippetKey] || "");
 
-    const bulletsEl = document.getElementById("stack-bullets");
-    if (bulletsEl) {
-      bulletsEl.innerHTML = "";
-      active.bullets.forEach(function (text) {
-        const li = document.createElement("li");
-        li.textContent = text;
-        bulletsEl.appendChild(li);
-      });
-    }
-
-    const copyBtn = document.getElementById("stack-copy-btn");
-    if (copyBtn) {
-      copyBtn.setAttribute("data-copy-key", snippetKey);
-      const lbl = copyBtn.querySelector(".copy-label");
-      if (lbl) lbl.textContent = COPY[state.lang].hero.copyButton;
-      copyBtn.classList.remove("copied");
-    }
+    renderBulletList(document.getElementById("stack-bullets"), active.bullets);
+    resetCopyButton(document.getElementById("stack-copy-btn"), snippetKey);
   }
 
   function renderComparisonTable() {
     const tbody = document.getElementById("compare-tbody");
     if (!tbody) return;
     const rows = COPY[state.lang].comparison.rows;
-    tbody.innerHTML = "";
+    const frag = document.createDocumentFragment();
     rows.forEach(function (row) {
       const tr = document.createElement("tr");
 
@@ -1759,8 +1794,9 @@
       tdBuilt.textContent = row.builtin;
       tr.appendChild(tdBuilt);
 
-      tbody.appendChild(tr);
+      frag.appendChild(tr);
     });
+    tbody.replaceChildren(frag);
   }
 
   function renderFaqList() {
@@ -1775,7 +1811,7 @@
     }
 
     const items = COPY[state.lang].hardwareAndFaq.faqItems;
-    list.innerHTML = "";
+    const frag = document.createDocumentFragment();
     items.forEach(function (item, idx) {
       const details = document.createElement("details");
       details.className = "faq-item";
@@ -1798,8 +1834,9 @@
 
       details.appendChild(summary);
       details.appendChild(p);
-      list.appendChild(details);
+      frag.appendChild(details);
     });
+    list.replaceChildren(frag);
   }
 
   function applyLanguage(lang, persist) {
@@ -1833,6 +1870,8 @@
     applyEcosystemLinks();
     renderWrappedPlayground();
     renderSleepWidget();
+    renderRunPanel();
+    renderConnectPanel();
     renderStackPanel();
     renderComparisonTable();
     renderFaqList();
@@ -1946,26 +1985,41 @@
       });
     }
 
-    const tabButtons = Array.prototype.slice.call(document.querySelectorAll("[data-stack-tab]"));
-    tabButtons.forEach(function (btn, idx) {
-      btn.addEventListener("click", function () {
-        state.activeStack = btn.getAttribute("data-stack-tab");
-        renderStackPanel();
+    function bindTablist(selector, attr, onSelect) {
+      const buttons = Array.prototype.slice.call(document.querySelectorAll(selector));
+      buttons.forEach(function (btn, idx) {
+        btn.addEventListener("click", function () {
+          onSelect(btn.getAttribute(attr));
+        });
+        btn.addEventListener("keydown", function (ev) {
+          let nextIdx = -1;
+          if (ev.key === "ArrowRight") nextIdx = (idx + 1) % buttons.length;
+          if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + buttons.length) % buttons.length;
+          if (ev.key === "Home") nextIdx = 0;
+          if (ev.key === "End") nextIdx = buttons.length - 1;
+          if (nextIdx >= 0) {
+            ev.preventDefault();
+            const target = buttons[nextIdx];
+            onSelect(target.getAttribute(attr));
+            target.focus();
+          }
+        });
       });
-      btn.addEventListener("keydown", function (ev) {
-        let nextIdx = -1;
-        if (ev.key === "ArrowRight") nextIdx = (idx + 1) % tabButtons.length;
-        if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
-        if (ev.key === "Home") nextIdx = 0;
-        if (ev.key === "End") nextIdx = tabButtons.length - 1;
-        if (nextIdx >= 0) {
-          ev.preventDefault();
-          const target = tabButtons[nextIdx];
-          state.activeStack = target.getAttribute("data-stack-tab");
-          renderStackPanel();
-          target.focus();
-        }
-      });
+    }
+
+    bindTablist("[data-run-tab]", "data-run-tab", function (mode) {
+      state.runMode = mode;
+      renderRunPanel();
+    });
+
+    bindTablist("[data-connect-tab]", "data-connect-tab", function (mode) {
+      state.connectMode = mode;
+      renderConnectPanel();
+    });
+
+    bindTablist("[data-stack-tab]", "data-stack-tab", function (tabId) {
+      state.activeStack = tabId;
+      renderStackPanel();
     });
 
     document.querySelectorAll(".btn-copy").forEach(function (btn) {
@@ -1975,13 +2029,11 @@
       });
     });
 
-    const heroDemoCta = document.getElementById("hero-demo-cta");
-    if (heroDemoCta) {
-      heroDemoCta.addEventListener("click", function () {
-        const copyBtn = document.querySelector('#demo-box [data-copy-key="heroDemo"]');
-        if (copyBtn) {
-          copySnippet("heroDemo", copyBtn);
-        }
+    const heroDemoLink = document.getElementById("hero-demo-link");
+    if (heroDemoLink) {
+      heroDemoLink.addEventListener("click", function () {
+        state.runMode = "demo";
+        renderRunPanel();
       });
     }
   }
@@ -2007,10 +2059,6 @@
       initialLang = "ru";
     }
 
-    const codeDemo = document.getElementById("code-heroDemo");
-    if (codeDemo) codeDemo.textContent = CODE_SNIPPETS.heroDemo;
-    const codeMuxzip = document.getElementById("code-packMuxzip");
-    if (codeMuxzip) codeMuxzip.textContent = CODE_SNIPPETS.packMuxzip;
     const codeProbe = document.getElementById("code-probeDump");
     if (codeProbe) codeProbe.textContent = CODE_SNIPPETS.probeDump;
 
