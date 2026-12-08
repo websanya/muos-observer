@@ -194,6 +194,10 @@ svg {
   max-width: 100%;
 }
 
+img {
+  height: auto;
+}
+
 a {
   color: var(--accent-2);
   text-decoration: none;
@@ -858,7 +862,8 @@ details[id],
   justify-content: center;
 }
 
-.wrapped-stage svg {
+.wrapped-stage svg,
+.wrapped-stage img {
   width: 100%;
   max-width: 328px;
   height: auto;
