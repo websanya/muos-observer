@@ -33,6 +33,16 @@ jobs:
           sh -n scripts/muos-push.sh
           shellcheck -S warning scripts/muos-push.sh
 
+      - name: Check landing JavaScript, forbid innerHTML & verify static site parity
+        run: |
+          node --check site/app.js
+          node --check site/theme-init.js
+          if grep -rn "innerHTML" site/; then
+            echo "ERROR: innerHTML found in site/" >&2
+            exit 1
+          fi
+          python3 scripts/build-site.py --check
+
       - name: Scan Dockerfile and Compose presets (Trivy config)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

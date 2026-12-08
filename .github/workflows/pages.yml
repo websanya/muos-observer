@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "scripts/build-site.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -16,15 +17,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Publish static site
+  build:
+    name: Package static site
+    timeout-minutes: 10
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -40,6 +37,18 @@ jobs:
         with:
           path: site
 
+  deploy:
+    name: Publish static site
+    needs: build
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

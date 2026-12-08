@@ -1,53 +1,261 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-asset-base="">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>muos-observer | Self-hosted playtime stats, summary cards, and battery tracking for muOS Andromeda</title>
-  <meta name="description" content="Self-hosted playtime tracker, 1080x1350 shareable summary cards with cover art and RetroAchievements, and sleep battery telemetry for muOS Andromeda handhelds.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <title>muos-observer | Playtime, Wrapped &amp; Sleep Stats for muOS</title>
+  <meta name="description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
 
   <link rel="canonical" href="https://websanya.github.io/muos-observer/">
+  <link rel="alternate" hreflang="en" href="https://websanya.github.io/muos-observer/">
+  <link rel="alternate" hreflang="ru" href="https://websanya.github.io/muos-observer/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://websanya.github.io/muos-observer/">
+  <link rel="alternate" type="text/markdown" href="https://websanya.github.io/muos-observer/index.md">
+  <link rel="describedby" type="text/plain" href="https://websanya.github.io/muos-observer/llms.txt">
+  <link rel="me" href="https://websanya.ru/">
+  <link rel="me" href="https://github.com/websanya">
+  <link rel="me" href="https://t.me/websanya">
+  <link rel="me" href="https://habr.com/ru/users/websanya/">
+  <link rel="me" href="https://contacts.usetech.ru/websanya/">
+
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="muos-observer">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
   <meta property="og:url" content="https://websanya.github.io/muos-observer/">
-  <meta property="og:title" content="muos-observer | Self-hosted playtime stats, summary cards, and battery tracking for muOS Andromeda">
-  <meta property="og:description" content="Self-hosted playtime tracker, 1080x1350 shareable summary cards with cover art and RetroAchievements, and sleep battery telemetry for muOS Andromeda handhelds.">
+  <meta property="og:title" content="muos-observer | Playtime, Wrapped &amp; Sleep Stats for muOS">
+  <meta property="og:description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export.">
   <meta property="og:image" content="https://websanya.github.io/muos-observer/og-image.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="muos-observer for muOS Andromeda showing 1080x1350 Gaming Wrapped card, RetroAchievements, and S3 sleep drain telemetry">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="muos-observer | Self-hosted playtime stats, summary cards, and battery tracking for muOS Andromeda">
-  <meta name="twitter:description" content="Self-hosted playtime tracker, 1080x1350 shareable summary cards with cover art and RetroAchievements, and sleep battery telemetry for muOS Andromeda.">
+  <meta name="twitter:title" content="muos-observer | Playtime, Wrapped &amp; Sleep Stats for muOS">
+  <meta name="twitter:description" content="Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-observer/og-image.png">
+  <meta name="twitter:image:alt" content="muos-observer for muOS Andromeda showing 1080x1350 Gaming Wrapped card, RetroAchievements, and S3 sleep drain telemetry">
 
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='24' rx='4' fill='%23272038'/%3E%3Crect x='4' y='6' width='24' height='20' rx='2' fill='%23f4ede0'/%3E%3Crect x='7' y='9' width='18' height='10' rx='1' fill='%23272038'/%3E%3Crect x='9' y='11' width='6' height='6' fill='%23e64d56'/%3E%3Crect x='17' y='13' width='6' height='4' fill='%2328a89a'/%3E%3Crect x='7' y='21' width='5' height='3' fill='%23272038'/%3E%3Crect x='20' y='21' width='2' height='3' fill='%23e64d56'/%3E%3Crect x='23' y='21' width='2' height='3' fill='%232d68d8'/%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <script>
-    (function () {
-      try {
-        var params = new URLSearchParams(window.location.search);
-        var urlTheme = params.get("theme");
-        var storedTheme = localStorage.getItem("muos-observer-theme");
-        var pref = (urlTheme === "light" || urlTheme === "dark" || urlTheme === "system")
-          ? urlTheme
-          : (storedTheme === "light" || storedTheme === "dark" || storedTheme === "system" ? storedTheme : "system");
-        var dark = pref === "dark" || (pref === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        var resolved = dark ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme", resolved);
-        document.documentElement.setAttribute("data-theme-pref", pref);
-        var meta = document.getElementById("meta-theme-color");
-        if (meta) meta.setAttribute("content", dark ? "#141122" : "#f4ede0");
-      } catch (e) {
-        document.documentElement.setAttribute("data-theme", "light");
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117",
+      "name": "Alexander Goncharov",
+      "alternateName": [
+        "websanya",
+        "Александр Гончаров",
+        "Alexander Goncharov",
+        "Вебсаня"
+      ],
+      "url": "https://websanya.ru/",
+      "sameAs": [
+        "https://websanya.ru/",
+        "https://github.com/websanya",
+        "https://t.me/websanya",
+        "https://habr.com/ru/users/websanya/",
+        "https://contacts.usetech.ru/websanya/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://websanya.github.io/muos-observer/#website",
+      "url": "https://websanya.github.io/muos-observer/",
+      "name": "muos-observer",
+      "inLanguage": [
+        "en",
+        "ru"
+      ],
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
       }
-    })();
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://websanya.github.io/muos-observer/#webpage",
+      "url": "https://websanya.github.io/muos-observer/",
+      "name": "muos-observer | Playtime, Wrapped & Sleep Stats for muOS",
+      "description": "Self-hosted playtime tracker for muOS Andromeda: 1080x1350 Gaming Wrapped cards, RetroAchievements, S3 sleep drain telemetry, and Prometheus/Grafana export.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://websanya.github.io/muos-observer/#website"
+      },
+      "mainEntity": {
+        "@id": "https://websanya.github.io/muos-observer/#software"
+      },
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
+      },
+      "relatedLink": [
+        "https://websanya.github.io/muos-neoretro/",
+        "https://websanya.ru/"
+      ],
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://websanya.github.io/muos-observer/og-image.png",
+        "width": 1200,
+        "height": 630
+      }
+    },
+    {
+      "@type": [
+        "SoftwareApplication",
+        "SoftwareSourceCode"
+      ],
+      "@id": "https://websanya.github.io/muos-observer/#software",
+      "name": "muos-observer",
+      "description": "Self-hosted Go and pure-Go SQLite playtime tracker, RetroAchievements Web API v1 sync, 1080x1350 Gaming Wrapped SVG/PNG card generator, and S3 sleep battery drain telemetry collector (Web UI, Prometheus, Grafana, Zabbix, Loki) for muOS (MustardOS) Andromeda handhelds.",
+      "url": "https://websanya.github.io/muos-observer/",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "Observability, Retro Gaming Telemetry",
+      "operatingSystem": "Linux, macOS, Windows, Docker (collects from muOS Andromeda 2606.0+)",
+      "softwareVersion": "1.2.1",
+      "fileSize": "12MB",
+      "dateModified": "2026-12-08",
+      "license": "https://github.com/websanya/muos-observer/blob/main/LICENSE",
+      "codeRepository": "https://github.com/websanya/muos-observer",
+      "programmingLanguage": "Go",
+      "downloadUrl": "https://github.com/websanya/muos-observer/releases/tag/v1.2.1",
+      "installUrl": "https://websanya.github.io/muos-observer/#start",
+      "softwareRequirements": "PC, Raspberry Pi, or NAS running Go binary or Docker; handheld running muOS Andromeda 2606.0+ with Web Dashboard enabled",
+      "softwareHelp": {
+        "@type": "WebPage",
+        "url": "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md"
+      },
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "screenshot": [
+        "https://websanya.github.io/muos-observer/og-image.png",
+        "https://websanya.github.io/muos-observer/assets/wrapped-preview-rg40xxh.webp"
+      ],
+      "featureList": [
+        "Idempotent playtime tracking from muOS tracker.json stored in local SQLite with zero cloud accounts",
+        "1080x1350 SVG/PNG Gaming Wrapped cards with cover art and 3 visual themes",
+        "Built-in RetroAchievements Web API v1 sync for unlocked, beaten, and mastered game progress",
+        "Overnight S3 sleep battery drain measurement in %/h with reboot, charging, and no-RTC guards",
+        "Zero handheld microSD writes via LAN RAM polling or /tmp-buffered travel HTTPS push (.muxzip)",
+        "Bounded-cardinality Prometheus /metrics, Grafana Infinity presets, Zabbix templates, and Loki logs"
+      ],
+      "mentions": {
+        "@id": "https://websanya.github.io/muos-neoretro/#software"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://websanya.github.io/muos-observer/#howto-start",
+      "name": "Start in two steps",
+      "description": "Run a throwaway demo first to see the UI with fake data, or connect your real muOS handheld in a couple of minutes.",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Run muos-observer on your PC, Raspberry Pi, or NAS",
+          "text": "Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Connect your muOS handheld",
+          "text": "At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://websanya.github.io/muos-observer/#faq",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 Gaming Wrapped cards, and measures overnight S3 sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which muOS handhelds and firmware versions are supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure S3 drain?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Handhelds drop Wi-Fi in S3 sleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does RetroAchievements sync work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and summary cards with zero extra load on the handheld."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does muos-observer wear down my handheld microSD card?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need SSH access on the handheld to set up HTTPS push?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Run muos-observer pack-muxzip on your server, copy the generated .muxzip to /ARCHIVE on your SD card, and install the archive from Archive Manager."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can muos-observer track sessions while I travel without a VPN on the handheld?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What permissions does the Docker container need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The distroless image runs as UID 65532. Make sure any mounted state directory for SQLite is writable by UID 65532."
+          }
+        }
+      ]
+    }
+  ]
+}
   </script>
 
+  <script src="theme-init.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -100,10 +308,10 @@
       </nav>
 
       <div class="header-controls">
-        <div class="segmented" role="group" aria-label="Language">
-          <button type="button" class="seg-btn" data-lang-btn="en" aria-pressed="true" data-i18n="nav.langOptions.en">EN</button>
-          <button type="button" class="seg-btn" data-lang-btn="ru" aria-pressed="false" data-i18n="nav.langOptions.ru">RU</button>
-        </div>
+        <nav class="segmented" aria-label="Language">
+          <a class="seg-btn" href="./" aria-current="page">EN</a>
+          <a class="seg-btn" href="ru/" hreflang="ru" lang="ru">RU</a>
+        </nav>
 
         <div class="segmented theme-switch" role="group" aria-label="Theme">
           <button type="button" class="seg-btn" data-theme-btn="system" aria-pressed="true" title="System">
@@ -144,8 +352,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <p class="kicker-pill" data-i18n="hero.kicker">muOS Andromeda 2606.0+, self-hosted</p>
-          <h1 class="hero-title" data-i18n="hero.headline">Playtime stats, shareable summary cards, and battery tracking for your muOS handheld.</h1>
-          <p class="hero-lead" data-i18n="hero.subhead">Runs on your PC, Raspberry Pi, or NAS with local SQLite. Tracks played games, box art, RetroAchievements, and overnight battery drain, then generates 1080x1350 Wrapped-style summary cards with zero cloud accounts and zero writes to your microSD.</p>
+          <h1 class="hero-title" data-i18n="hero.headline">muos-observer: self-hosted Gaming Wrapped and S3 sleep telemetry for muOS.</h1>
+          <p class="hero-lead" data-i18n="hero.subhead">A 12 MB Go binary or Docker container with local SQLite for muOS (MustardOS) 2606.0 Andromeda+ handhelds. Tracks unlimited playtime sessions, syncs RetroAchievements, builds 1080x1350 Gaming Wrapped cards, and exports overnight S3 battery drain (%/h) to Web UI, Prometheus, Grafana, Zabbix, and Loki with zero microSD writes.</p>
 
           <ul class="fact-chips" aria-label="Key technical specs">
             <li class="fact-chip chip-jade" data-i18n="hero.facts.0">Cover art + RetroAchievements</li>
@@ -180,7 +388,9 @@
           </div>
 
           <div class="hw-body">
-            <div class="wrapped-stage" id="wrapped-svg-stage" aria-live="polite"></div>
+            <div class="wrapped-stage" id="wrapped-svg-stage" aria-live="polite">
+              <img src="assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Sample 1080x1350 Gaming Wrapped card generated by muos-observer for Anbernic RG40XX H with RetroAchievements and S3 sleep drain" fetchpriority="high" decoding="async">
+            </div>
 
             <div class="playground-controls">
               <div class="control-group">
@@ -256,7 +466,7 @@
       </div>
     </section>
 
-    <!-- 5. Interactive Sleep Section (Streamlined) -->
+    <!-- 5. Interactive S3 Sleep Section -->
     <section id="sleep-telemetry" class="section">
       <div class="container sleep-grid">
         <div class="sleep-copy">
@@ -338,7 +548,19 @@
                 <span class="mono-tag" id="metrics-count-tag">13 series</span>
               </summary>
               <div class="inline-details-body">
-                <pre class="metrics-code"><code id="metrics-output"></code></pre>
+                <pre class="metrics-code"><code id="metrics-output"><span class="prom-line">muos_observer_up 1</span>
+<span class="prom-line">muos_observer_info{version=&quot;1.2.1&quot;} 1</span>
+<span class="prom-line">muos_device_online{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
+<span class="prom-line">muos_device_valid{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
+<span class="prom-line">muos_device_source_clock_valid{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
+<span class="prom-line">muos_device_last_seen_timestamp_seconds{device=&quot;rg40xxh&quot;} 1796376786</span>
+<span class="prom-line">muos_device_site_info{device=&quot;rg40xxh&quot;,site=&quot;home&quot;} 1</span>
+<span class="prom-line prom-volatile">muos_device_playing{device=&quot;rg40xxh&quot;} 1</span>
+<span class="prom-line prom-volatile">muos_battery_percent{device=&quot;rg40xxh&quot;} 84</span>
+<span class="prom-line prom-volatile">muos_battery_charging{device=&quot;rg40xxh&quot;} 0</span>
+<span class="prom-line prom-volatile">muos_runtime_cpu_temp_celsius{device=&quot;rg40xxh&quot;} 49.8</span>
+<span class="prom-line prom-volatile">muos_network_wifi_signal_dbm{device=&quot;rg40xxh&quot;} -42</span>
+<span class="prom-line prom-volatile">muos_analytics_sleep_drain_rate_pct_per_hour{device=&quot;rg40xxh&quot;} 0.41</span></code></pre>
                 <p class="caption-note" id="metrics-annotation" data-i18n="sleepPlayground.widget.metricsAwakeAnnotation">Handheld reachable and valid. All hardware gauges exported.</p>
               </div>
             </details>
@@ -347,7 +569,7 @@
       </div>
     </section>
 
-    <!-- 6. Simple 2-Step Start (Replaces Separate Transport + Stack Walls) -->
+    <!-- 6. Simple 2-Step Start -->
     <section id="start" class="section band-alt">
       <div class="container">
         <div class="section-head">
@@ -357,7 +579,6 @@
         </div>
 
         <div class="start-steps">
-          <!-- Step 1: Run muos-observer -->
           <div class="panel-card">
             <div class="start-card-head">
               <div class="start-card-title-wrap">
@@ -366,14 +587,18 @@
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Server run mode">
                 <button type="button" class="mode-tab" role="tab" aria-selected="true" data-run-tab="demo" data-i18n="start.step1.tabs.demo.label">Try demo (no handheld)</button>
-                <button type="button" class="mode-tab" role="tab" aria-selected="false" data-run-tab="real" data-i18n="start.step1.tabs.real.label">Run for your handheld</button>
+                <button type="button" class="mode-tab" role="tab" aria-selected="false" tabindex="-1" data-run-tab="real" data-i18n="start.step1.tabs.real.label">Run for your handheld</button>
               </div>
             </div>
 
             <div class="start-panel-grid">
               <div class="start-panel-copy">
                 <p class="card-summary" id="run-summary">Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done.</p>
-                <ul class="bullet-list" id="run-bullets"></ul>
+                <ul class="bullet-list" id="run-bullets">
+                  <li>Runs locally on port 9477 and discards fake data on exit.</li>
+                  <li>Lets you click through the Web UI, summary card studio, and /metrics before editing YAML.</li>
+                  <li>Zero writes to your disk or handheld.</li>
+                </ul>
               </div>
 
               <div class="terminal-card">
@@ -387,13 +612,12 @@
                     <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
                   </button>
                 </div>
-                <pre class="terminal-code"><code id="run-code"></code></pre>
+                <pre class="terminal-code"><code id="run-code">docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo</code></pre>
                 <p class="terminal-note" id="run-note">Opens the live dashboard on /, summary cards on /wrapped, and Prometheus metrics on /metrics.</p>
               </div>
             </div>
           </div>
 
-          <!-- Step 2: Connect handheld -->
           <div class="panel-card" id="muxzip-install">
             <div class="start-card-head">
               <div class="start-card-title-wrap">
@@ -402,14 +626,18 @@
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Handheld connection mode">
                 <button type="button" class="mode-tab" role="tab" aria-selected="true" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">Home Wi-Fi (recommended)</button>
-                <button type="button" class="mode-tab" role="tab" aria-selected="false" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">Travel HTTPS push (.muxzip)</button>
+                <button type="button" class="mode-tab" role="tab" aria-selected="false" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">Travel HTTPS push (.muxzip)</button>
               </div>
             </div>
 
             <div class="start-panel-grid">
               <div class="start-panel-copy">
                 <p class="card-summary" id="connect-summary">At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.</p>
-                <ul class="bullet-list" id="connect-bullets"></ul>
+                <ul class="bullet-list" id="connect-bullets">
+                  <li>Turn on Web Dashboard in muOS Configuration.</li>
+                  <li>Run probe once to verify reachability and read hardware identity.</li>
+                  <li>Paste the printed URL and identity fields into config.yaml; zero files touch the microSD.</li>
+                </ul>
                 <div class="security-callout" id="connect-security-note" hidden>
                   <svg class="icon-16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
                     <rect x="3" y="7" width="10" height="7" rx="1"/>
@@ -430,14 +658,13 @@
                     <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
                   </button>
                 </div>
-                <pre class="terminal-code"><code id="connect-code"></code></pre>
+                <pre class="terminal-code"><code id="connect-code">muos-observer probe -url http://192.168.1.50</code></pre>
                 <p class="terminal-note" id="connect-note">Prints the identity block to paste into config.yaml. Multi-site LAN lists also work over VPN.</p>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Optional Collapsible Drawer for Monitoring Stacks -->
         <details class="advanced-drawer" id="stacks">
           <summary>
             <div class="drawer-summary-copy">
@@ -474,7 +701,11 @@
                 <div class="stack-details">
                   <h3 class="card-title" id="stack-title">Prometheus /metrics and standalone Grafana dashboard</h3>
                   <p class="card-summary" id="stack-summary">Scrape hardware, battery, storage, and playtime gauges from /metrics while Grafana Infinity reads /api/v1/wrapped for game leaderboards.</p>
-                  <ul class="bullet-list" id="stack-bullets"></ul>
+                  <ul class="bullet-list" id="stack-bullets">
+                    <li>Ships a three-container Compose stack with Prometheus, Grafana OSS 12.4, and Infinity.</li>
+                    <li>Includes grafana-prometheus-only.json ready for direct import.</li>
+                    <li>Keeps game titles, IPs, hostnames, and SSIDs out of Prometheus labels.</li>
+                  </ul>
                 </div>
 
                 <div class="terminal-card stack-terminal">
@@ -488,7 +719,17 @@
                       <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
                     </button>
                   </div>
-                  <pre class="terminal-code"><code id="stack-code"></code></pre>
+                  <pre class="terminal-code"><code id="stack-code">sinks:
+  http:
+    enabled: true
+    listen: 0.0.0.0:9477
+    api:
+      enabled: true
+    metrics:
+      enabled: true
+
+# Start full Compose stack:
+docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</code></pre>
                 </div>
               </div>
             </div>
@@ -497,7 +738,7 @@
       </div>
     </section>
 
-    <!-- 7. Honest Comparison Table (Green/Jade Highlight) -->
+    <!-- 7. Honest Comparison Table -->
     <section id="compare" class="section">
       <div class="container">
         <div class="section-head">
@@ -525,13 +766,22 @@
                 </th>
               </tr>
             </thead>
-            <tbody id="compare-tbody"></tbody>
+            <tbody id="compare-tbody">
+              <tr><th scope="row">Storage and account</th><td class="col-observer">Local SQLite on your server, no account</td><td>Hosted cloud server, account required</td><td>JSON files on handheld microSD</td></tr>
+              <tr><th scope="row">Summary cards and covers</th><td class="col-observer">1080x1350 SVG/PNG, cover art, 3 themes</td><td>Web shelf and year in review</td><td>None</td></tr>
+              <tr><th scope="row">RetroAchievements</th><td class="col-observer">Built-in Web API v1 sync (unlocked, beaten, mastered)</td><td>Not integrated</td><td>Not tracked</td></tr>
+              <tr><th scope="row">Sleep and active battery drain</th><td class="col-observer">Measured in %/h with reboot and charging guards</td><td>Not tracked</td><td>Not tracked</td></tr>
+              <tr><th scope="row">Hardware telemetry (SoC, RAM, Wi-Fi)</th><td class="col-observer">Live metrics and history</td><td>Not tracked</td><td>Live Web Dashboard only</td></tr>
+              <tr><th scope="row">Handheld microSD writes</th><td class="col-observer">None; reads RAM and buffers in /tmp</td><td>Depends on client sync</td><td>Writes tracker files to SD card</td></tr>
+              <tr><th scope="row">History and multi-device rollup</th><td class="col-observer">Unlimited SQLite rows across all handhelds</td><td>Cloud retention, shared profile</td><td>Last 50 sessions per game, per handheld</td></tr>
+              <tr><th scope="row">Monitoring stacks and firmware</th><td class="col-observer">Prometheus, Grafana, Zabbix, Loki (muOS 2606.0+)</td><td>Web only (muOS, OnionOS, Knulli, ROCKNIX, Android)</td><td>Raw local JSON (stock muOS)</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- 8. Tested Hardware, FAQ & Collapsible Under the Hood -->
+    <!-- 8. Tested Hardware, FAQ & Under the Hood -->
     <section id="faq" class="section band-alt">
       <div class="container">
         <div class="faq-grid">
@@ -559,7 +809,16 @@
 
           <div class="faq-col">
             <h2 class="section-title faq-heading" data-i18n="hardwareAndFaq.faqTitle">Common questions</h2>
-            <div class="faq-list" id="faq-list"></div>
+            <div class="faq-list" id="faq-list">
+            <details class="faq-item" open><summary><span>How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 Gaming Wrapped cards, and measures overnight S3 sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki.</p></details>
+            <details class="faq-item"><summary><span>Which muOS handhelds and firmware versions are supported?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API.</p></details>
+            <details class="faq-item"><summary><span>Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure S3 drain?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Handhelds drop Wi-Fi in S3 sleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h.</p></details>
+            <details class="faq-item"><summary><span>How does RetroAchievements sync work?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and summary cards with zero extra load on the handheld.</p></details>
+            <details class="faq-item"><summary><span>Does muos-observer wear down my handheld microSD card?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs.</p></details>
+            <details class="faq-item"><summary><span>Do I need SSH access on the handheld to set up HTTPS push?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Run muos-observer pack-muxzip on your server, copy the generated .muxzip to /ARCHIVE on your SD card, and install the archive from Archive Manager.</p></details>
+            <details class="faq-item"><summary><span>Can muos-observer track sessions while I travel without a VPN on the handheld?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection.</p></details>
+            <details class="faq-item"><summary><span>What permissions does the Docker container need?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">The distroless image runs as UID 65532. Make sure any mounted state directory for SQLite is writable by UID 65532.</p></details>
+            </div>
           </div>
         </div>
 
@@ -586,12 +845,12 @@
               <article class="panel-card eng-card">
                 <span class="mono-pill" data-i18n="engineering.cards.2.tag">150s grace</span>
                 <h3 data-i18n="engineering.cards.2.title">Presence hysteresis for Wi-Fi drops</h3>
-                <p data-i18n="engineering.cards.2.body">Short access point drops flip the live valid state to 0 right away while holding open sessions in SQLite for 150 seconds. Brief disconnects don't split active runs.</p>
+                <p data-i18n="engineering.cards.2.body">Short access point drops flip the live valid state to 0 right away while holding open sessions in SQLite for 150 seconds. Brief disconnects don&#x27;t split active runs.</p>
               </article>
               <article class="panel-card eng-card">
                 <span class="mono-pill" data-i18n="engineering.cards.3.tag">Anti-poisoning</span>
                 <h3 data-i18n="engineering.cards.3.title">Hardware identity checks</h3>
-                <p data-i18n="engineering.cards.3.body">Every startup, site switch, and restart confirms serial, MAC, hostname, or device fields from detail.json. Another host on a reused DHCP address can't overwrite device state.</p>
+                <p data-i18n="engineering.cards.3.body">Every startup, site switch, and restart confirms serial, MAC, hostname, or device fields from detail.json. Another host on a reused DHCP address can&#x27;t overwrite device state.</p>
               </article>
               <article class="panel-card eng-card">
                 <span class="mono-pill" data-i18n="engineering.cards.4.tag">Low cardinality</span>

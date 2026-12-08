@@ -10,7 +10,7 @@
 
 `muos-observer` считает игровое время, строит итоговые карточки 1080x1350 (в стиле Spotify Wrapped) и собирает телеметрию батареи с портативных консолей на muOS Andromeda 2606.0 или новее. Данные лежат в локальной базе SQLite на вашем сервере. Облачные аккаунты не нужны, а на карту microSD консоли при сборе телеметрии ничего не пишется.
 
-Посмотрите интерактивное превью и документацию на сайте [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/?lang=ru).
+Посмотрите интерактивное превью и документацию на сайте [websanya.github.io/muos-observer/ru/](https://websanya.github.io/muos-observer/ru/).
 
 <p align="center">
   <picture>
