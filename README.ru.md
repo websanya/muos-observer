@@ -1,6 +1,6 @@
 # muos-observer
 
-[English](README.md) | **Русский**
+[English](README.md) | **Русский** · [Превью и документация](https://websanya.github.io/muos-observer/ru/) · [Тема NeoRetro для muOS](https://websanya.github.io/muos-neoretro/ru/)
 
 [![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/muos-observer)](https://github.com/websanya/muos-observer/releases/latest)
@@ -22,7 +22,7 @@
 
 ## Скриншоты
 
-Встроенный Web UI на `/` переключается между темами NeoRetro Daylight и Midnight и показывает текущее состояние консоли, миниатюры обложек и прогресс RetroAchievements:
+Встроенный Web UI на `/` переключается между палитрами Daylight и Midnight из темы-компаньона [NeoRetro для muOS](https://github.com/websanya/muos-neoretro) ([превью в браузере](https://websanya.github.io/muos-neoretro/ru/)) и показывает текущее состояние консоли, миниатюры обложек и прогресс RetroAchievements:
 
 <p align="center">
   <picture>

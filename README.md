@@ -1,6 +1,6 @@
 # muos-observer
 
-**English** | [Русский](README.ru.md)
+**English** | [Русский](README.ru.md) · [Live Preview & Docs](https://websanya.github.io/muos-observer/) · [NeoRetro Theme for muOS](https://websanya.github.io/muos-neoretro/)
 
 [![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/muos-observer)](https://github.com/websanya/muos-observer/releases/latest)
@@ -22,7 +22,7 @@ Browse the interactive preview and documentation at [websanya.github.io/muos-obs
 
 ## Screenshots
 
-The built-in Web UI on `/` switches between NeoRetro Daylight and Midnight, showing live handheld telemetry, cartridge covers, and RetroAchievements progress:
+The built-in Web UI on `/` switches between Daylight and Midnight palettes from the companion theme [NeoRetro for muOS](https://github.com/websanya/muos-neoretro) ([live preview](https://websanya.github.io/muos-neoretro/)), showing live handheld telemetry, cartridge covers, and RetroAchievements progress:
 
 <p align="center">
   <picture>
