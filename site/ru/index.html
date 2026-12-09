@@ -280,7 +280,7 @@
           </svg>
         </a>
       </div>
-      <div class="ecosystem-badges" aria-label="Project metadata">
+      <div class="ecosystem-badges" role="group" aria-label="Project metadata">
         <span class="mono-pill" data-i18n="ecosystemStrip.releaseBadge">v1.2.2</span>
         <span class="mono-pill" data-i18n="ecosystemStrip.licenseBadge">Лицензия MIT</span>
         <span class="mono-pill pill-jade" data-i18n="ecosystemStrip.privacyBadge">Без облака</span>
@@ -593,12 +593,12 @@
                 <h3 class="card-title" data-i18n="start.step1.title">Запустите muos-observer на ПК, Raspberry Pi или NAS</h3>
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Server run mode">
-                <button type="button" class="mode-tab" role="tab" aria-selected="true" data-run-tab="demo" data-i18n="start.step1.tabs.demo.label">Демо (без консоли)</button>
-                <button type="button" class="mode-tab" role="tab" aria-selected="false" tabindex="-1" data-run-tab="real" data-i18n="start.step1.tabs.real.label">Для своей консоли</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-demo" aria-selected="true" aria-controls="run-panel" data-run-tab="demo" data-i18n="start.step1.tabs.demo.label">Демо (без консоли)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-real" aria-selected="false" aria-controls="run-panel" tabindex="-1" data-run-tab="real" data-i18n="start.step1.tabs.real.label">Для своей консоли</button>
               </div>
             </div>
 
-            <div class="start-panel-grid">
+            <div class="start-panel-grid" id="run-panel" role="tabpanel" aria-labelledby="tab-run-demo">
               <div class="start-panel-copy">
                 <p class="card-summary" id="run-summary">Поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements. Конфиг и консоль не нужны, остановка по Ctrl+C.</p>
                 <ul class="bullet-list" id="run-bullets">
@@ -632,12 +632,12 @@
                 <h3 class="card-title" data-i18n="start.step2.title">Подключите консоль на muOS</h3>
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Handheld connection mode">
-                <button type="button" class="mode-tab" role="tab" aria-selected="true" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">Домашний Wi-Fi (проще)</button>
-                <button type="button" class="mode-tab" role="tab" aria-selected="false" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">Поездки: HTTPS-пуш (.muxzip)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-lan" aria-selected="true" aria-controls="connect-panel" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">Домашний Wi-Fi (проще)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-push" aria-selected="false" aria-controls="connect-panel" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">Поездки: HTTPS-пуш (.muxzip)</button>
               </div>
             </div>
 
-            <div class="start-panel-grid">
+            <div class="start-panel-grid" id="connect-panel" role="tabpanel" aria-labelledby="tab-connect-lan">
               <div class="start-panel-copy">
                 <p class="card-summary" id="connect-summary">Дома muos-observer сам опрашивает встроенный Web Dashboard в muOS по локальной сети. На саму консоль ничего ставить не нужно.</p>
                 <ul class="bullet-list" id="connect-bullets">
@@ -674,10 +674,10 @@
 
         <details class="advanced-drawer" id="stacks">
           <summary>
-            <div class="drawer-summary-copy">
+            <span class="drawer-summary-copy">
               <span class="drawer-title" data-i18n="stacks.drawerTitle">Уже используете Prometheus, Grafana, Zabbix или Loki?</span>
               <span class="drawer-sub" data-i18n="stacks.drawerSub">Откройте готовые пресеты Docker Compose, дашборды и фрагменты конфига.</span>
-            </div>
+            </span>
             <span class="faq-toggle-icon" aria-hidden="true"></span>
           </summary>
           <div class="drawer-body">
@@ -831,10 +831,10 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
 
         <details class="advanced-drawer" id="engineering">
           <summary>
-            <div class="drawer-summary-copy">
+            <span class="drawer-summary-copy">
               <span class="drawer-title" data-i18n="engineering.drawerTitle">Под капотом: особенности карманного железа</span>
               <span class="drawer-sub" data-i18n="engineering.drawerSub">Как muos-observer обрабатывает обрывы Wi-Fi, старые названия папок, смену DHCP IP и лейблы метрик.</span>
-            </div>
+            </span>
             <span class="faq-toggle-icon" aria-hidden="true"></span>
           </summary>
           <div class="drawer-body">

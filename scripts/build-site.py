@@ -393,7 +393,7 @@ def build_html(data: dict, lang: str) -> str:
           </svg>
         </a>
       </div>
-      <div class="ecosystem-badges" aria-label="Project metadata">
+      <div class="ecosystem-badges" role="group" aria-label="Project metadata">
         <span class="mono-pill" data-i18n="ecosystemStrip.releaseBadge">{e(d["ecosystemStrip"]["releaseBadge"])}</span>
         <span class="mono-pill" data-i18n="ecosystemStrip.licenseBadge">{e(d["ecosystemStrip"]["licenseBadge"])}</span>
         <span class="mono-pill pill-jade" data-i18n="ecosystemStrip.privacyBadge">{e(d["ecosystemStrip"]["privacyBadge"])}</span>
@@ -693,12 +693,12 @@ def build_html(data: dict, lang: str) -> str:
                 <h3 class="card-title" data-i18n="start.step1.title">{e(d["start"]["step1"]["title"])}</h3>
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Server run mode">
-                <button type="button" class="mode-tab" role="tab" aria-selected="true" data-run-tab="demo" data-i18n="start.step1.tabs.demo.label">{e(d["start"]["step1"]["tabs"]["demo"]["label"])}</button>
-                <button type="button" class="mode-tab" role="tab" aria-selected="false" tabindex="-1" data-run-tab="real" data-i18n="start.step1.tabs.real.label">{e(d["start"]["step1"]["tabs"]["real"]["label"])}</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-demo" aria-selected="true" aria-controls="run-panel" data-run-tab="demo" data-i18n="start.step1.tabs.demo.label">{e(d["start"]["step1"]["tabs"]["demo"]["label"])}</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-real" aria-selected="false" aria-controls="run-panel" tabindex="-1" data-run-tab="real" data-i18n="start.step1.tabs.real.label">{e(d["start"]["step1"]["tabs"]["real"]["label"])}</button>
               </div>
             </div>
 
-            <div class="start-panel-grid">
+            <div class="start-panel-grid" id="run-panel" role="tabpanel" aria-labelledby="tab-run-demo">
               <div class="start-panel-copy">
                 <p class="card-summary" id="run-summary">{e(run_demo["summary"])}</p>
                 <ul class="bullet-list" id="run-bullets">
@@ -730,12 +730,12 @@ def build_html(data: dict, lang: str) -> str:
                 <h3 class="card-title" data-i18n="start.step2.title">{e(d["start"]["step2"]["title"])}</h3>
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Handheld connection mode">
-                <button type="button" class="mode-tab" role="tab" aria-selected="true" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">{e(d["start"]["step2"]["tabs"]["lan"]["label"])}</button>
-                <button type="button" class="mode-tab" role="tab" aria-selected="false" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">{e(d["start"]["step2"]["tabs"]["push"]["label"])}</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-lan" aria-selected="true" aria-controls="connect-panel" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">{e(d["start"]["step2"]["tabs"]["lan"]["label"])}</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-push" aria-selected="false" aria-controls="connect-panel" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">{e(d["start"]["step2"]["tabs"]["push"]["label"])}</button>
               </div>
             </div>
 
-            <div class="start-panel-grid">
+            <div class="start-panel-grid" id="connect-panel" role="tabpanel" aria-labelledby="tab-connect-lan">
               <div class="start-panel-copy">
                 <p class="card-summary" id="connect-summary">{e(conn_lan["summary"])}</p>
                 <ul class="bullet-list" id="connect-bullets">
@@ -770,10 +770,10 @@ def build_html(data: dict, lang: str) -> str:
 
         <details class="advanced-drawer" id="stacks">
           <summary>
-            <div class="drawer-summary-copy">
+            <span class="drawer-summary-copy">
               <span class="drawer-title" data-i18n="stacks.drawerTitle">{e(d["stacks"]["drawerTitle"])}</span>
               <span class="drawer-sub" data-i18n="stacks.drawerSub">{e(d["stacks"]["drawerSub"])}</span>
-            </div>
+            </span>
             <span class="faq-toggle-icon" aria-hidden="true"></span>
           </summary>
           <div class="drawer-body">
@@ -901,10 +901,10 @@ def build_html(data: dict, lang: str) -> str:
 
         <details class="advanced-drawer" id="engineering">
           <summary>
-            <div class="drawer-summary-copy">
+            <span class="drawer-summary-copy">
               <span class="drawer-title" data-i18n="engineering.drawerTitle">{e(d["engineering"]["drawerTitle"])}</span>
               <span class="drawer-sub" data-i18n="engineering.drawerSub">{e(d["engineering"]["drawerSub"])}</span>
-            </div>
+            </span>
             <span class="faq-toggle-icon" aria-hidden="true"></span>
           </summary>
           <div class="drawer-body">

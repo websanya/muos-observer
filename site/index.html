@@ -280,7 +280,7 @@
           </svg>
         </a>
       </div>
-      <div class="ecosystem-badges" aria-label="Project metadata">
+      <div class="ecosystem-badges" role="group" aria-label="Project metadata">
         <span class="mono-pill" data-i18n="ecosystemStrip.releaseBadge">v1.2.2</span>
         <span class="mono-pill" data-i18n="ecosystemStrip.licenseBadge">MIT License</span>
         <span class="mono-pill pill-jade" data-i18n="ecosystemStrip.privacyBadge">Zero cloud</span>
@@ -593,12 +593,12 @@
                 <h3 class="card-title" data-i18n="start.step1.title">Run muos-observer on your PC, Raspberry Pi, or NAS</h3>
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Server run mode">
-                <button type="button" class="mode-tab" role="tab" aria-selected="true" data-run-tab="demo" data-i18n="start.step1.tabs.demo.label">Try demo (no handheld)</button>
-                <button type="button" class="mode-tab" role="tab" aria-selected="false" tabindex="-1" data-run-tab="real" data-i18n="start.step1.tabs.real.label">Run for your handheld</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-demo" aria-selected="true" aria-controls="run-panel" data-run-tab="demo" data-i18n="start.step1.tabs.demo.label">Try demo (no handheld)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-real" aria-selected="false" aria-controls="run-panel" tabindex="-1" data-run-tab="real" data-i18n="start.step1.tabs.real.label">Run for your handheld</button>
               </div>
             </div>
 
-            <div class="start-panel-grid">
+            <div class="start-panel-grid" id="run-panel" role="tabpanel" aria-labelledby="tab-run-demo">
               <div class="start-panel-copy">
                 <p class="card-summary" id="run-summary">Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done.</p>
                 <ul class="bullet-list" id="run-bullets">
@@ -632,12 +632,12 @@
                 <h3 class="card-title" data-i18n="start.step2.title">Connect your muOS handheld</h3>
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Handheld connection mode">
-                <button type="button" class="mode-tab" role="tab" aria-selected="true" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">Home Wi-Fi (recommended)</button>
-                <button type="button" class="mode-tab" role="tab" aria-selected="false" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">Travel HTTPS push (.muxzip)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-lan" aria-selected="true" aria-controls="connect-panel" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">Home Wi-Fi (recommended)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-push" aria-selected="false" aria-controls="connect-panel" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">Travel HTTPS push (.muxzip)</button>
               </div>
             </div>
 
-            <div class="start-panel-grid">
+            <div class="start-panel-grid" id="connect-panel" role="tabpanel" aria-labelledby="tab-connect-lan">
               <div class="start-panel-copy">
                 <p class="card-summary" id="connect-summary">At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.</p>
                 <ul class="bullet-list" id="connect-bullets">
@@ -674,10 +674,10 @@
 
         <details class="advanced-drawer" id="stacks">
           <summary>
-            <div class="drawer-summary-copy">
+            <span class="drawer-summary-copy">
               <span class="drawer-title" data-i18n="stacks.drawerTitle">Already run Prometheus, Grafana, Zabbix, or Loki?</span>
               <span class="drawer-sub" data-i18n="stacks.drawerSub">Expand ready-to-use Compose presets, dashboards, and sink snippets.</span>
-            </div>
+            </span>
             <span class="faq-toggle-icon" aria-hidden="true"></span>
           </summary>
           <div class="drawer-body">
@@ -831,10 +831,10 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
 
         <details class="advanced-drawer" id="engineering">
           <summary>
-            <div class="drawer-summary-copy">
+            <span class="drawer-summary-copy">
               <span class="drawer-title" data-i18n="engineering.drawerTitle">Under the hood: handheld edge cases</span>
               <span class="drawer-sub" data-i18n="engineering.drawerSub">How muos-observer handles Wi-Fi drops, legacy folder renames, reused DHCP IPs, and low-cardinality labels.</span>
-            </div>
+            </span>
             <span class="faq-toggle-icon" aria-hidden="true"></span>
           </summary>
           <div class="drawer-body">
