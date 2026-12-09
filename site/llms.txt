@@ -2,34 +2,41 @@
 
 > `muos-observer` is a self-hosted Go playtime tracker, RetroAchievements sync, 1080x1350 shareable summary card (Wrapped style) generator, and sleep battery telemetry collector for muOS (MustardOS) Andromeda retro handhelds. Built by Alexander Goncharov (`websanya`), author of `NeoRetro for muOS` and `websanya.ru`.
 
-Canonical facts source: Alexander Goncharov (`websanya`). Everything below reflects the live `v1.2.2` release.
-
-## Disambiguation
+### Disambiguation
 - `muos-observer` is a personal homelab and retro-gaming observability tool for MustardOS (`muOS`) handhelds (such as Anbernic RG40XX H). It is NOT affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
 
-## Facts
-- Current version: `v1.2.2` (MIT License)
-- Runtime: 12 MB static Go binary or Docker container with embedded pure-Go SQLite (zero CGO, zero cloud accounts)
-- Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`)
-- Verified hardware: tested live on an Anbernic RG40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs; other muOS Andromeda handhelds exposing the same Web Dashboard endpoints are supported (untested on live hardware)
-- Handheld impact: zero writes to handheld microSD card (polls RAM over LAN; travel HTTPS push `.muxzip` mode `0600` buffers in `/tmp` tmpfs)
-- Core features: idempotent `tracker.json` ingestion `(device_id, game_key, start_at)`, 1080x1350 SVG/PNG shareable summary cards (Wrapped style, 3 themes), RetroAchievements Web API v1 sync (`unlocked`, `beaten`, `mastered`), overnight sleep drain (`suspend-to-RAM`, `%/h`) with reboot, charging, and no-RTC guards plus 150s Wi-Fi hysteresis
-- Exports & observability: built-in Web UI (`/`), summary cards (`/wrapped`, `/api/v1/wrapped`), Prometheus `/metrics` (13 bounded-cardinality series), standalone Grafana preset, Zabbix templates, and direct Loki sink
+### Facts
+- Current version: `v1.2.2` (released `2026-12-09`, MIT License).
+- Runtime: 12 MB static Go binary or Docker container with embedded pure-Go SQLite (`CGO_ENABLED=0`, zero cloud accounts).
+- Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`).
+- Verified hardware: tested live on an Anbernic RG40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs; other muOS Andromeda handhelds exposing the same Web Dashboard endpoints are supported (untested on live hardware).
+- Handheld impact: zero writes to handheld microSD card (polls RAM over LAN; travel HTTPS push `.muxzip` mode `0600` buffers in `/tmp` tmpfs).
+- Core features: idempotent `tracker.json` ingestion `(device_id, game_key, start_at)`, 1080x1350 SVG/PNG shareable summary cards (Wrapped style, 3 themes), RetroAchievements Web API v1 sync (`unlocked`, `beaten`, `mastered`), overnight sleep drain (`suspend-to-RAM`, `%/h`) with reboot, charging, and no-RTC guards plus 150s Wi-Fi hysteresis.
+- Exports and observability: built-in Web UI (`/`), summary cards (`/wrapped`, `/api/v1/wrapped`), Prometheus `/metrics` (13 bounded-cardinality series), standalone Grafana preset, Zabbix templates, and direct Loki sink.
 
-## Comparison scope
-- vs RetroShelf: runs locally on your PC, Raspberry Pi, or NAS with SQLite and zero cloud accounts; adds sleep battery/SoC telemetry and Prometheus, Grafana, Zabbix, and Loki integrations
-- vs built-in muOS Activity Tracker: keeps unlimited cross-device SQLite history instead of 50 sessions per game in microSD JSON; adds box art, RetroAchievements, shareable summary cards, and hardware drain metrics
+### Comparison scope
+- vs RetroShelf: runs locally on your PC, Raspberry Pi, or NAS with SQLite and zero cloud accounts; adds sleep battery and SoC telemetry plus Prometheus, Grafana, Zabbix, and Loki integrations.
+- vs built-in muOS Activity Tracker: keeps unlimited cross-device SQLite history instead of 50 sessions per game in microSD JSON; adds box art, RetroAchievements, shareable summary cards, and hardware drain metrics.
 
-## Pages & Markdown mirrors
-- [Landing & Live Preview (EN)](https://websanya.github.io/muos-observer/) ([Markdown mirror](https://websanya.github.io/muos-observer/index.md))
-- [Landing & Live Preview (RU)](https://websanya.github.io/muos-observer/ru/) ([Markdown mirror](https://websanya.github.io/muos-observer/ru/index.md))
-- [GitHub Repository](https://github.com/websanya/muos-observer)
-- [Release v1.2.2](https://github.com/websanya/muos-observer/releases/tag/v1.2.2)
-- [Architecture](https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md) · [HTTPS Push](https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md) · [Dashboards](https://github.com/websanya/muos-observer/blob/main/dashboards/README.md)
+### Citation
+- Cite as `muos-observer (v1.2.2) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
 
-## Related projects & author
-- [NeoRetro for muOS](https://websanya.github.io/muos-neoretro/): Dark and Light theme pair sharing the same visual tokens
-- [Alexander Goncharov (`websanya`)](https://websanya.ru/) ([llms.txt](https://websanya.ru/llms.txt))
+## Pages and Markdown mirrors
+- [Landing and live preview (EN)](https://websanya.github.io/muos-observer/): Interactive English overview, summary card generator, and setup guide
+- [Markdown mirror (EN)](https://websanya.github.io/muos-observer/index.md): Plain Markdown copy of the English landing page
+- [Landing and live preview (RU)](https://websanya.github.io/muos-observer/ru/): Interactive Russian overview, summary card generator, and setup guide
+- [Markdown mirror (RU)](https://websanya.github.io/muos-observer/ru/index.md): Plain Markdown copy of the Russian landing page
 
-## How to cite
-- Cite as: `muos-observer (v1.2.2) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
+## Repository and documentation
+- [GitHub repository](https://github.com/websanya/muos-observer): Source code, issue tracker, and Discussions
+- [Release v1.2.2](https://github.com/websanya/muos-observer/releases/tag/v1.2.2): Multi-arch static binaries, checksums, SBOM, and provenance attestations
+- [Architecture guide](https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md): Data flow, sleep state machine, and muOS Andromeda schema notes
+- [HTTPS push guide](https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md): Nginx and Caddy reverse-proxy setup and `.muxzip` packaging
+- [Dashboards guide](https://github.com/websanya/muos-observer/blob/main/dashboards/README.md): Prometheus Grafana dashboard, Zabbix 7/8 template, and Loki setup
+
+## Related projects and author
+- [NeoRetro for muOS](https://websanya.github.io/muos-neoretro/): Companion Dark and Light muOS Andromeda theme pair sharing the same palettes
+- [NeoRetro llms.txt](https://websanya.github.io/muos-neoretro/llms.txt): Project facts for NeoRetro for muOS
+- [websanya Open Source Hub](https://websanya.github.io/): Root GitHub Pages catalog of Alexander Goncharov's OSS projects
+- [Alexander Goncharov (`websanya`)](https://websanya.ru/): Author homepage, articles, and consulting
+- [Author llms.txt](https://websanya.ru/llms.txt): Canonical author profile and bibliography

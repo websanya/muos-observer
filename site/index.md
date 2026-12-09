@@ -9,17 +9,17 @@
 
 ## Highlights
 
-- **Summary cards, box art, and RetroAchievements** (Cards + RA): Builds 1080x1350 shareable playtime cards (Wrapped style) with game covers and unlocked, beaten, and mastered progress from RetroAchievements Web API v1.
-- **Honest battery drain graphs** (Sleep mode): Measures overnight sleep drain in %/h with reboot and charging guards. Graphs pause cleanly while the handheld sleeps instead of plunging to 0%.
-- **One binary, zero microSD wear** (Local first): Runs as a 12 MB static Go binary or Docker container with embedded SQLite. Reads handheld state from RAM only and never writes to the SD card.
+- Summary cards, box art, and RetroAchievements (Cards + RA): Builds 1080x1350 shareable playtime cards (Wrapped style) with game covers and unlocked, beaten, and mastered progress from RetroAchievements Web API v1.
+- Honest battery drain graphs (Sleep mode): Measures overnight sleep drain in %/h with reboot and charging guards. Graphs pause cleanly while the handheld sleeps instead of plunging to 0%.
+- One binary, zero microSD wear (Local first): Runs as a 12 MB static Go binary or Docker container with embedded SQLite. Reads handheld state from RAM only and never writes to the SD card.
 
 ## Built for handhelds that spend most of the day asleep
 
 Retro handhelds drop Wi-Fi every time you press power. Toggle sleep mode to see how muos-observer avoids false alerts and zero-drop charts.
 
-- **Clean chart gaps instead of 0% drops:** Volatile gauges are omitted in Prometheus and discarded in Zabbix while sleeping.
-- **Guarded sleep drain math:** Excludes reboots, charging cycles, and offline play before recording %/h sleep drain.
-- **Safe on boards without an RTC:** Falls back to monotonic uptime when the handheld clock lags before NTP syncs.
+- Clean chart gaps instead of 0% drops: Volatile gauges are omitted in Prometheus and discarded in Zabbix while sleeping.
+- Guarded sleep drain math: Excludes reboots, charging cycles, and offline play before recording %/h sleep drain.
+- Safe on boards without an RTC: Falls back to monotonic uptime when the handheld clock lags before NTP syncs.
 
 ## Start in two steps
 

@@ -43,6 +43,12 @@ jobs:
           fi
           python3 scripts/build-site.py --check
 
+      - name: Validate generated HTML5 with Nu HTML Checker (vnu)
+        run: |
+          docker run --rm -v "${PWD}/site:/site:ro" \
+            ghcr.io/validator/validator@sha256:2dd4135ca29ec0ebf40d8cc34041214f43a516396384283ea92c98e67a3cd5e2 \
+            java -jar /vnu.jar --errors-only --skip-non-html /site
+
       - name: Scan Dockerfile and Compose presets (Trivy config)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

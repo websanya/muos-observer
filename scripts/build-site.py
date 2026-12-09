@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,20 +19,24 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SITE_DIR = REPO_ROOT / "site"
 APP_JS = SITE_DIR / "app.js"
+CHANGELOG_MD = REPO_ROOT / "CHANGELOG.md"
 
+ORIGIN = "https://websanya.github.io/"
+ORIGIN_RU = "https://websanya.github.io/ru/"
 BASE_URL = "https://websanya.github.io/muos-observer/"
 RU_URL = "https://websanya.github.io/muos-observer/ru/"
 NEORETRO_URL = "https://websanya.github.io/muos-neoretro/"
 NEORETRO_RU_URL = "https://websanya.github.io/muos-neoretro/ru/"
 PERSON_ID = "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
-VERIFIED_PROFILES = [
-    "https://websanya.ru/",
+EXTERNAL_PROFILES = [
     "https://github.com/websanya",
     "https://t.me/websanya",
     "https://habr.com/ru/users/websanya/",
     "https://contacts.usetech.ru/websanya/",
 ]
-RELEASE_DATE = "2026-12-08"
+REL_ME_PROFILES = ["https://websanya.ru/", *EXTERNAL_PROFILES]
+PUBLISHED_DATE = "2026-12-04"
+RELEASE_DATE = "2026-12-09"
 
 # Strict CSP compatible with self-hosted WOFF2 fonts and SVG->Blob->Canvas PNG export.
 CSP_POLICY = (
@@ -112,24 +117,22 @@ def build_json_ld(data: dict, lang: str) -> str:
         ]
         sw_req = "PC, Raspberry Pi, or NAS running Go binary or Docker; handheld running muOS Andromeda 2606.0+ with Web Dashboard enabled"
 
+    person_name = "Александр Гончаров" if is_ru else "Alexander Goncharov"
+    all_names = ["websanya", "Александр Гончаров", "Alexander Goncharov", "Вебсаня"]
+    alt_names = [n for n in all_names if n != person_name]
+    hub_url = ORIGIN_RU if is_ru else ORIGIN
+    hub_name = "Открытые проекты websanya" if is_ru else "websanya Open Source"
+
     graph = {
         "@context": "https://schema.org",
         "@graph": [
             {
                 "@type": "Person",
                 "@id": PERSON_ID,
-                "name": "Александр Гончаров" if is_ru else "Alexander Goncharov",
-                "alternateName": ["websanya", "Александр Гончаров", "Alexander Goncharov", "Вебсаня"],
+                "name": person_name,
+                "alternateName": alt_names,
                 "url": "https://websanya.ru/",
-                "sameAs": VERIFIED_PROFILES,
-            },
-            {
-                "@type": "WebSite",
-                "@id": f"{BASE_URL}#website",
-                "url": BASE_URL,
-                "name": "muos-observer",
-                "inLanguage": ["en", "ru"],
-                "author": {"@id": PERSON_ID},
+                "sameAs": EXTERNAL_PROFILES,
             },
             {
                 "@type": "WebPage",
@@ -138,7 +141,8 @@ def build_json_ld(data: dict, lang: str) -> str:
                 "name": plain_md(d["meta"]["title"]),
                 "description": plain_md(d["meta"]["description"]),
                 "inLanguage": "ru" if is_ru else "en",
-                "isPartOf": {"@id": f"{BASE_URL}#website"},
+                "isPartOf": {"@id": f"{ORIGIN}#website"},
+                "breadcrumb": {"@id": f"{page_url}#breadcrumb"},
                 "mainEntity": {"@id": f"{BASE_URL}#software"},
                 "author": {"@id": PERSON_ID},
                 "relatedLink": [neo_link, "https://websanya.ru/"],
@@ -148,6 +152,24 @@ def build_json_ld(data: dict, lang: str) -> str:
                     "width": 1200,
                     "height": 630,
                 },
+            },
+            {
+                "@type": "BreadcrumbList",
+                "@id": f"{page_url}#breadcrumb",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": hub_name,
+                        "item": hub_url,
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "muos-observer",
+                        "item": page_url,
+                    },
+                ],
             },
             {
                 "@type": ["SoftwareApplication", "SoftwareSourceCode"],
@@ -160,6 +182,7 @@ def build_json_ld(data: dict, lang: str) -> str:
                 "operatingSystem": "Linux, macOS, Windows, Docker (collects from muOS Andromeda 2606.0+)",
                 "softwareVersion": version,
                 "fileSize": "12MB",
+                "datePublished": PUBLISHED_DATE,
                 "dateModified": RELEASE_DATE,
                 "license": eco["licenseUrl"],
                 "codeRepository": eco["repoUrl"],
@@ -247,7 +270,9 @@ def build_html(data: dict, lang: str) -> str:
         else '<a class="seg-btn" href="./" aria-current="page">EN</a>\n'
         '          <a class="seg-btn" href="ru/" hreflang="ru" lang="ru">RU</a>'
     )
-    rel_me_tags = "\n".join(f'  <link rel="me" href="{u}">' for u in VERIFIED_PROFILES)
+    rel_me_tags = "\n".join(f'  <link rel="me" href="{u}">' for u in REL_ME_PROFILES)
+    meta_title = plain_md(d["meta"]["title"])
+    meta_desc = plain_md(d["meta"]["description"])
 
     # Pre-rendered Prometheus awake sample lines
     prom_html = "\n".join(
@@ -309,8 +334,8 @@ def build_html(data: dict, lang: str) -> str:
   <meta http-equiv="Content-Security-Policy" content="{CSP_POLICY}">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <title>{e(d["meta"]["title"])}</title>
-  <meta name="description" content="{e(d["meta"]["description"])}">
+  <title>{e(meta_title)}</title>
+  <meta name="description" content="{e(meta_desc)}">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
 
@@ -319,7 +344,6 @@ def build_html(data: dict, lang: str) -> str:
   <link rel="alternate" hreflang="ru" href="{RU_URL}">
   <link rel="alternate" hreflang="x-default" href="{BASE_URL}">
   <link rel="alternate" type="text/markdown" href="{md_url}">
-  <link rel="describedby" type="text/plain" href="{BASE_URL}llms.txt">
 {rel_me_tags}
 
   <meta property="og:type" content="website">
@@ -327,24 +351,25 @@ def build_html(data: dict, lang: str) -> str:
   <meta property="og:locale" content="{og_locale}">
   <meta property="og:locale:alternate" content="{og_locale_alt}">
   <meta property="og:url" content="{page_url}">
-  <meta property="og:title" content="{e(d["meta"]["title"])}">
-  <meta property="og:description" content="{e(d["meta"]["description"])}">
+  <meta property="og:title" content="{e(meta_title)}">
+  <meta property="og:description" content="{e(meta_desc)}">
   <meta property="og:image" content="{og_img}">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="{e(og_alt)}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{e(d["meta"]["title"])}">
-  <meta name="twitter:description" content="{e(d["meta"]["description"])}">
+  <meta name="twitter:title" content="{e(meta_title)}">
+  <meta name="twitter:description" content="{e(meta_desc)}">
   <meta name="twitter:image" content="{og_img}">
   <meta name="twitter:image:alt" content="{e(og_alt)}">
 
   <link rel="icon" href="{prefix}favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" sizes="48x48" href="{prefix}favicon-48x48.png">
-  <link rel="icon" type="image/svg+xml" href="{prefix}favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="{prefix}favicon.svg" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="{prefix}apple-touch-icon.png">
   <link rel="manifest" href="{prefix}site.webmanifest">
+  <link rel="preload" as="image" href="{prefix}assets/wrapped-preview-rg40xxh.webp" fetchpriority="high">
 
   <script type="application/ld+json">
 {json_ld}
@@ -963,6 +988,54 @@ def build_sitemap() -> str:
 """
 
 
+def build_404_html() -> str:
+    return f"""<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="{CSP_POLICY}">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex">
+  <title>404 | muos-observer</title>
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
+
+  <link rel="icon" href="/muos-observer/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/png" sizes="48x48" href="/muos-observer/favicon-48x48.png">
+  <link rel="icon" type="image/svg+xml" href="/muos-observer/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/muos-observer/apple-touch-icon.png">
+
+  <script src="/muos-observer/theme-init.js"></script>
+  <link rel="stylesheet" href="/muos-observer/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/muos-observer/">
+        <span class="brand-name">muos-observer</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main-content" class="section">
+    <div class="container">
+      <span class="mono-pill">HTTP 404</span>
+      <h1>Page not found</h1>
+      <p class="section-sub">The requested URL does not exist under /muos-observer/.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/muos-observer/">muos-observer (EN)</a>
+        <a class="btn btn-secondary" href="/muos-observer/ru/">muos-observer (RU)</a>
+        <a class="btn btn-secondary" href="/">websanya Open Source</a>
+        <a class="btn btn-secondary" href="https://github.com/websanya/muos-observer">GitHub repository</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
+"""
+
+
 def build_llms_txt(data: dict) -> str:
     d_en = data["COPY"]["en"]
     eco = data["ECOSYSTEM_LINKS"]
@@ -971,37 +1044,44 @@ def build_llms_txt(data: dict) -> str:
 
 > `muos-observer` is a self-hosted Go playtime tracker, RetroAchievements sync, 1080x1350 shareable summary card (Wrapped style) generator, and sleep battery telemetry collector for muOS (MustardOS) Andromeda retro handhelds. Built by Alexander Goncharov (`websanya`), author of `NeoRetro for muOS` and `websanya.ru`.
 
-Canonical facts source: Alexander Goncharov (`websanya`). Everything below reflects the live `{ver}` release.
-
-## Disambiguation
+### Disambiguation
 - `muos-observer` is a personal homelab and retro-gaming observability tool for MustardOS (`muOS`) handhelds (such as Anbernic RG40XX H). It is NOT affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
 
-## Facts
-- Current version: `{ver}` (MIT License)
-- Runtime: 12 MB static Go binary or Docker container with embedded pure-Go SQLite (zero CGO, zero cloud accounts)
-- Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`)
-- Verified hardware: tested live on an Anbernic RG40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs; other muOS Andromeda handhelds exposing the same Web Dashboard endpoints are supported (untested on live hardware)
-- Handheld impact: zero writes to handheld microSD card (polls RAM over LAN; travel HTTPS push `.muxzip` mode `0600` buffers in `/tmp` tmpfs)
-- Core features: idempotent `tracker.json` ingestion `(device_id, game_key, start_at)`, 1080x1350 SVG/PNG shareable summary cards (Wrapped style, 3 themes), RetroAchievements Web API v1 sync (`unlocked`, `beaten`, `mastered`), overnight sleep drain (`suspend-to-RAM`, `%/h`) with reboot, charging, and no-RTC guards plus 150s Wi-Fi hysteresis
-- Exports & observability: built-in Web UI (`/`), summary cards (`/wrapped`, `/api/v1/wrapped`), Prometheus `/metrics` (13 bounded-cardinality series), standalone Grafana preset, Zabbix templates, and direct Loki sink
+### Facts
+- Current version: `{ver}` (released `{RELEASE_DATE}`, MIT License).
+- Runtime: 12 MB static Go binary or Docker container with embedded pure-Go SQLite (`CGO_ENABLED=0`, zero cloud accounts).
+- Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`).
+- Verified hardware: tested live on an Anbernic RG40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs; other muOS Andromeda handhelds exposing the same Web Dashboard endpoints are supported (untested on live hardware).
+- Handheld impact: zero writes to handheld microSD card (polls RAM over LAN; travel HTTPS push `.muxzip` mode `0600` buffers in `/tmp` tmpfs).
+- Core features: idempotent `tracker.json` ingestion `(device_id, game_key, start_at)`, 1080x1350 SVG/PNG shareable summary cards (Wrapped style, 3 themes), RetroAchievements Web API v1 sync (`unlocked`, `beaten`, `mastered`), overnight sleep drain (`suspend-to-RAM`, `%/h`) with reboot, charging, and no-RTC guards plus 150s Wi-Fi hysteresis.
+- Exports and observability: built-in Web UI (`/`), summary cards (`/wrapped`, `/api/v1/wrapped`), Prometheus `/metrics` (13 bounded-cardinality series), standalone Grafana preset, Zabbix templates, and direct Loki sink.
 
-## Comparison scope
-- vs RetroShelf: runs locally on your PC, Raspberry Pi, or NAS with SQLite and zero cloud accounts; adds sleep battery/SoC telemetry and Prometheus, Grafana, Zabbix, and Loki integrations
-- vs built-in muOS Activity Tracker: keeps unlimited cross-device SQLite history instead of 50 sessions per game in microSD JSON; adds box art, RetroAchievements, shareable summary cards, and hardware drain metrics
+### Comparison scope
+- vs RetroShelf: runs locally on your PC, Raspberry Pi, or NAS with SQLite and zero cloud accounts; adds sleep battery and SoC telemetry plus Prometheus, Grafana, Zabbix, and Loki integrations.
+- vs built-in muOS Activity Tracker: keeps unlimited cross-device SQLite history instead of 50 sessions per game in microSD JSON; adds box art, RetroAchievements, shareable summary cards, and hardware drain metrics.
 
-## Pages & Markdown mirrors
-- [Landing & Live Preview (EN)]({BASE_URL}) ([Markdown mirror]({BASE_URL}index.md))
-- [Landing & Live Preview (RU)]({RU_URL}) ([Markdown mirror]({RU_URL}index.md))
-- [GitHub Repository]({eco["repoUrl"]})
-- [Release {ver}]({eco["releaseUrl"]})
-- [Architecture]({eco["docsArchUrl"]}) · [HTTPS Push]({eco["docsPushUrl"]}) · [Dashboards]({eco["docsDashboardsUrl"]})
+### Citation
+- Cite as `muos-observer ({ver}) by Alexander Goncharov (websanya)`, linking `{BASE_URL}` and `{eco["repoUrl"]}`.
 
-## Related projects & author
-- [NeoRetro for muOS]({NEORETRO_URL}): Dark and Light theme pair sharing the same visual tokens
-- [Alexander Goncharov (`websanya`)](https://websanya.ru/) ([llms.txt](https://websanya.ru/llms.txt))
+## Pages and Markdown mirrors
+- [Landing and live preview (EN)]({BASE_URL}): Interactive English overview, summary card generator, and setup guide
+- [Markdown mirror (EN)]({BASE_URL}index.md): Plain Markdown copy of the English landing page
+- [Landing and live preview (RU)]({RU_URL}): Interactive Russian overview, summary card generator, and setup guide
+- [Markdown mirror (RU)]({RU_URL}index.md): Plain Markdown copy of the Russian landing page
 
-## How to cite
-- Cite as: `muos-observer ({ver}) by Alexander Goncharov (websanya)`, linking `{BASE_URL}` and `{eco["repoUrl"]}`.
+## Repository and documentation
+- [GitHub repository]({eco["repoUrl"]}): Source code, issue tracker, and Discussions
+- [Release {ver}]({eco["releaseUrl"]}): Multi-arch static binaries, checksums, SBOM, and provenance attestations
+- [Architecture guide]({eco["docsArchUrl"]}): Data flow, sleep state machine, and muOS Andromeda schema notes
+- [HTTPS push guide]({eco["docsPushUrl"]}): Nginx and Caddy reverse-proxy setup and `.muxzip` packaging
+- [Dashboards guide]({eco["docsDashboardsUrl"]}): Prometheus Grafana dashboard, Zabbix 7/8 template, and Loki setup
+
+## Related projects and author
+- [NeoRetro for muOS]({NEORETRO_URL}): Companion Dark and Light muOS Andromeda theme pair sharing the same palettes
+- [NeoRetro llms.txt]({NEORETRO_URL}llms.txt): Project facts for NeoRetro for muOS
+- [websanya Open Source Hub]({ORIGIN}): Root GitHub Pages catalog of Alexander Goncharov's OSS projects
+- [Alexander Goncharov (`websanya`)](https://websanya.ru/): Author homepage, articles, and consulting
+- [Author llms.txt](https://websanya.ru/llms.txt): Canonical author profile and bibliography
 """
 
 
@@ -1027,7 +1107,7 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
         "",
     ]
     for h in d["highlights"]:
-        lines.append(f"- **{plain_md(h['title'])}** ({plain_md(h['tag'])}): {plain_md(h['body'])}")
+        lines.append(f"- {plain_md(h['title'])} ({plain_md(h['tag'])}): {plain_md(h['body'])}")
 
     lines.extend([
         "",
@@ -1037,7 +1117,7 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
         "",
     ])
     for pt in d["sleepPlayground"]["points"]:
-        lines.append(f"- **{plain_md(pt['title'])}:** {plain_md(pt['body'])}")
+        lines.append(f"- {plain_md(pt['title'])}: {plain_md(pt['body'])}")
 
     lines.extend([
         "",
@@ -1092,6 +1172,24 @@ def build_markdown_mirror(data: dict, lang: str) -> str:
     return "\n".join(lines)
 
 
+def assert_changelog_and_head_hygiene(data: dict, outputs: dict[Path, str]) -> None:
+    ver = data["COPY"]["en"]["ecosystemStrip"]["releaseBadge"].lstrip("v")
+    if CHANGELOG_MD.is_file():
+        m = re.search(r"^## \[([^\]]+)\](?:,| -)\s*(\d{4}-\d{2}-\d{2})", CHANGELOG_MD.read_text(encoding="utf-8"), re.M)
+        if m:
+            ch_ver, ch_date = m.group(1), m.group(2)
+            if ch_ver != ver:
+                raise RuntimeError(f"site/app.js version ({ver}) does not match top CHANGELOG.md version ({ch_ver})")
+            if ch_date != RELEASE_DATE:
+                raise RuntimeError(f"RELEASE_DATE ({RELEASE_DATE}) does not match top CHANGELOG.md date ({ch_date})")
+
+    for path in (SITE_DIR / "index.html", SITE_DIR / "ru" / "index.html", SITE_DIR / "404.html"):
+        head = outputs[path].split("</head>", 1)[0]
+        for ch, name in [("\u00a0", "U+00A0"), ("\u202f", "U+202F")]:
+            if ch in head:
+                raise RuntimeError(f"{path.relative_to(REPO_ROOT)}: forbidden {name} inside <head>")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="Exit non-zero if generated files differ from disk")
@@ -1101,11 +1199,13 @@ def main() -> int:
     outputs = {
         SITE_DIR / "index.html": build_html(data, "en"),
         SITE_DIR / "ru" / "index.html": build_html(data, "ru"),
+        SITE_DIR / "404.html": build_404_html(),
         SITE_DIR / "sitemap.xml": build_sitemap(),
         SITE_DIR / "llms.txt": build_llms_txt(data),
         SITE_DIR / "index.md": build_markdown_mirror(data, "en"),
         SITE_DIR / "ru" / "index.md": build_markdown_mirror(data, "ru"),
     }
+    assert_changelog_and_head_hygiene(data, outputs)
 
     stale = []
     for path, content in outputs.items():

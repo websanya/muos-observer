@@ -859,8 +859,8 @@
     },
     ru: {
       meta: {
-        title: "muos-observer: статистика игр и\u00a0телеметрия батареи для muOS",
-        description: "Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и\u00a0экспорт в\u00a0Prometheus/Grafana."
+        title: "muos-observer: статистика игр и телеметрия батареи для muOS",
+        description: "Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana."
       },
       ecosystemStrip: {
         label: "Парный проект",
@@ -1868,42 +1868,14 @@
     list.replaceChildren(frag);
   }
 
-  function applyLanguage(lang, persist) {
+  function hydrateInteractive(lang) {
     state.lang = lang === "ru" ? "ru" : "en";
-    const dict = COPY[state.lang];
-    document.documentElement.lang = state.lang;
-    document.title = dict.meta.title;
-
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-      metaDesc.setAttribute("content", dict.meta.description);
-    }
-
-    document.querySelectorAll("[data-i18n]").forEach(function (el) {
-      const key = el.getAttribute("data-i18n");
-      const val = getNested(dict, key);
-      if (typeof val === "string") {
-        el.textContent = val;
-      }
-    });
-
-    document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
-      btn.setAttribute("aria-pressed", btn.getAttribute("data-lang-btn") === state.lang ? "true" : "false");
-    });
-
-    if (persist) {
-      writeStorage("muos-observer-lang", state.lang);
-      clearUrlParam("lang");
-    }
-
     applyEcosystemLinks();
     renderWrappedPlayground();
     renderSleepWidget();
     renderRunPanel();
     renderConnectPanel();
     renderStackPanel();
-    renderComparisonTable();
-    renderFaqList();
   }
 
   function copySnippet(key, btn) {
@@ -1953,12 +1925,6 @@
   }
 
   function bindEvents() {
-    document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        applyLanguage(btn.getAttribute("data-lang-btn"), true);
-      });
-    });
-
     document.querySelectorAll("[data-theme-btn]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         applyTheme(btn.getAttribute("data-theme-btn"), true);
@@ -2093,7 +2059,7 @@
 
     bindEvents();
     applyTheme(initialTheme, false);
-    applyLanguage(pageLang, false);
+    hydrateInteractive(pageLang);
   }
 
   if (document.readyState === "loading") {
