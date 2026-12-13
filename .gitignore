@@ -24,7 +24,8 @@ presets/**/config.yaml
 presets/**/config.yml
 tmp/
 
-# OS / IDE noise
+# OS / IDE / Agent noise
 .DS_Store
+.agents/
 .idea/
 .vscode/
