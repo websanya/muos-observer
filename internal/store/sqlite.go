@@ -5,8 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"time"
 
 	_ "github.com/ncruces/go-sqlite3/driver"
@@ -181,6 +183,11 @@ CREATE TABLE IF NOT EXISTS sleep_drain_events (
 	battery_after_pct INTEGER NOT NULL,
 	drain_pct REAL NOT NULL,
 	drain_rate_pct_per_h REAL NOT NULL,
+	classification TEXT NOT NULL DEFAULT 'confirmed_sleep',
+	confidence TEXT NOT NULL DEFAULT 'medium',
+	reason TEXT NOT NULL DEFAULT '',
+	excluded INTEGER NOT NULL DEFAULT 0,
+	os_version TEXT NOT NULL DEFAULT '',
 	PRIMARY KEY (device_id, measured_at)
 );
 
@@ -216,6 +223,48 @@ CREATE INDEX IF NOT EXISTS idx_ra_games_sys_clean ON ra_games (canonical_system,
 `
 	if _, err := s.db.Exec(ddl); err != nil {
 		return fmt.Errorf("migrate sqlite schema: %w", err)
+	}
+	// Backfill columns on pre-v1.2.3 databases without data loss.
+	for _, col := range []struct {
+		name string
+		spec string
+	}{
+		{"classification", "TEXT NOT NULL DEFAULT 'confirmed_sleep'"},
+		{"confidence", "TEXT NOT NULL DEFAULT 'medium'"},
+		{"reason", "TEXT NOT NULL DEFAULT ''"},
+		{"excluded", "INTEGER NOT NULL DEFAULT 0"},
+		{"os_version", "TEXT NOT NULL DEFAULT ''"},
+	} {
+		if err := s.ensureColumn("sleep_drain_events", col.name, col.spec); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) ensureColumn(table, column, spec string) error {
+	rows, err := s.db.Query(fmt.Sprintf("PRAGMA table_info(%s)", table))
+	if err != nil {
+		return fmt.Errorf("inspect table %s: %w", table, err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
+			return err
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, spec)); err != nil {
+		return fmt.Errorf("add column %s.%s: %w", table, column, err)
 	}
 	return nil
 }
@@ -484,15 +533,131 @@ type WrappedFilter struct {
 }
 
 func (s *Store) InsertSleepDrain(ctx context.Context, r model.SleepDrainRecord) error {
+	classification := r.Classification
+	if classification == "" {
+		if r.Excluded {
+			classification = model.SleepClassOfflineUnknown
+		} else {
+			classification = model.SleepClassConfirmed
+		}
+	}
+	confidence := r.Confidence
+	if confidence == "" && !r.Excluded {
+		confidence = model.SleepConfidenceMedium
+	}
+	excl := 0
+	if r.Excluded {
+		excl = 1
+	}
 	_, err := s.db.ExecContext(ctx, `
 INSERT OR IGNORE INTO sleep_drain_events (
 	device_id, measured_at, site, sleep_duration_s,
-	battery_before_pct, battery_after_pct, drain_pct, drain_rate_pct_per_h
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+	battery_before_pct, battery_after_pct, drain_pct, drain_rate_pct_per_h,
+	classification, confidence, reason, excluded, os_version
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		r.DeviceID, r.MeasuredAt, r.Site, r.SleepDurationS,
 		r.BatteryBeforePct, r.BatteryAfterPct, r.DrainPct, r.DrainRatePctPerH,
+		classification, confidence, r.Reason, excl, r.OSVersion,
 	)
 	return err
+}
+
+// BatteryLab aggregates recent valid sleep intervals (last 7 nights) and excluded offline intervals.
+func (s *Store) BatteryLab(ctx context.Context, deviceID string) (*model.BatteryLabSummary, error) {
+	out := &model.BatteryLabSummary{
+		GeneratedAt:       time.Now().UTC().Unix(),
+		DeviceID:          deviceID,
+		Last7Nights:       make([]model.SleepDrainRecord, 0),
+		ExcludedIntervals: make([]model.SleepDrainRecord, 0),
+	}
+
+	validRows, err := s.db.QueryContext(ctx, `
+SELECT device_id, measured_at, site, sleep_duration_s,
+       battery_before_pct, battery_after_pct, drain_pct, drain_rate_pct_per_h,
+       classification, confidence, reason, excluded, os_version
+FROM sleep_drain_events
+WHERE (? = '' OR device_id = ?) AND excluded = 0
+ORDER BY measured_at DESC
+LIMIT 7`, deviceID, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = validRows.Close() }()
+
+	var rates []float64
+	for validRows.Next() {
+		var r model.SleepDrainRecord
+		var excl int
+		if err := validRows.Scan(
+			&r.DeviceID, &r.MeasuredAt, &r.Site, &r.SleepDurationS,
+			&r.BatteryBeforePct, &r.BatteryAfterPct, &r.DrainPct, &r.DrainRatePctPerH,
+			&r.Classification, &r.Confidence, &r.Reason, &excl, &r.OSVersion,
+		); err != nil {
+			return nil, err
+		}
+		r.Excluded = excl != 0
+		out.Last7Nights = append(out.Last7Nights, r)
+		out.TotalValidSleepS += r.SleepDurationS
+		rates = append(rates, r.DrainRatePctPerH)
+
+		cp := r
+		if out.BestNight == nil || r.DrainRatePctPerH < out.BestNight.DrainRatePctPerH {
+			out.BestNight = &cp
+		}
+		cpWorst := r
+		if out.WorstNight == nil || r.DrainRatePctPerH > out.WorstNight.DrainRatePctPerH {
+			out.WorstNight = &cpWorst
+		}
+	}
+	if err := validRows.Err(); err != nil {
+		return nil, err
+	}
+
+	out.ValidSamples = len(out.Last7Nights)
+	if len(rates) > 0 {
+		sort.Float64s(rates)
+		var med float64
+		mid := len(rates) / 2
+		if len(rates)%2 == 1 {
+			med = rates[mid]
+		} else {
+			med = (rates[mid-1] + rates[mid]) / 2.0
+		}
+		med = math.Round(med*100) / 100
+		out.MedianSleepDrainPctPerH = &med
+	}
+
+	exclRows, err := s.db.QueryContext(ctx, `
+SELECT device_id, measured_at, site, sleep_duration_s,
+       battery_before_pct, battery_after_pct, drain_pct, drain_rate_pct_per_h,
+       classification, confidence, reason, excluded, os_version
+FROM sleep_drain_events
+WHERE (? = '' OR device_id = ?) AND excluded = 1
+ORDER BY measured_at DESC
+LIMIT 15`, deviceID, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = exclRows.Close() }()
+
+	for exclRows.Next() {
+		var r model.SleepDrainRecord
+		var excl int
+		if err := exclRows.Scan(
+			&r.DeviceID, &r.MeasuredAt, &r.Site, &r.SleepDurationS,
+			&r.BatteryBeforePct, &r.BatteryAfterPct, &r.DrainPct, &r.DrainRatePctPerH,
+			&r.Classification, &r.Confidence, &r.Reason, &excl, &r.OSVersion,
+		); err != nil {
+			return nil, err
+		}
+		r.Excluded = excl != 0
+		out.ExcludedIntervals = append(out.ExcludedIntervals, r)
+	}
+	if err := exclRows.Err(); err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (s *Store) Wrapped(ctx context.Context, deviceID string) (*model.WrappedSummary, error) {
@@ -604,7 +769,7 @@ func (s *Store) WrappedFiltered(ctx context.Context, f WrappedFilter) (*model.Wr
 	if err := s.db.QueryRowContext(ctx,
 		`SELECT COUNT(*), AVG(drain_rate_pct_per_h)
 		 FROM sleep_drain_events
-		 WHERE (? = '' OR device_id = ?) AND (? = 0 OR measured_at >= ?) AND (? = 0 OR measured_at < ?)`,
+		 WHERE excluded = 0 AND (? = '' OR device_id = ?) AND (? = 0 OR measured_at >= ?) AND (? = 0 OR measured_at < ?)`,
 		f.DeviceID, f.DeviceID, f.From, f.From, f.To, f.To,
 	).Scan(&drainSamples, &avgDrain); err != nil {
 		return nil, err

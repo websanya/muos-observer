@@ -73,9 +73,12 @@ type DeviceValues struct {
 	BatteryStatus         *string           `json:"battery_status"`
 	BatteryHealth         *string           `json:"battery_health"`
 	BatteryDesignMAH      *int              `json:"battery_design_mah"`
-	UptimeS               *int64            `json:"uptime_s"`
-	CPUTempC              *float64          `json:"cpu_temp_c"`
-	CPUFreqKHz            *int64            `json:"cpu_freq_khz"`
+	UptimeS                  *int64            `json:"uptime_s"`
+	CPUTempC                 *float64          `json:"cpu_temp_c"`
+	CPUTempRaw               *int64            `json:"cpu_temp_raw,omitempty"`
+	CPUTempUnit              *string           `json:"cpu_temp_unit,omitempty"`
+	CPUTempValid             *bool             `json:"cpu_temp_valid,omitempty"`
+	CPUFreqKHz               *int64            `json:"cpu_freq_khz"`
 	CPUGovernor           *string           `json:"cpu_governor"`
 	GPUFreqHz             *int64            `json:"gpu_freq_hz"`
 	GPUGovernor           *string           `json:"gpu_governor"`
@@ -98,17 +101,20 @@ type DeviceValues struct {
 	Playing               *int              `json:"playing"`
 	ActiveGame            *string           `json:"active_game"`
 	ActiveSystem          *string           `json:"active_system"`
-	ActiveCore            *string           `json:"active_core"`
-	ActiveArtworkID       *string           `json:"active_artwork_id,omitempty"`
+	ActiveCore               *string           `json:"active_core"`
+	ActiveSessionDurationS   *int64            `json:"active_session_duration_s,omitempty"`
+	ActiveArtworkID          *string           `json:"active_artwork_id,omitempty"`
 	ActiveAchievements    *GameAchievements `json:"active_achievements,omitempty"`
 	Theme                 *string           `json:"theme"`
 	PowerLastChargedAt    *int64            `json:"power_last_charged_at"`
 	PowerTimeOnBatteryS   *int64            `json:"power_time_on_battery_s"`
 	PowerOffDurationS     *int64            `json:"power_off_duration_s"`
 	PowerOffDeltaPct      *int              `json:"power_off_delta_pct"`
-	SleepDrainPct         *float64          `json:"sleep_drain_pct"`
-	SleepDrainRatePctPerH *float64          `json:"sleep_drain_rate_pct_per_h"`
-	PlayDrainRatePctPerH  *float64          `json:"play_drain_rate_pct_per_h"`
+	SleepDrainPct            *float64          `json:"sleep_drain_pct"`
+	SleepDrainRatePctPerH    *float64          `json:"sleep_drain_rate_pct_per_h"`
+	SleepDrainConfidence     *string           `json:"sleep_drain_confidence,omitempty"`
+	SleepDrainClassification *string           `json:"sleep_drain_classification,omitempty"`
+	PlayDrainRatePctPerH     *float64          `json:"play_drain_rate_pct_per_h"`
 }
 
 type StorageSnapshot struct {
@@ -249,7 +255,20 @@ type SessionRecord struct {
 	RecordedAt   int64    `json:"recorded_at"`
 }
 
-// SleepDrainRecord stores a validated S3 sleep drain sample in SQLite.
+const (
+	SleepClassConfirmed           = "confirmed_sleep"
+	SleepClassProbable            = "probable_sleep"
+	SleepClassOfflineUnknown      = "offline_unknown"
+	SleepClassReboot              = "reboot"
+	SleepClassChargingInterrupted = "charging_interrupted"
+	SleepClassInsufficientData    = "insufficient_data"
+
+	SleepConfidenceLow    = "low"
+	SleepConfidenceMedium = "medium"
+	SleepConfidenceHigh   = "high"
+)
+
+// SleepDrainRecord stores a classified sleep or offline interval evaluation in SQLite.
 type SleepDrainRecord struct {
 	DeviceID         string  `json:"device_id"`
 	MeasuredAt       int64   `json:"measured_at"`
@@ -259,6 +278,24 @@ type SleepDrainRecord struct {
 	BatteryAfterPct  int     `json:"battery_after_pct"`
 	DrainPct         float64 `json:"drain_pct"`
 	DrainRatePctPerH float64 `json:"drain_rate_pct_per_h"`
+	Classification   string  `json:"classification,omitempty"`
+	Confidence       string  `json:"confidence,omitempty"`
+	Reason           string  `json:"reason,omitempty"`
+	Excluded         bool    `json:"excluded,omitempty"`
+	OSVersion        string  `json:"os_version,omitempty"`
+}
+
+// BatteryLabSummary aggregates recent valid sleep nights and excluded offline intervals.
+type BatteryLabSummary struct {
+	GeneratedAt             int64              `json:"generated_at"`
+	DeviceID                string             `json:"device_id,omitempty"`
+	Last7Nights             []SleepDrainRecord `json:"last_7_nights"`
+	MedianSleepDrainPctPerH *float64           `json:"median_sleep_drain_pct_per_h,omitempty"`
+	BestNight               *SleepDrainRecord  `json:"best_night,omitempty"`
+	WorstNight              *SleepDrainRecord  `json:"worst_night,omitempty"`
+	TotalValidSleepS        int64              `json:"total_valid_sleep_s"`
+	ValidSamples            int                `json:"valid_samples"`
+	ExcludedIntervals       []SleepDrainRecord `json:"excluded_intervals"`
 }
 
 // WrappedSummary is returned by GET /api/v1/wrapped and rendered on /wrapped.

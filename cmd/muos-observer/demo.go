@@ -85,6 +85,7 @@ sinks:
 
 	// Keep POST /api/v1/ingest disabled on the demo HTTP listener by passing nil ingester.
 	httpCfg := cfg.Sinks.HTTP
+	httpCfg.Listen = *listen
 	httpCfg.Ingest.Enabled = false
 	srv, err := httpserver.NewWithOptions(
 		httpCfg,
@@ -196,10 +197,23 @@ sinks:
 	_ = st.InsertSleepDrain(ctx, model.SleepDrainRecord{
 		DeviceID: "rg40xxh", MeasuredAt: now.Add(-14 * time.Hour).Unix(), Site: "home",
 		SleepDurationS: 28800, BatteryBeforePct: 84, BatteryAfterPct: 81, DrainPct: 3, DrainRatePctPerH: 0.38,
+		Classification: model.SleepClassConfirmed, Confidence: model.SleepConfidenceHigh, OSVersion: "2606.0_ANDROMEDA",
 	})
 	_ = st.InsertSleepDrain(ctx, model.SleepDrainRecord{
 		DeviceID: "rg40xxh", MeasuredAt: now.Add(-38 * time.Hour).Unix(), Site: "home",
 		SleepDurationS: 25200, BatteryBeforePct: 72, BatteryAfterPct: 69, DrainPct: 3, DrainRatePctPerH: 0.43,
+		Classification: model.SleepClassConfirmed, Confidence: model.SleepConfidenceHigh, OSVersion: "2606.0_ANDROMEDA",
+	})
+	_ = st.InsertSleepDrain(ctx, model.SleepDrainRecord{
+		DeviceID: "rg40xxh", MeasuredAt: now.Add(-62 * time.Hour).Unix(), Site: "home",
+		SleepDurationS: 14400, BatteryBeforePct: 65, BatteryAfterPct: 63, DrainPct: 2, DrainRatePctPerH: 0.50,
+		Classification: model.SleepClassConfirmed, Confidence: model.SleepConfidenceMedium, OSVersion: "2606.0_ANDROMEDA",
+	})
+	_ = st.InsertSleepDrain(ctx, model.SleepDrainRecord{
+		DeviceID: "rg40xxh", MeasuredAt: now.Add(-20 * time.Hour).Unix(), Site: "home",
+		SleepDurationS: 5400, BatteryBeforePct: 50, BatteryAfterPct: 88,
+		Classification: model.SleepClassChargingInterrupted, Reason: "charging detected or battery increased during offline interval",
+		Excluded: true, OSVersion: "2606.0_ANDROMEDA",
 	})
 	_ = st.UpsertRAGames(ctx, []model.RAGameRecord{
 		{

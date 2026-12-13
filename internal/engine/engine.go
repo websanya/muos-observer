@@ -41,7 +41,10 @@ type deviceRuntime struct {
 	sameUptimeSince   time.Time
 	lastSleepDrain    *float64
 	lastSleepRate     *float64
+	lastSleepConf     *string
+	lastSleepClass    *string
 	lastPlayRate      *float64
+	lastTempWarn      string
 	lastSnapshot      model.DeviceSnapshot
 }
 
@@ -625,11 +628,63 @@ func (e *Engine) handleOffline(ctx context.Context, dr *deviceRuntime, now time.
 
 func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now time.Time, site string, status *muos.StatusPayload, currentTrackerTotalS int64) []model.Event {
 	var events []model.Event
-	if dr.state.PreSleepBatteryPct == nil || status.Battery == nil || status.Battery.Capacity == nil || status.Battery.Charging == nil {
-		return nil
+	wallS := now.Unix() - dr.state.PreSleepAt
+	if wallS < 0 {
+		wallS = 0
 	}
+	dur := time.Duration(wallS) * time.Second
+	osVer := dr.state.LastOSVersion
+	if status.Device != nil && strings.TrimSpace(status.Device.Version) != "" {
+		osVer = strings.TrimSpace(status.Device.Version)
+	}
+
+	recordExcluded := func(class, reason string, batBefore, batAfter int) {
+		_ = e.store.InsertSleepDrain(ctx, model.SleepDrainRecord{
+			DeviceID:         dr.cfg.ID,
+			MeasuredAt:       now.Unix(),
+			Site:             site,
+			SleepDurationS:   wallS,
+			BatteryBeforePct: batBefore,
+			BatteryAfterPct:  batAfter,
+			Classification:   class,
+			Reason:           reason,
+			Excluded:         true,
+			OSVersion:        osVer,
+		})
+		events = append(events, model.Event{
+			TS:         now,
+			Event:      "sleep_interval_excluded",
+			DeviceID:   dr.cfg.ID,
+			DeviceName: dr.cfg.Name,
+			Site:       site,
+			Payload: map[string]any{
+				"classification":   class,
+				"reason":           reason,
+				"sleep_duration_s": wallS,
+				"battery_before":   batBefore,
+				"battery_after":    batAfter,
+			},
+		})
+	}
+
+	if dr.state.PreSleepBatteryPct == nil || status.Battery == nil || status.Battery.Capacity == nil || status.Battery.Charging == nil {
+		if dur >= e.cfg.Analytics.SleepDrain.MinDuration.Duration {
+			before := 0
+			if dr.state.PreSleepBatteryPct != nil {
+				before = *dr.state.PreSleepBatteryPct
+			}
+			recordExcluded(model.SleepClassInsufficientData, "missing battery or charging telemetry", before, 0)
+		}
+		return events
+	}
+	batBefore := *dr.state.PreSleepBatteryPct
+	batAfter := *status.Battery.Capacity
+
 	// Reboot / cold shutdown guard.
 	if status.Uptime != nil && dr.state.PreSleepUptimeS > 0 && *status.Uptime < dr.state.PreSleepUptimeS {
+		if dur >= e.cfg.Analytics.SleepDrain.MinDuration.Duration {
+			recordExcluded(model.SleepClassReboot, "device rebooted or shut down during offline interval", batBefore, batAfter)
+		}
 		events = append(events, model.Event{
 			TS:         now,
 			Event:      "device_rebooted",
@@ -643,34 +698,67 @@ func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now 
 		})
 		return events
 	}
-	// Offline play guard.
-	tol := int64(e.cfg.Analytics.TrackerReconcile.DeltaTolerance.Duration.Seconds())
-	if currentTrackerTotalS-dr.state.PreSleepTrackerTotalS > tol {
-		return nil
-	}
-	// Charging or unobserved charge guard.
-	if *status.Battery.Charging != 0 || *status.Battery.Capacity > *dr.state.PreSleepBatteryPct {
-		return nil
-	}
-	dur := time.Duration(now.Unix()-dr.state.PreSleepAt) * time.Second
-	if dur < e.cfg.Analytics.SleepDrain.MinDuration.Duration || dur > e.cfg.Analytics.SleepDrain.MaxDuration.Duration {
-		return nil
+
+	// Minimum duration guard (skip noisy sub-threshold blips from polluting excluded log unless >= 5m).
+	if dur < e.cfg.Analytics.SleepDrain.MinDuration.Duration {
+		if dur >= 5*time.Minute {
+			recordExcluded(model.SleepClassInsufficientData, "interval shorter than minimum sleep duration", batBefore, batAfter)
+		}
+		return events
 	}
 
-	delta := float64(*dr.state.PreSleepBatteryPct - *status.Battery.Capacity)
+	// Maximum duration guard (unobserved charge-discharge cycles possible).
+	if dur > e.cfg.Analytics.SleepDrain.MaxDuration.Duration {
+		recordExcluded(model.SleepClassOfflineUnknown, "interval exceeded maximum sleep duration (unobserved charge possible)", batBefore, batAfter)
+		return events
+	}
+
+	// Offline play guard (tracker playtime increased during offline window).
+	tol := int64(e.cfg.Analytics.TrackerReconcile.DeltaTolerance.Duration.Seconds())
+	if currentTrackerTotalS-dr.state.PreSleepTrackerTotalS > tol {
+		recordExcluded(model.SleepClassOfflineUnknown, "activity detected during offline interval", batBefore, batAfter)
+		return events
+	}
+
+	// Charging or unobserved charge guard.
+	if *status.Battery.Charging != 0 || batAfter > batBefore {
+		recordExcluded(model.SleepClassChargingInterrupted, "charging detected or battery increased during offline interval", batBefore, batAfter)
+		return events
+	}
+
+	// Distinguish true suspend-to-RAM (monotonic uptime paused) from Wi-Fi / router drop while awake.
+	classification := model.SleepClassProbable
+	if status.Uptime != nil && dr.state.PreSleepUptimeS > 0 {
+		uptimeDelta := *status.Uptime - dr.state.PreSleepUptimeS
+		if wallS >= 600 && uptimeDelta > wallS/2 {
+			recordExcluded(model.SleepClassOfflineUnknown, "device remained awake during offline interval (Wi-Fi drop or router outage)", batBefore, batAfter)
+			return events
+		}
+		classification = model.SleepClassConfirmed
+	}
+
+	delta := float64(batBefore - batAfter)
 	rate := round2(delta / dur.Hours())
+	confidence := classifySleepConfidence(dur, delta, classification)
+
 	dr.lastSleepDrain = &delta
 	dr.lastSleepRate = &rate
+	dr.lastSleepConf = &confidence
+	dr.lastSleepClass = &classification
 
 	_ = e.store.InsertSleepDrain(ctx, model.SleepDrainRecord{
 		DeviceID:         dr.cfg.ID,
 		MeasuredAt:       now.Unix(),
 		Site:             site,
-		SleepDurationS:   int64(dur.Seconds()),
-		BatteryBeforePct: *dr.state.PreSleepBatteryPct,
-		BatteryAfterPct:  *status.Battery.Capacity,
+		SleepDurationS:   wallS,
+		BatteryBeforePct: batBefore,
+		BatteryAfterPct:  batAfter,
 		DrainPct:         delta,
 		DrainRatePctPerH: rate,
+		Classification:   classification,
+		Confidence:       confidence,
+		Excluded:         false,
+		OSVersion:        osVer,
 	})
 
 	events = append(events, model.Event{
@@ -680,14 +768,31 @@ func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now 
 		DeviceName: dr.cfg.Name,
 		Site:       site,
 		Payload: map[string]any{
-			"sleep_duration_s":      int64(dur.Seconds()),
-			"battery_before_pct":    *dr.state.PreSleepBatteryPct,
-			"battery_after_pct":     *status.Battery.Capacity,
+			"sleep_duration_s":      wallS,
+			"battery_before_pct":    batBefore,
+			"battery_after_pct":     batAfter,
 			"sleep_drain_pct":       delta,
 			"sleep_drain_pct_per_h": rate,
+			"classification":        classification,
+			"confidence":            confidence,
 		},
 	})
 	return events
+}
+
+// classifySleepConfidence applies 1%-step battery quantization bounds so short intervals
+// or single-step drops are never presented as high-confidence drain rates.
+func classifySleepConfidence(dur time.Duration, deltaPct float64, classification string) string {
+	if dur < 2*time.Hour {
+		return model.SleepConfidenceLow
+	}
+	if dur < 4*time.Hour && deltaPct <= 1 {
+		return model.SleepConfidenceLow
+	}
+	if dur < 6*time.Hour || classification != model.SleepClassConfirmed || deltaPct == 0 {
+		return model.SleepConfidenceMedium
+	}
+	return model.SleepConfidenceHigh
 }
 
 func (e *Engine) updateLiveSession(ctx context.Context, dr *deviceRuntime, now time.Time, site string, status *muos.StatusPayload) (bool, []model.Event) {
@@ -953,6 +1058,12 @@ func (e *Engine) offlineSnapshot(dr *deviceRuntime, errClass model.ErrorClass) m
 		Site:             "",
 		LastSite:         dr.state.LastSite,
 		Error:            errPtr,
+		Values: model.DeviceValues{
+			SleepDrainPct:            copyPtr(dr.lastSleepDrain),
+			SleepDrainRatePctPerH:    copyPtr(dr.lastSleepRate),
+			SleepDrainConfidence:     copyPtr(dr.lastSleepConf),
+			SleepDrainClassification: copyPtr(dr.lastSleepClass),
+		},
 		FieldValid: map[string]int{
 			"battery_percent": 0,
 			"cpu_temp_c":      0,
@@ -1012,6 +1123,13 @@ func (e *Engine) onlineSnapshot(
 				vals.ActiveSystem = strPtrNonEmpty(normSys)
 			}
 			vals.ActiveCore = strPtrNonEmpty(status.Running.Content.Core)
+			if dr.activeSession != nil {
+				dur := at - dr.activeSession.StartedAt
+				if dur < 0 {
+					dur = 0
+				}
+				vals.ActiveSessionDurationS = &dur
+			}
 		} else {
 			zero := 0
 			vals.Playing = &zero
@@ -1020,6 +1138,8 @@ func (e *Engine) onlineSnapshot(
 
 	vals.SleepDrainPct = copyPtr(dr.lastSleepDrain)
 	vals.SleepDrainRatePctPerH = copyPtr(dr.lastSleepRate)
+	vals.SleepDrainConfidence = copyPtr(dr.lastSleepConf)
+	vals.SleepDrainClassification = copyPtr(dr.lastSleepClass)
 	vals.PlayDrainRatePctPerH = copyPtr(dr.lastPlayRate)
 
 	var detailSourceAt *int64
@@ -1041,7 +1161,19 @@ func (e *Engine) onlineSnapshot(
 			vals.GPUGovernor = strPtrNonEmpty(detail.Processor.GPUGovernor)
 		}
 		if detail.Runtime != nil {
-			vals.CPUTempC = detail.TempCelsius()
+			tr := detail.ParseTemperature()
+			vals.CPUTempC = tr.TempC
+			vals.CPUTempRaw = tr.RawTemp
+			if tr.RawTemp != nil {
+				unit := tr.TempUnit
+				valid := tr.TempValid
+				vals.CPUTempUnit = &unit
+				vals.CPUTempValid = &valid
+				if tr.Warning != "" && tr.Warning != dr.lastTempWarn {
+					dr.lastTempWarn = tr.Warning
+					e.logger.Warn("invalid runtime.temperature reading", "device", dr.cfg.ID, "raw", *tr.RawTemp, "warning", tr.Warning)
+				}
+			}
 			vals.Tasks = copyPtr(detail.Runtime.Tasks)
 			if len(detail.Runtime.Load) >= 3 {
 				l1, l5, l15 := float64(detail.Runtime.Load[0]), float64(detail.Runtime.Load[1]), float64(detail.Runtime.Load[2])

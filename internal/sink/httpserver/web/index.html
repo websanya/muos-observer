@@ -116,6 +116,16 @@
     .game-cell { display: flex; align-items: center; gap: 12px; }
     .game-name { font-weight: 600; }
     .game-sys { font-size: 0.8rem; color: var(--muted); }
+    .lab-card { margin-bottom: 24px; }
+    .lab-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .lab-kpi { padding: 10px 12px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--border-soft); }
+    .lab-kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .lab-kpi-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .conf-high { background: var(--jade-bg); border: 1px solid var(--jade); color: var(--ink); padding: 1px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
+    .conf-medium { background: var(--gold-bg); border: 1px solid var(--gold); color: var(--gold-ink); padding: 1px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
+    .conf-low { background: var(--panel-2); border: 1px solid var(--border-soft); color: var(--muted); padding: 1px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
+    .excl-list { margin: 12px 0 0; padding: 0; list-style: none; }
+    .excl-list li { padding: 6px 0; border-top: 1px solid var(--border-soft); font-size: 0.84rem; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -144,6 +154,34 @@
     </div>
 
     <div class="grid" id="devices"></div>
+
+    <div class="card lab-card" id="battery-lab-card">
+      <div class="card-bar mono">
+        <span>BATTERY LAB (SLEEP DRAIN)</span>
+        <span id="lab-count"></span>
+      </div>
+      <div class="card-body">
+        <div class="lab-kpis" id="lab-kpis"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Measured</th>
+                <th>Duration</th>
+                <th>Drop</th>
+                <th>Rate</th>
+                <th>Confidence</th>
+              </tr>
+            </thead>
+            <tbody id="lab-nights"><tr><td colspan="5" class="k">Loading...</td></tr></tbody>
+          </table>
+        </div>
+        <div id="lab-excluded-wrap" hidden>
+          <div class="k mono" style="margin-top:14px;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.05em;">Excluded offline intervals</div>
+          <ul class="excl-list" id="lab-excluded"></ul>
+        </div>
+      </div>
+    </div>
 
     <div class="card">
       <div class="card-bar mono">
@@ -232,9 +270,10 @@
     }
 
     async function refresh() {
-      const [st, wr] = await Promise.all([
+      const [st, wr, lab] = await Promise.all([
         fetch('/api/v1/status').then(r => r.json()),
         fetch('/api/v1/wrapped').then(r => r.json()),
+        fetch('/api/v1/battery-lab').then(r => r.json()).catch(() => null),
       ]);
       document.getElementById('meta').textContent =
         `v${st.observer.version} | ${Object.keys(st.devices || {}).length} handheld(s) | ${wr.total_titles} titles | ${fmtDur(wr.total_playtime_s)} total`;
@@ -269,9 +308,12 @@
         };
         addRow('Site', dev.site || dev.last_site || 'n/a');
         addRow('Battery', v.battery_percent != null ? `${v.battery_percent}%${v.battery_charging ? ' charging' : ''}` : 'sleeping');
-        addRow('SoC temp', v.cpu_temp_c != null ? `${v.cpu_temp_c.toFixed(1)}°C` : 'omitted');
+        addRow('SoC temp', v.cpu_temp_c != null ? `${v.cpu_temp_c.toFixed(1)}°C` : (v.cpu_temp_raw != null ? `invalid (raw ${v.cpu_temp_raw})` : 'omitted'));
         addRow('Wi-Fi', v.wifi_signal_dbm != null ? `${v.wifi_signal_dbm} dBm` : 'omitted');
-        if (v.sleep_drain_rate_pct_per_h != null) addRow('Sleep drain', `${v.sleep_drain_rate_pct_per_h.toFixed(2)}%/h`);
+        if (v.sleep_drain_rate_pct_per_h != null) {
+          const conf = v.sleep_drain_confidence ? ` (${v.sleep_drain_confidence})` : '';
+          addRow('Sleep drain', `${v.sleep_drain_rate_pct_per_h.toFixed(2)}%/h${conf}`);
+        }
         if (v.active_game) {
           const np = el('div', 'now-playing');
           np.append(makeThumb(v.active_artwork_id, v.active_system));
@@ -290,6 +332,67 @@
         }
         c.append(body);
         devBox.append(c);
+      }
+
+      const labKpis = document.getElementById('lab-kpis');
+      const labNights = document.getElementById('lab-nights');
+      const labExclWrap = document.getElementById('lab-excluded-wrap');
+      const labExcl = document.getElementById('lab-excluded');
+      if (lab && labKpis && labNights) {
+        labKpis.replaceChildren();
+        const addKpi = (label, val) => {
+          const box = el('div', 'lab-kpi');
+          box.append(el('div', 'lab-kpi-label mono', label), el('div', 'lab-kpi-val mono', val));
+          labKpis.append(box);
+        };
+        const nights = lab.last_7_nights || [];
+        document.getElementById('lab-count').textContent = `${nights.length} valid / ${(lab.excluded_intervals || []).length} excluded`;
+        addKpi('Median (7 nights)', lab.median_sleep_drain_pct_per_h != null ? `${lab.median_sleep_drain_pct_per_h.toFixed(2)}%/h` : 'n/a');
+        addKpi('Best night', lab.best_night ? `${lab.best_night.drain_rate_pct_per_h.toFixed(2)}%/h` : 'n/a');
+        addKpi('Worst night', lab.worst_night ? `${lab.worst_night.drain_rate_pct_per_h.toFixed(2)}%/h` : 'n/a');
+        addKpi('Valid sleep hours', fmtDur(lab.total_valid_sleep_s || 0));
+
+        labNights.replaceChildren();
+        if (!nights.length) {
+          const tr = el('tr');
+          const td = el('td', 'k', 'No validated overnight sleep intervals recorded yet.');
+          td.colSpan = 5;
+          tr.append(td);
+          labNights.append(tr);
+        } else {
+          for (const n of nights) {
+            const tr = el('tr');
+            const dt = new Date((n.measured_at || 0) * 1000).toLocaleDateString();
+            const conf = (n.confidence || 'medium').toLowerCase();
+            const confCls = conf === 'high' ? 'conf-high mono' : (conf === 'low' ? 'conf-low mono' : 'conf-medium mono');
+            const tdConf = el('td', '');
+            tdConf.append(el('span', confCls, conf));
+            tr.append(
+              el('td', 'mono', dt),
+              el('td', 'mono', fmtDur(n.sleep_duration_s)),
+              el('td', 'mono', `${n.battery_before_pct}% -> ${n.battery_after_pct}%`),
+              el('td', 'mono', `${n.drain_rate_pct_per_h.toFixed(2)}%/h`),
+              tdConf
+            );
+            labNights.append(tr);
+          }
+        }
+
+        const excl = lab.excluded_intervals || [];
+        labExcl.replaceChildren();
+        if (excl.length) {
+          labExclWrap.hidden = false;
+          for (const ex of excl.slice(0, 6)) {
+            const li = el('li');
+            li.append(
+              el('span', '', `${ex.classification || 'excluded'}: ${ex.reason || 'excluded from sleep math'}`),
+              el('span', 'k mono', `${fmtDur(ex.sleep_duration_s)} (${ex.battery_before_pct}% -> ${ex.battery_after_pct}%)`)
+            );
+            labExcl.append(li);
+          }
+        } else {
+          labExclWrap.hidden = true;
+        }
       }
 
       const tbody = document.getElementById('top-games');
