@@ -27,7 +27,7 @@ Retro handhelds drop Wi-Fi every time you press power. Toggle sleep mode to see 
 Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done.
 
 ```bash
-docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
+docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
 ```
 
 ### 2. Connect your muOS handheld
@@ -52,9 +52,9 @@ muos-observer probe -url http://192.168.1.50
 
 ## Tested hardware and compatibility
 
-Verified on Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.
+Verified live so far on Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.
 
-Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API.
+Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet.
 
 ## Common questions
 
@@ -62,7 +62,7 @@ Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled e
 RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 shareable summary cards, and measures overnight sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki.
 
 ### Which muOS handhelds and firmware versions are supported?
-Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API.
+Verified live so far on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet.
 
 ### Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure sleep drain?
 Handhelds drop Wi-Fi while asleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h.
@@ -74,13 +74,13 @@ Add your username and Web API key under integrations.retroachievements in config
 No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs.
 
 ### Do I need SSH access on the handheld to set up HTTPS push?
-No. Run muos-observer pack-muxzip on your server, copy the generated .muxzip to /ARCHIVE on your SD card, and install the archive from Archive Manager.
+No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager.
 
 ### Can muos-observer track sessions while I travel without a VPN on the handheld?
 Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection.
 
 ### What permissions does the Docker container need?
-The distroless image runs as UID 65532. Make sure any mounted state directory for SQLite is writable by UID 65532.
+The distroless image runs as UID 65532. Bind-mount a state directory owned by UID 65532 (mkdir -p ./state && chown 65532:65532 ./state) so SQLite can create and write state.db.
 
 ## NeoRetro Theme for muOS
 

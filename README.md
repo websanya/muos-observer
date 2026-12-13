@@ -43,7 +43,7 @@ The standalone Prometheus and Grafana dashboard ([dashboards/grafana-prometheus-
 Want to preview the UI without a handheld or config file? The `demo` subcommand starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements (zero disk writes, stop with `Ctrl+C`):
 
 ```bash
-docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
+docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
 ```
 
 Open these URLs in your browser:
@@ -70,9 +70,41 @@ You can pick either transport mode, or run both at once:
 1. In LAN pull mode, `muos-observer` polls muOS Andromeda's built-in Web Dashboard at `/state/status.json`, `/state/detail.json`, and `/state/tracker.json`. You install nothing on the handheld. Multi-site endpoints let `muos-observer` reach the handheld across home, office, or VPN subnets.
 2. In HTTPS push mode, the 5 KB BusyBox script [scripts/muos-push.sh](scripts/muos-push.sh) runs from `MUOS/init/`, keeps temporary files in `/tmp` RAM, and posts gzip payloads of about 1 KB over HTTPS port 443 from any Wi-Fi or mobile hotspot.
 
-## Install on the handheld without SSH
+## Quick setup for your own handheld (Home Wi-Fi / LAN pull)
 
-Generate a personalized `.muxzip` archive on your server with your ingest URL and Bearer token embedded:
+In LAN pull mode, nothing is installed on your handheld. Turn on Web Dashboard in muOS Configuration, then run the steps below using the binary from [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) or `docker run --rm`:
+
+1. Probe the handheld on your LAN to print its `identity` block:
+   ```bash
+   muos-observer probe -url http://192.168.1.50
+   ```
+   Without a local binary, run it through Docker:
+   ```bash
+   docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50
+   ```
+2. Copy [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml) to `/etc/muos-observer/config.yaml`, paste the `identity` fields and handheld IP, and enable any extra sinks you need (`file_snapshot` and `jsonl_events` start disabled while `sinks.http` is enabled). Inside Docker, set `sinks.http.listen` to `0.0.0.0:9477` and publish `-p 127.0.0.1:9477:9477` on the host so the container accepts forwarded traffic while staying loopback-only on the host.
+3. Validate the config:
+   ```bash
+   muos-observer validate -config /etc/muos-observer/config.yaml
+   ```
+   With Docker:
+   ```bash
+   docker run --rm -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro \
+     ghcr.io/websanya/muos-observer:1.2.2 validate -config /etc/muos-observer/config.yaml
+   ```
+4. Create a writable bind mount for UID `65532` (named Docker volumes default to `root` ownership on Linux, while the distroless container runs as `65532:65532`) and start the container, or run `muos-observer run -config /etc/muos-observer/config.yaml` directly:
+   ```bash
+   mkdir -p ./state && chown 65532:65532 ./state
+   docker run -d --name muos-observer \
+     -p 127.0.0.1:9477:9477 \
+     -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro \
+     -v "$PWD/state:/var/lib/muos-observer" \
+     ghcr.io/websanya/muos-observer:1.2.2
+   ```
+
+## Install on the handheld without SSH (optional travel HTTPS push)
+
+If you want telemetry away from home without a VPN, generate a personalized `.muxzip` archive on your server with your ingest URL and Bearer token embedded (using the binary from [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) or `docker run --rm`):
 
 ```bash
 muos-observer pack-muxzip \
@@ -82,7 +114,20 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
-Copy `muos-observer-rg40xxh.muxzip` to `/ARCHIVE` on your SD card. On the handheld, open Applications and select Archive Manager to install the archive. The file gets mode `0600` because it holds your device token, so keep this archive private.
+With Docker (writes into the current directory):
+
+```bash
+docker run --rm -u "$(id -u):$(id -g)" \
+  -v /etc/muos-observer:/etc/muos-observer:ro \
+  -v "$PWD:/out" \
+  ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip \
+  -config /etc/muos-observer/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out /out/muos-observer-rg40xxh.muxzip
+```
+
+Copy `muos-observer-rg40xxh.muxzip` to `SD1/ARCHIVE/` or `SD2/ARCHIVE/` on your SD card. On the handheld, open Applications and select Archive Manager to install the archive. The file gets mode `0600` because it holds your device token, so keep this archive private.
 
 See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx and Caddy reverse-proxy configurations and manual SSH setup.
 
@@ -95,36 +140,24 @@ See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx and Caddy reverse-proxy c
 - When a handheld sleeps, `/metrics` omits volatile gauges and Zabbix discards `null` values. Charts show gaps instead of fake drops to 0% or 0 °C.
 - Game titles, hostnames, IPs, and Wi-Fi SSIDs never enter Prometheus labels, Loki stream labels, or Zabbix discovery keys.
 
-## Quick setup for your own handheld
-
-1. Probe the handheld on your LAN to print its `identity` block:
-   ```bash
-   muos-observer probe -url http://192.168.1.50
-   ```
-2. Copy [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml), paste the `identity` fields, and enable your chosen sinks.
-3. Validate the config:
-   ```bash
-   muos-observer validate -config /etc/muos-observer/config.yaml
-   ```
-4. Start the container. The distroless image runs as UID `65532`, so make mounted state directories writable by UID `65532`:
-   ```bash
-   docker run -d --name muos-observer \
-     -p 127.0.0.1:9477:9477 \
-     -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro \
-     -v muos_state:/var/lib/muos-observer \
-     ghcr.io/websanya/muos-observer:latest
-   ```
-
 ## Tested hardware
 
-We verified `muos-observer` on an Anbernic RG40XX H running muOS `2606.0_ANDROMEDA` in both single-SD and dual-SD layouts, including `.muxzip` installation through Archive Manager. Any handheld running muOS Andromeda with Web Dashboard enabled works with the same `/state/*.json` API.
+Live hardware verification so far covers Anbernic RG 40XX H running muOS `2606.0_ANDROMEDA` in both single-SD and dual-SD layouts, including `.muxzip` installation through Archive Manager. Other muOS Andromeda handhelds with Web Dashboard enabled use the same `/state/*.json` API, though they have not been verified on live hardware yet.
 
 ## Reporting new muOS versions or devices
 
-If a future muOS release changes `/state/*.json`, collect redacted sample files in one command and attach them to an issue:
+If a future muOS release changes `/state/*.json`, collect redacted sample files with the binary from [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) or via Docker and attach them to an issue:
 
 ```bash
 muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
+```
+
+With Docker (writes `./muos-fixtures` owned by your user):
+
+```bash
+mkdir -p ./muos-fixtures
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/muos-fixtures:/out" \
+  ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out
 ```
 
 The command redacts serial numbers, MAC addresses, hostnames, Wi-Fi SSIDs, LAN IPs, and ROM titles, and keeps unknown fields and legacy key prefixes intact. Review the output files before posting publicly.

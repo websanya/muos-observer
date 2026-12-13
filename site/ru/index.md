@@ -27,7 +27,7 @@
 Поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements. Конфиг и консоль не нужны, остановка по Ctrl+C.
 
 ```bash
-docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
+docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
 ```
 
 ### 2. Подключите консоль на muOS
@@ -52,9 +52,9 @@ muos-observer probe -url http://192.168.1.50
 
 ## Проверенное железо и совместимость
 
-Работа подтверждена на Anbernic RG40XX H с прошивкой muOS 2606.0_ANDROMEDA на одной и двух SD-картах, включая установку .muxzip через Archive Manager.
+На реальном железе работа пока проверена только на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две SD-карты, установка .muxzip через Archive Manager).
 
-Подойдет любая консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и /state/tracker.json.
+Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели пока не проверялись.
 
 ## Частые вопросы
 
@@ -62,7 +62,7 @@ muos-observer probe -url http://192.168.1.50
 RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker хранит до 50 сессий на игру в JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в локальном SQLite, добавляет синхронизацию RetroAchievements и итоговые карточки 1080x1350, а также измеряет ночной разряд во сне (%/ч) и температуру SoC с выгрузкой в Prometheus, Grafana, Zabbix и Loki.
 
 ### Какие консоли и версии muOS поддерживаются?
-Работа подтверждена на Anbernic RG40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Подойдет любая консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и /state/tracker.json.
+На реальном железе работа пока подтверждена только на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели пока не проверялись.
 
 ### Почему обычные графики батареи падают в 0% во время сна и как muos-observer считает разряд во сне?
 Во сне консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и отбрасывает их в Zabbix), отфильтровывает перезагрузки, зарядку и офлайн-игру, опирается на монотонный uptime при отсутствии RTC и считает честный ночной разряд в %/ч.
@@ -74,13 +74,13 @@ RetroShelf работает через облачный сервер с акка
 Нет. В режиме опроса по локальной сети на консоль ничего не ставится. Скрипт HTTPS-пуша читает /run/muos/state из оперативной памяти и держит временные буферы только в /tmp (tmpfs).
 
 ### Нужно ли подключаться к консоли по SSH для настройки пуша?
-Нет. Запустите muos-observer pack-muxzip на сервере, скопируйте готовый файл .muxzip в папку /ARCHIVE на карте памяти и установите архив через Archive Manager.
+Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), скопируйте готовый файл .muxzip в папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и установите архив через Archive Manager.
 
 ### Будут ли приходить данные в поездках без VPN на консоли?
 Да. HTTPS-пуш отправляет сжатые запросы по 1 КБ на порт 443 через Nginx или Caddy. Офлайн-сессии (до 50 на игру) подтянутся из tracker.json при следующем подключении к Wi-Fi.
 
 ### Какие права нужны Docker-контейнеру на папку с базой?
-Образ distroless запускается от пользователя с UID 65532. Примонтированный каталог для файла SQLite должен иметь права на запись для UID 65532.
+Образ distroless запускается от пользователя с UID 65532. Примонтируйте каталог с правами для UID 65532 (mkdir -p ./state && chown 65532:65532 ./state), чтобы SQLite смог создать и записывать state.db.
 
 ## Тема NeoRetro для muOS
 

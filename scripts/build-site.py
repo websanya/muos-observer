@@ -1054,7 +1054,7 @@ def build_llms_txt(data: dict) -> str:
 - Verified hardware: tested live on an Anbernic RG40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs; other muOS Andromeda handhelds exposing the same Web Dashboard endpoints are supported (untested on live hardware).
 - Handheld impact: zero writes to handheld microSD card (polls RAM over LAN; travel HTTPS push `.muxzip` mode `0600` buffers in `/tmp` tmpfs).
 - Core features: idempotent `tracker.json` ingestion `(device_id, game_key, start_at)`, 1080x1350 SVG/PNG shareable summary cards (Wrapped style, 3 themes), RetroAchievements Web API v1 sync (`unlocked`, `beaten`, `mastered`), overnight sleep drain (`suspend-to-RAM`, `%/h`) with reboot, charging, and no-RTC guards plus 150s Wi-Fi hysteresis.
-- Exports and observability: built-in Web UI (`/`), summary cards (`/wrapped`, `/api/v1/wrapped`), Prometheus `/metrics` (13 bounded-cardinality series), standalone Grafana preset, Zabbix templates, and direct Loki sink.
+- Exports and observability: built-in Web UI (`/`), summary cards (`/wrapped`, `/api/v1/wrapped`), Prometheus `/metrics` endpoint (bounded-cardinality labels), standalone Grafana preset, Zabbix templates, and direct Loki sink.
 
 ### Comparison scope
 - vs RetroShelf: runs locally on your PC, Raspberry Pi, or NAS with SQLite and zero cloud accounts; adds sleep battery and SoC telemetry plus Prometheus, Grafana, Zabbix, and Loki integrations.

@@ -43,7 +43,7 @@
 Хотите посмотреть интерфейс без реальной консоли и конфига? Команда `demo` поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements (на диск ничего не пишется, остановка по `Ctrl+C`):
 
 ```bash
-docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
+docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
 ```
 
 Откройте в браузере:
@@ -70,9 +70,41 @@ docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo
 1. По локальной сети `muos-observer` опрашивает встроенный Web Dashboard в muOS Andromeda по путям `/state/status.json`, `/state/detail.json` и `/state/tracker.json`. На консоль ничего ставить не нужно, а список из нескольких адресов позволяет находить устройство дома, в офисе или через VPN.
 2. Для HTTPS-пуша из любой сети скрипт BusyBox [scripts/muos-push.sh](scripts/muos-push.sh) размером 5 КБ запускается из `MUOS/init/`, держит временные файлы в памяти (`/tmp`) и отправляет пакеты gzip около 1 КБ на порт 443 через любой Wi-Fi или мобильную точку доступа.
 
-## Установка на консоль без SSH
+## Быстрая настройка для вашей консоли (домашний Wi-Fi и опрос по локальной сети)
 
-Соберите на сервере персональный архив `.muxzip` со своим адресом приема и Bearer-токеном:
+В режиме опроса по локальной сети на консоль ничего ставить не нужно. Включите Web Dashboard в настройках muOS и выполните шаги ниже бинарником из [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) или через `docker run --rm`:
+
+1. Просканируйте консоль в локальной сети, чтобы получить блок `identity`:
+   ```bash
+   muos-observer probe -url http://192.168.1.50
+   ```
+   Без локального бинарника запустите через Docker:
+   ```bash
+   docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50
+   ```
+2. Скопируйте [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml) в `/etc/muos-observer/config.yaml`, вставьте поля `identity` с адресом консоли и включите нужные выходы (`file_snapshot` и `jsonl_events` по умолчанию выключены, `sinks.http` включен). Внутри Docker задайте `sinks.http.listen` равным `0.0.0.0:9477`, а при запуске контейнера оставьте `-p 127.0.0.1:9477:9477`, чтобы порт на хосте оставался привязан только к loopback.
+3. Проверьте конфигурацию:
+   ```bash
+   muos-observer validate -config /etc/muos-observer/config.yaml
+   ```
+   Через Docker:
+   ```bash
+   docker run --rm -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro \
+     ghcr.io/websanya/muos-observer:1.2.2 validate -config /etc/muos-observer/config.yaml
+   ```
+4. Подготовьте примонтированный каталог с правами для UID `65532` (именованные тома Docker на Linux по умолчанию принадлежат `root`, а образ distroless работает от `65532:65532`) и запустите контейнер, либо запустите бинарник напрямую командой `muos-observer run -config /etc/muos-observer/config.yaml`:
+   ```bash
+   mkdir -p ./state && chown 65532:65532 ./state
+   docker run -d --name muos-observer \
+     -p 127.0.0.1:9477:9477 \
+     -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro \
+     -v "$PWD/state:/var/lib/muos-observer" \
+     ghcr.io/websanya/muos-observer:1.2.2
+   ```
+
+## Установка на консоль без SSH (опциональный HTTPS-пуш для поездок)
+
+Если нужна отправка телеметрии в поездках без VPN, соберите на сервере персональный архив `.muxzip` со своим адресом приема и Bearer-токеном (бинарником из [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) или через `docker run --rm`):
 
 ```bash
 muos-observer pack-muxzip \
@@ -82,7 +114,20 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
-Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти. На консоли откройте Applications и выберите Archive Manager, чтобы установить архив. Файл создается с правами `0600`, потому что внутри зашит токен устройства. Не передавайте этот архив посторонним.
+Через Docker (сохранит архив в текущий каталог):
+
+```bash
+docker run --rm -u "$(id -u):$(id -g)" \
+  -v /etc/muos-observer:/etc/muos-observer:ro \
+  -v "$PWD:/out" \
+  ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip \
+  -config /etc/muos-observer/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out /out/muos-observer-rg40xxh.muxzip
+```
+
+Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `SD1/ARCHIVE/` или `SD2/ARCHIVE/` на карте памяти. На консоли откройте Applications и выберите Archive Manager, чтобы установить архив. Файл создается с правами `0600`, потому что внутри зашит токен устройства. Не передавайте этот архив посторонним.
 
 Примеры настройки обратного прокси для Nginx и Caddy, а также ручной установки по SSH описаны в [docs/HTTPS-PUSH.ru.md](docs/HTTPS-PUSH.ru.md).
 
@@ -95,36 +140,24 @@ muos-observer pack-muxzip \
 - Когда консоль спит, `/metrics` опускает текущие метрики, а Zabbix отбрасывает значения `null`. На графиках видны разрывы вместо ложных падений до 0% или 0 °C.
 - Названия игр, имена хостов, IP-адреса и Wi-Fi SSID никогда не попадают в лейблы Prometheus, лейблы потоков Loki или ключи обнаружения Zabbix.
 
-## Быстрая настройка для вашей консоли
-
-1. Просканируйте консоль в локальной сети, чтобы получить блок `identity`:
-   ```bash
-   muos-observer probe -url http://192.168.1.50
-   ```
-2. Скопируйте [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml), вставьте поля `identity` и включите нужные выходы.
-3. Проверьте конфигурацию:
-   ```bash
-   muos-observer validate -config /etc/muos-observer/config.yaml
-   ```
-4. Запустите контейнер. Образ distroless работает от UID `65532`, поэтому у примонтированного каталога состояния должны быть права на запись для UID `65532`:
-   ```bash
-   docker run -d --name muos-observer \
-     -p 127.0.0.1:9477:9477 \
-     -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro \
-     -v muos_state:/var/lib/muos-observer \
-     ghcr.io/websanya/muos-observer:latest
-   ```
-
 ## Проверенное оборудование
 
-Мы проверили работу `muos-observer` на Anbernic RG40XX H с прошивкой muOS `2606.0_ANDROMEDA` в конфигурациях с одной и двумя картами SD, включая установку `.muxzip` через Archive Manager. Любая портативная консоль на muOS Andromeda с включенным Web Dashboard использует тот же API `/state/*.json`.
+На реальном железе работа пока проверена только на Anbernic RG 40XX H с прошивкой muOS `2606.0_ANDROMEDA` в конфигурациях с одной и двумя картами SD, включая установку `.muxzip` через Archive Manager. Другие портативные консоли на muOS Andromeda с включенным Web Dashboard используют тот же API `/state/*.json`, но на живом железе другие модели пока не проверялись.
 
 ## Сообщения о новых версиях muOS и других консолях
 
-Если будущая сборка muOS изменит формат `/state/*.json`, соберите обезличенные дампы одной командой и прикрепите полученные файлы к issue:
+Если будущая сборка muOS изменит формат `/state/*.json`, соберите обезличенные дампы бинарником из [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) или через Docker и прикрепите полученные файлы к issue:
 
 ```bash
 muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
+```
+
+Через Docker (сохранит файлы в `./muos-fixtures` от вашего пользователя):
+
+```bash
+mkdir -p ./muos-fixtures
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/muos-fixtures:/out" \
+  ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out
 ```
 
 Команда скрывает серийные номера, MAC-адреса, имена хостов, Wi-Fi SSID, локальные IP и названия ROM, но сохраняет неизвестные поля и старые префиксы ключей. Проверьте созданные файлы перед публикацией.

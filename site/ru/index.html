@@ -205,7 +205,7 @@
           "name": "Какие консоли и версии muOS поддерживаются?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Работа подтверждена на Anbernic RG40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Подойдет любая консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и /state/tracker.json."
+            "text": "На реальном железе работа пока подтверждена только на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели пока не проверялись."
           }
         },
         {
@@ -237,7 +237,7 @@
           "name": "Нужно ли подключаться к консоли по SSH для настройки пуша?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Нет. Запустите muos-observer pack-muxzip на сервере, скопируйте готовый файл .muxzip в папку /ARCHIVE на карте памяти и установите архив через Archive Manager."
+            "text": "Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), скопируйте готовый файл .muxzip в папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и установите архив через Archive Manager."
           }
         },
         {
@@ -253,7 +253,7 @@
           "name": "Какие права нужны Docker-контейнеру на папку с базой?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Образ distroless запускается от пользователя с UID 65532. Примонтированный каталог для файла SQLite должен иметь права на запись для UID 65532."
+            "text": "Образ distroless запускается от пользователя с UID 65532. Примонтируйте каталог с правами для UID 65532 (mkdir -p ./state && chown 65532:65532 ./state), чтобы SQLite смог создать и записывать state.db."
           }
         }
       ]
@@ -619,7 +619,7 @@
                     <span class="copy-label" data-i18n="hero.copyButton">Копировать</span>
                   </button>
                 </div>
-                <pre class="terminal-code"><code id="run-code">docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo</code></pre>
+                <pre class="terminal-code"><code id="run-code">docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo</code></pre>
                 <p class="terminal-note" id="run-note">Откроются дашборд на /, итоговые карточки на /wrapped и метрики Prometheus на /metrics.</p>
               </div>
             </div>
@@ -633,7 +633,7 @@
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Handheld connection mode">
                 <button type="button" class="mode-tab" role="tab" id="tab-connect-lan" aria-selected="true" aria-controls="connect-panel" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">Домашний Wi-Fi (проще)</button>
-                <button type="button" class="mode-tab" role="tab" id="tab-connect-push" aria-selected="false" aria-controls="connect-panel" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">Поездки: HTTPS-пуш (.muxzip)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-push" aria-selected="false" aria-controls="connect-panel" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">HTTPS-пуш в поездках (.muxzip)</button>
               </div>
             </div>
 
@@ -642,7 +642,7 @@
                 <p class="card-summary" id="connect-summary">Дома muos-observer сам опрашивает встроенный Web Dashboard в muOS по локальной сети. На саму консоль ничего ставить не нужно.</p>
                 <ul class="bullet-list" id="connect-bullets">
                   <li>Включите Web Dashboard в настройках muOS.</li>
-                  <li>Запустите probe один раз, чтобы проверить доступ и считать идентификатор железа.</li>
+                  <li>Запустите probe бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50, чтобы считать идентификатор железа.</li>
                   <li>Вставьте адрес и поля идентификации в config.yaml; на microSD консоли ничего не записывается.</li>
                 </ul>
                 <div class="security-callout" id="connect-security-note" hidden>
@@ -666,7 +666,7 @@
                   </button>
                 </div>
                 <pre class="terminal-code"><code id="connect-code">muos-observer probe -url http://192.168.1.50</code></pre>
-                <p class="terminal-note" id="connect-note">Выведет блок с идентификацией для config.yaml. Список адресов также работает дома, в офисе и по VPN.</p>
+                <p class="terminal-note" id="connect-note">Или без локального бинарника через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50. Список адресов также работает дома, в офисе и по VPN.</p>
               </div>
             </div>
           </div>
@@ -795,8 +795,8 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
           <div class="panel-card hardware-card">
             <span class="mono-pill pill-jade">2606.0_ANDROMEDA</span>
             <h2 class="card-title" data-i18n="hardwareAndFaq.hardwareTitle">Проверенное железо и совместимость</h2>
-            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareVerified">Работа подтверждена на Anbernic RG40XX H с прошивкой muOS 2606.0_ANDROMEDA на одной и двух SD-картах, включая установку .muxzip через Archive Manager.</p>
-            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareSupported">Подойдет любая консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и /state/tracker.json.</p>
+            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareVerified">На реальном железе работа пока проверена только на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две SD-карты, установка .muxzip через Archive Manager).</p>
+            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareSupported">Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели пока не проверялись.</p>
 
             <div class="terminal-card probe-terminal">
               <div class="terminal-header">
@@ -810,7 +810,7 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
                 </button>
               </div>
               <pre class="terminal-code"><code id="code-probeDump">muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures</code></pre>
-              <p class="terminal-note" data-i18n="hardwareAndFaq.probeNote">Проверьте созданные файлы перед публикацией: в свежей версии muOS могут появиться новые приватные поля.</p>
+              <p class="terminal-note" data-i18n="hardwareAndFaq.probeNote">Запускайте бинарником из GitHub Releases или через Docker (mkdir -p ./muos-fixtures &amp;&amp; docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD/muos-fixtures:/out&quot; ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out). Проверьте созданные файлы перед публикацией, так как в свежей версии muOS могут появиться новые приватные поля.</p>
             </div>
           </div>
 
@@ -818,13 +818,13 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
             <h2 class="section-title faq-heading" data-i18n="hardwareAndFaq.faqTitle">Частые вопросы</h2>
             <div class="faq-list" id="faq-list">
             <details class="faq-item" open><summary><span>Чем muos-observer отличается от RetroShelf и встроенного muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker хранит до 50 сессий на игру в JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в локальном SQLite, добавляет синхронизацию RetroAchievements и итоговые карточки 1080x1350, а также измеряет ночной разряд во сне (%/ч) и температуру SoC с выгрузкой в Prometheus, Grafana, Zabbix и Loki.</p></details>
-            <details class="faq-item"><summary><span>Какие консоли и версии muOS поддерживаются?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Работа подтверждена на Anbernic RG40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Подойдет любая консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и /state/tracker.json.</p></details>
+            <details class="faq-item"><summary><span>Какие консоли и версии muOS поддерживаются?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">На реальном железе работа пока подтверждена только на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели пока не проверялись.</p></details>
             <details class="faq-item"><summary><span>Почему обычные графики батареи падают в 0% во время сна и как muos-observer считает разряд во сне?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Во сне консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и отбрасывает их в Zabbix), отфильтровывает перезагрузки, зарядку и офлайн-игру, опирается на монотонный uptime при отсутствии RTC и считает честный ночной разряд в %/ч.</p></details>
             <details class="faq-item"><summary><span>Как работает синхронизация с RetroAchievements?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Укажите свой ник и ключ Web API в разделе integrations.retroachievements файла config.yaml. Сервер сам сопоставит сыгранные игры, сохранит открытые, пройденные и закрытые на 100% наборы в SQLite и покажет их в Web UI и на итоговых карточках без нагрузки на консоль.</p></details>
             <details class="faq-item"><summary><span>Не изнашивает ли трекер карту памяти microSD?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. В режиме опроса по локальной сети на консоль ничего не ставится. Скрипт HTTPS-пуша читает /run/muos/state из оперативной памяти и держит временные буферы только в /tmp (tmpfs).</p></details>
-            <details class="faq-item"><summary><span>Нужно ли подключаться к консоли по SSH для настройки пуша?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Запустите muos-observer pack-muxzip на сервере, скопируйте готовый файл .muxzip в папку /ARCHIVE на карте памяти и установите архив через Archive Manager.</p></details>
+            <details class="faq-item"><summary><span>Нужно ли подключаться к консоли по SSH для настройки пуша?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), скопируйте готовый файл .muxzip в папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и установите архив через Archive Manager.</p></details>
             <details class="faq-item"><summary><span>Будут ли приходить данные в поездках без VPN на консоли?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Да. HTTPS-пуш отправляет сжатые запросы по 1 КБ на порт 443 через Nginx или Caddy. Офлайн-сессии (до 50 на игру) подтянутся из tracker.json при следующем подключении к Wi-Fi.</p></details>
-            <details class="faq-item"><summary><span>Какие права нужны Docker-контейнеру на папку с базой?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Образ distroless запускается от пользователя с UID 65532. Примонтированный каталог для файла SQLite должен иметь права на запись для UID 65532.</p></details>
+            <details class="faq-item"><summary><span>Какие права нужны Docker-контейнеру на папку с базой?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Образ distroless запускается от пользователя с UID 65532. Примонтируйте каталог с правами для UID 65532 (mkdir -p ./state &amp;&amp; chown 65532:65532 ./state), чтобы SQLite смог создать и записывать state.db.</p></details>
             </div>
           </div>
         </div>

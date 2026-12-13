@@ -205,7 +205,7 @@
           "name": "Which muOS handhelds and firmware versions are supported?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API."
+            "text": "Verified live so far on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet."
           }
         },
         {
@@ -237,7 +237,7 @@
           "name": "Do I need SSH access on the handheld to set up HTTPS push?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Run muos-observer pack-muxzip on your server, copy the generated .muxzip to /ARCHIVE on your SD card, and install the archive from Archive Manager."
+            "text": "No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager."
           }
         },
         {
@@ -253,7 +253,7 @@
           "name": "What permissions does the Docker container need?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The distroless image runs as UID 65532. Make sure any mounted state directory for SQLite is writable by UID 65532."
+            "text": "The distroless image runs as UID 65532. Bind-mount a state directory owned by UID 65532 (mkdir -p ./state && chown 65532:65532 ./state) so SQLite can create and write state.db."
           }
         }
       ]
@@ -619,7 +619,7 @@
                     <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
                   </button>
                 </div>
-                <pre class="terminal-code"><code id="run-code">docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo</code></pre>
+                <pre class="terminal-code"><code id="run-code">docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo</code></pre>
                 <p class="terminal-note" id="run-note">Opens the live dashboard on /, summary cards on /wrapped, and Prometheus metrics on /metrics.</p>
               </div>
             </div>
@@ -642,7 +642,7 @@
                 <p class="card-summary" id="connect-summary">At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.</p>
                 <ul class="bullet-list" id="connect-bullets">
                   <li>Turn on Web Dashboard in muOS Configuration.</li>
-                  <li>Run probe once to verify reachability and read hardware identity.</li>
+                  <li>Run probe using the binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 to read hardware identity.</li>
                   <li>Paste the printed URL and identity fields into config.yaml; zero files touch the microSD.</li>
                 </ul>
                 <div class="security-callout" id="connect-security-note" hidden>
@@ -666,7 +666,7 @@
                   </button>
                 </div>
                 <pre class="terminal-code"><code id="connect-code">muos-observer probe -url http://192.168.1.50</code></pre>
-                <p class="terminal-note" id="connect-note">Prints the identity block to paste into config.yaml. Multi-site LAN lists also work over VPN.</p>
+                <p class="terminal-note" id="connect-note">Or run without installing a binary via docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50. Multi-site LAN lists also work over VPN.</p>
               </div>
             </div>
           </div>
@@ -795,8 +795,8 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
           <div class="panel-card hardware-card">
             <span class="mono-pill pill-jade">2606.0_ANDROMEDA</span>
             <h2 class="card-title" data-i18n="hardwareAndFaq.hardwareTitle">Tested hardware and compatibility</h2>
-            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareVerified">Verified on Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.</p>
-            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareSupported">Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API.</p>
+            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareVerified">Verified live so far on Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.</p>
+            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareSupported">Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet.</p>
 
             <div class="terminal-card probe-terminal">
               <div class="terminal-header">
@@ -810,7 +810,7 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
                 </button>
               </div>
               <pre class="terminal-code"><code id="code-probeDump">muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures</code></pre>
-              <p class="terminal-note" data-i18n="hardwareAndFaq.probeNote">Review the output files before posting publicly in case a newer muOS build introduces extra private fields.</p>
+              <p class="terminal-note" data-i18n="hardwareAndFaq.probeNote">Use the binary from GitHub Releases, or run via Docker (mkdir -p ./muos-fixtures &amp;&amp; docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD/muos-fixtures:/out&quot; ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out). Review the output files before posting publicly in case a newer muOS build introduces extra private fields.</p>
             </div>
           </div>
 
@@ -818,13 +818,13 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
             <h2 class="section-title faq-heading" data-i18n="hardwareAndFaq.faqTitle">Common questions</h2>
             <div class="faq-list" id="faq-list">
             <details class="faq-item" open><summary><span>How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 shareable summary cards, and measures overnight sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki.</p></details>
-            <details class="faq-item"><summary><span>Which muOS handhelds and firmware versions are supported?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API.</p></details>
+            <details class="faq-item"><summary><span>Which muOS handhelds and firmware versions are supported?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Verified live so far on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet.</p></details>
             <details class="faq-item"><summary><span>Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure sleep drain?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Handhelds drop Wi-Fi while asleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h.</p></details>
             <details class="faq-item"><summary><span>How does RetroAchievements sync work?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and summary cards with zero extra load on the handheld.</p></details>
             <details class="faq-item"><summary><span>Does muos-observer wear down my handheld microSD card?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs.</p></details>
-            <details class="faq-item"><summary><span>Do I need SSH access on the handheld to set up HTTPS push?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Run muos-observer pack-muxzip on your server, copy the generated .muxzip to /ARCHIVE on your SD card, and install the archive from Archive Manager.</p></details>
+            <details class="faq-item"><summary><span>Do I need SSH access on the handheld to set up HTTPS push?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager.</p></details>
             <details class="faq-item"><summary><span>Can muos-observer track sessions while I travel without a VPN on the handheld?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection.</p></details>
-            <details class="faq-item"><summary><span>What permissions does the Docker container need?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">The distroless image runs as UID 65532. Make sure any mounted state directory for SQLite is writable by UID 65532.</p></details>
+            <details class="faq-item"><summary><span>What permissions does the Docker container need?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">The distroless image runs as UID 65532. Bind-mount a state directory owned by UID 65532 (mkdir -p ./state &amp;&amp; chown 65532:65532 ./state) so SQLite can create and write state.db.</p></details>
             </div>
           </div>
         </div>

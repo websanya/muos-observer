@@ -364,7 +364,7 @@
   };
 
   const CODE_SNIPPETS = {
-    heroDemo: "docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:latest demo",
+    heroDemo: "docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo",
     lanProbe: "muos-observer probe -url http://192.168.1.50",
     packMuxzip:
       "muos-observer pack-muxzip \\\n" +
@@ -374,11 +374,12 @@
       "  -out muos-observer-rg40xxh.muxzip",
     probeDump: "muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures",
     stackWebui:
+      "mkdir -p ./state && chown 65532:65532 ./state\n" +
       "docker run -d --name muos-observer \\\n" +
       "  -p 127.0.0.1:9477:9477 \\\n" +
       "  -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro \\\n" +
-      "  -v muos_state:/var/lib/muos-observer \\\n" +
-      "  ghcr.io/websanya/muos-observer:latest",
+      "  -v \"$PWD/state:/var/lib/muos-observer\" \\\n" +
+      "  ghcr.io/websanya/muos-observer:1.2.2",
     stackPrometheus:
       "sinks:\n" +
       "  http:\n" +
@@ -600,13 +601,13 @@
               label: "Run for your handheld",
               summary: "Run one container or the 12 MB static Go binary (Linux/macOS) with a small config.yaml. Embedded SQLite keeps your history on your own machine.",
               bullets: [
-                "No external database, Grafana, or Prometheus required for the Web UI and summary cards.",
-                "Add integrations.retroachievements in config.yaml to sync achievements and covers on the server.",
-                "Prefer no Docker? Grab the 12 MB binary from GitHub Releases and run muos-observer -config config.yaml."
+                "Copy configs/muos-observer.example.yaml to /etc/muos-observer/config.yaml (file_snapshot and jsonl_events start disabled; add integrations.retroachievements if needed).",
+                "Inside Docker, set sinks.http.listen to 0.0.0.0:9477 and keep -p 127.0.0.1:9477:9477 on docker run so host access stays loopback-only.",
+                "Prefer no Docker? Grab the 12 MB binary from GitHub Releases and run muos-observer validate -config config.yaml, then muos-observer run -config config.yaml."
               ],
               snippetLabel: "Run with persistent SQLite",
               snippetKey: "stackWebui",
-              note: "Mounts /var/lib/muos-observer for SQLite history and cached covers (writable by UID 65532)."
+              note: "Creates a UID 65532 bind mount for SQLite and cached covers. Validate first with docker run --rm -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro ghcr.io/websanya/muos-observer:1.2.2 validate -config /etc/muos-observer/config.yaml."
             }
           }
         },
@@ -619,24 +620,24 @@
               summary: "At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.",
               bullets: [
                 "Turn on Web Dashboard in muOS Configuration.",
-                "Run probe once to verify reachability and read hardware identity.",
+                "Run probe using the binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 to read hardware identity.",
                 "Paste the printed URL and identity fields into config.yaml; zero files touch the microSD."
               ],
               snippetLabel: "Probe your handheld on LAN",
               snippetKey: "lanProbe",
-              note: "Prints the identity block to paste into config.yaml. Multi-site LAN lists also work over VPN."
+              note: "Or run without installing a binary via docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50. Multi-site LAN lists also work over VPN."
             },
             push: {
               label: "Travel HTTPS push (.muxzip)",
               summary: "For trips and hotel Wi-Fi without VPN, build a private .muxzip on your server and install it on the handheld via Archive Manager without SSH.",
               bullets: [
-                "Copy the generated .muxzip to /ARCHIVE on your SD card and install it in Archive Manager.",
+                "Copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card and install it in Archive Manager.",
                 "Enable Web Dashboard and User Init Scripts in muOS Configuration, then reboot.",
                 "The 5 KB BusyBox script reads RAM only and buffers gzip payloads in /tmp tmpfs."
               ],
               snippetLabel: "Build the .muxzip archive on your server",
               snippetKey: "packMuxzip",
-              note: "Pushes 1 KB gzip payloads over HTTPS port 443 through Nginx or Caddy. Verified on single-SD and dual-SD setups."
+              note: "Use the binary from GitHub Releases or run docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip. Pushes 1 KB gzip payloads over HTTPS port 443 through Nginx or Caddy (verified on single-SD and dual-SD setups)."
             }
           }
         }
@@ -797,10 +798,10 @@
       },
       hardwareAndFaq: {
         hardwareTitle: "Tested hardware and compatibility",
-        hardwareVerified: "Verified on Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.",
-        hardwareSupported: "Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API.",
+        hardwareVerified: "Verified live so far on Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.",
+        hardwareSupported: "Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet.",
         probeTitle: "Capture redacted sample files for new firmware",
-        probeNote: "Review the output files before posting publicly in case a newer muOS build introduces extra private fields.",
+        probeNote: "Use the binary from GitHub Releases, or run via Docker (mkdir -p ./muos-fixtures && docker run --rm -u \"$(id -u):$(id -g)\" -v \"$PWD/muos-fixtures:/out\" ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out). Review the output files before posting publicly in case a newer muOS build introduces extra private fields.",
         faqTitle: "Common questions",
         faqItems: [
           {
@@ -809,7 +810,7 @@
           },
           {
             q: "Which muOS handhelds and firmware versions are supported?",
-            a: "Verified live on an Anbernic RG40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Any handheld running muOS Andromeda 2606.0 or newer with Web Dashboard enabled exposes the same /state/status.json, /state/detail.json, and /state/tracker.json API."
+            a: "Verified live so far on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet."
           },
           {
             q: "Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure sleep drain?",
@@ -825,7 +826,7 @@
           },
           {
             q: "Do I need SSH access on the handheld to set up HTTPS push?",
-            a: "No. Run muos-observer pack-muxzip on your server, copy the generated .muxzip to /ARCHIVE on your SD card, and install the archive from Archive Manager."
+            a: "No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager."
           },
           {
             q: "Can muos-observer track sessions while I travel without a VPN on the handheld?",
@@ -833,7 +834,7 @@
           },
           {
             q: "What permissions does the Docker container need?",
-            a: "The distroless image runs as UID 65532. Make sure any mounted state directory for SQLite is writable by UID 65532."
+            a: "The distroless image runs as UID 65532. Bind-mount a state directory owned by UID 65532 (mkdir -p ./state && chown 65532:65532 ./state) so SQLite can create and write state.db."
           }
         ]
       },
@@ -1030,13 +1031,13 @@
               label: "Для своей консоли",
               summary: "Запустите один контейнер или статический бинарник на Go (12 МБ, Linux/macOS) с\u00a0коротким config.yaml. Встроенный SQLite хранит историю у\u00a0вас локально.",
               bullets: [
-                "Для Web UI и\u00a0итоговых карточек не нужны внешняя база данных, Prometheus и\u00a0Grafana.",
-                "Чтобы подтянуть обложки и\u00a0прогресс RetroAchievements, добавьте блок integrations.retroachievements в\u00a0config.yaml.",
-                "Не хотите Docker? Скачайте бинарник 12 МБ из GitHub Releases и\u00a0запустите muos-observer -config config.yaml."
+                "Скопируйте configs/muos-observer.example.yaml в\u00a0/etc/muos-observer/config.yaml (выходы file_snapshot и\u00a0jsonl_events по умолчанию выключены; при необходимости добавьте блок integrations.retroachievements).",
+                "Внутри Docker задайте sinks.http.listen равным 0.0.0.0:9477, а\u00a0для docker run оставьте -p 127.0.0.1:9477:9477, чтобы порт на хосте оставался привязан только к\u00a0loopback.",
+                "Не хотите Docker? Скачайте бинарник 12 МБ из GitHub Releases и\u00a0запустите muos-observer validate -config config.yaml, затем muos-observer run -config config.yaml."
               ],
               snippetLabel: "Запуск с\u00a0локальной базой SQLite",
               snippetKey: "stackWebui",
-              note: "Каталог /var/lib/muos-observer хранит базу SQLite и\u00a0кеш обложек (нужны права на запись для UID 65532)."
+              note: "Создает примонтированный каталог для SQLite и\u00a0кеша обложек с\u00a0правами UID 65532. Проверить конфиг можно через docker run --rm -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro ghcr.io/websanya/muos-observer:1.2.2 validate -config /etc/muos-observer/config.yaml."
             }
           }
         },
@@ -1049,24 +1050,24 @@
               summary: "Дома muos-observer сам опрашивает встроенный Web Dashboard в\u00a0muOS по локальной сети. На саму консоль ничего ставить не нужно.",
               bullets: [
                 "Включите Web Dashboard в\u00a0настройках muOS.",
-                "Запустите probe один раз, чтобы проверить доступ и\u00a0считать идентификатор железа.",
+                "Запустите probe бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50, чтобы считать идентификатор железа.",
                 "Вставьте адрес и\u00a0поля идентификации в\u00a0config.yaml; на microSD консоли ничего не записывается."
               ],
               snippetLabel: "Проверка консоли в\u00a0локальной сети",
               snippetKey: "lanProbe",
-              note: "Выведет блок с\u00a0идентификацией для config.yaml. Список адресов также работает дома, в\u00a0офисе и\u00a0по VPN."
+              note: "Или без локального бинарника через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50. Список адресов также работает дома, в\u00a0офисе и\u00a0по VPN."
             },
             push: {
-              label: "Поездки: HTTPS-пуш (.muxzip)",
+              label: "HTTPS-пуш в\u00a0поездках (.muxzip)",
               summary: "Если хотите синхронизацию в\u00a0дороге без VPN, соберите приватный .muxzip на сервере и\u00a0установите его через Archive Manager без SSH.",
               bullets: [
-                "Скопируйте готовый .muxzip в\u00a0/ARCHIVE на SD-карте и\u00a0установите через Archive Manager.",
+                "Скопируйте готовый .muxzip в\u00a0SD1/ARCHIVE/ или SD2/ARCHIVE/ на SD-карте и\u00a0установите через Archive Manager.",
                 "Включите Web Dashboard и\u00a0User Init Scripts в\u00a0настройках muOS, затем перезагрузите консоль.",
                 "Скрипт BusyBox (5 КБ) читает состояние только из RAM и\u00a0буферизует пакеты в\u00a0/tmp (tmpfs)."
               ],
               snippetLabel: "Сборка архива .muxzip на сервере",
               snippetKey: "packMuxzip",
-              note: "Шлет сжатые пакеты по 1 КБ на порт 443 через Nginx или Caddy. Проверено на одной и\u00a0двух SD-картах."
+              note: "Используйте бинарник из GitHub Releases или docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip. Шлет пакеты по 1 КБ на порт 443 через Nginx или Caddy (проверено на одной и\u00a0двух SD-картах)."
             }
           }
         }
@@ -1227,10 +1228,10 @@
       },
       hardwareAndFaq: {
         hardwareTitle: "Проверенное железо и\u00a0совместимость",
-        hardwareVerified: "Работа подтверждена на Anbernic RG40XX H с\u00a0прошивкой muOS 2606.0_ANDROMEDA на одной и\u00a0двух SD-картах, включая установку .muxzip через Archive Manager.",
-        hardwareSupported: "Подойдет любая консоль на muOS Andromeda 2606.0+ с\u00a0включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и\u00a0/state/tracker.json.",
+        hardwareVerified: "На реальном железе работа пока проверена только на Anbernic RG 40XX H с\u00a0прошивкой muOS 2606.0_ANDROMEDA (одна и\u00a0две SD-карты, установка .muxzip через Archive Manager).",
+        hardwareSupported: "Другие консоли на muOS Andromeda 2606.0+ с\u00a0включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и\u00a0/state/tracker.json, но на живом железе другие модели пока не проверялись.",
         probeTitle: "Сбор обезличенных файлов для новых прошивок",
-        probeNote: "Проверьте созданные файлы перед публикацией: в\u00a0свежей версии muOS могут появиться новые приватные поля.",
+        probeNote: "Запускайте бинарником из GitHub Releases или через Docker (mkdir -p ./muos-fixtures && docker run --rm -u \"$(id -u):$(id -g)\" -v \"$PWD/muos-fixtures:/out\" ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out). Проверьте созданные файлы перед публикацией, так как в\u00a0свежей версии muOS могут появиться новые приватные поля.",
         faqTitle: "Частые вопросы",
         faqItems: [
           {
@@ -1239,7 +1240,7 @@
           },
           {
             q: "Какие консоли и\u00a0версии muOS поддерживаются?",
-            a: "Работа подтверждена на Anbernic RG40XX H с\u00a0прошивкой muOS 2606.0_ANDROMEDA (одна и\u00a0две карты SD, установка .muxzip через Archive Manager). Подойдет любая консоль на muOS Andromeda 2606.0+ с\u00a0включенным Web Dashboard: все такие устройства отдают единый API /state/status.json, /state/detail.json и\u00a0/state/tracker.json."
+            a: "На реальном железе работа пока подтверждена только на Anbernic RG 40XX H с\u00a0прошивкой muOS 2606.0_ANDROMEDA (одна и\u00a0две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с\u00a0включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и\u00a0/state/tracker.json, но на живом железе другие модели пока не проверялись."
           },
           {
             q: "Почему обычные графики батареи падают в\u00a00% во время сна и\u00a0как muos-observer считает разряд во сне?",
@@ -1255,7 +1256,7 @@
           },
           {
             q: "Нужно ли подключаться к\u00a0консоли по SSH для настройки пуша?",
-            a: "Нет. Запустите muos-observer pack-muxzip на сервере, скопируйте готовый файл .muxzip в\u00a0папку /ARCHIVE на карте памяти и\u00a0установите архив через Archive Manager."
+            a: "Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), скопируйте готовый файл .muxzip в\u00a0папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и\u00a0установите архив через Archive Manager."
           },
           {
             q: "Будут ли приходить данные в\u00a0поездках без VPN на консоли?",
@@ -1263,7 +1264,7 @@
           },
           {
             q: "Какие права нужны Docker-контейнеру на папку с\u00a0базой?",
-            a: "Образ distroless запускается от пользователя с\u00a0UID 65532. Примонтированный каталог для файла SQLite должен иметь права на запись для UID 65532."
+            a: "Образ distroless запускается от пользователя с\u00a0UID 65532. Примонтируйте каталог с\u00a0правами для UID 65532 (mkdir -p ./state && chown 65532:65532 ./state), чтобы SQLite смог создать и\u00a0записывать state.db."
           }
         ]
       },

@@ -119,7 +119,7 @@ analytics:
 sinks:
   # 1. Atomic multi-device fleet JSON snapshot (Zabbix Agent 2 + LLD)
   file_snapshot:
-    enabled: true
+    enabled: false
     path: /var/lib/zabbix-fleet/muos.json
     # Optional: atomically export Gaming Wrapped JSON alongside the snapshot for
     # air-gapped / internal-network Grafana Infinity proxies.
@@ -129,14 +129,14 @@ sinks:
   # 2. Structured JSONL event log (Grafana Alloy / Vector / Promtail)
   # Use 0640 + shared group (e.g. alloy/adm) and logrotate create+delaycompress.
   jsonl_events:
-    enabled: true
+    enabled: false
     path: /var/log/muos-observer/events.jsonl
     mode: "0640"
 
   # 3. Unified HTTP server (/healthz, Web UI, Gaming Wrapped, /metrics, HTTPS Push ingest)
   http:
     enabled: true
-    listen: 127.0.0.1:9477
+    listen: 127.0.0.1:9477       # use 0.0.0.0:9477 inside Docker with -p 127.0.0.1:9477:9477
     api:
       enabled: true             # /, /wrapped, /wrapped/card.svg, /api/v1/{status,games,sessions,wrapped}
     ingest:
