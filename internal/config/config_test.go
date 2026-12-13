@@ -19,6 +19,9 @@ func TestParseExampleConfig(t *testing.T) {
 	if len(cfg.Devices) != 1 || cfg.Devices[0].ID != "rg40xxh" {
 		t.Fatalf("unexpected devices: %+v", cfg.Devices)
 	}
+	if len(cfg.Devices[0].WebDashboard.Endpoints) != 1 || cfg.Devices[0].WebDashboard.Endpoints[0].Site != "home" {
+		t.Fatalf("example config should only enable the single home endpoint by default, got %+v", cfg.Devices[0].WebDashboard.Endpoints)
+	}
 	wd := cfg.Devices[0].WebDashboard
 	if wd.MaxClockSkew.Duration != 60*time.Second {
 		t.Fatalf("expected max_clock_skew=60s, got %v", wd.MaxClockSkew.Duration)
@@ -64,6 +67,29 @@ devices:
 	}
 }
 
+func TestParseQuickstartConfigAndListenEnvOverride(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "configs", "quickstart.yaml"))
+	if err != nil {
+		t.Fatalf("read quickstart config: %v", err)
+	}
+	cfg, err := Parse(raw)
+	if err != nil {
+		t.Fatalf("parse quickstart config: %v", err)
+	}
+	if cfg.Sinks.HTTP.Listen != "127.0.0.1:9477" {
+		t.Fatalf("expected default listen 127.0.0.1:9477, got %q", cfg.Sinks.HTTP.Listen)
+	}
+
+	t.Setenv("MUOS_OBSERVER_LISTEN", "0.0.0.0:9477")
+	cfgDocker, err := Parse(raw)
+	if err != nil {
+		t.Fatalf("parse quickstart with MUOS_OBSERVER_LISTEN: %v", err)
+	}
+	if cfgDocker.Sinks.HTTP.Listen != "0.0.0.0:9477" {
+		t.Fatalf("expected MUOS_OBSERVER_LISTEN override 0.0.0.0:9477, got %q", cfgDocker.Sinks.HTTP.Listen)
+	}
+}
+
 func TestParseRejectsUnimplementedSinksWhenEnabled(t *testing.T) {
 	_, err := Parse([]byte(`
 devices:
@@ -74,11 +100,75 @@ devices:
         - site: home
           url: http://192.0.2.50
 sinks:
-  mqtt:
+  zabbix_trapper:
     enabled: true
 `))
 	if err == nil {
-		t.Fatal("expected error when enabling unimplemented mqtt sink, got nil")
+		t.Fatal("expected error when enabling unimplemented zabbix_trapper sink, got nil")
+	}
+
+	_, err = Parse([]byte(`
+devices:
+  - id: rg40xxh
+    syncthing_dir:
+      enabled: true
+    web_dashboard:
+      enabled: true
+      endpoints:
+        - site: home
+          url: http://192.0.2.50
+`))
+	if err == nil {
+		t.Fatal("expected error when enabling unimplemented syncthing_dir source, got nil")
+	}
+}
+
+func TestParseMQTTAndSeparateIngestListenValidation(t *testing.T) {
+	cfg, err := Parse([]byte(`
+devices:
+  - id: rg40xxh
+    web_dashboard:
+      enabled: true
+      endpoints:
+        - site: home
+          url: http://192.0.2.50
+sinks:
+  http:
+    enabled: true
+    listen: 127.0.0.1:9477
+    ingest:
+      enabled: true
+      listen: 127.0.0.1:9478
+  mqtt:
+    enabled: true
+    broker: tcp://127.0.0.1:1883
+`))
+	if err != nil {
+		t.Fatalf("expected valid mqtt + ingest.listen config, got: %v", err)
+	}
+	if cfg.Sinks.MQTT.PublishGameTitle {
+		t.Fatal("expected publish_game_title default false")
+	}
+	if cfg.Sinks.MQTT.TopicPrefix != "muos_observer" || cfg.Sinks.MQTT.DiscoveryPrefix != "homeassistant" {
+		t.Fatalf("unexpected mqtt defaults: %+v", cfg.Sinks.MQTT)
+	}
+
+	// Reject invalid MQTT broker scheme
+	_, err = Parse([]byte(`
+devices:
+  - id: rg40xxh
+    web_dashboard:
+      enabled: true
+      endpoints:
+        - site: home
+          url: http://192.0.2.50
+sinks:
+  mqtt:
+    enabled: true
+    broker: http://127.0.0.1:1883
+`))
+	if err == nil {
+		t.Fatal("expected validation error for unsupported mqtt scheme")
 	}
 }
 

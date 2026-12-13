@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -241,12 +242,17 @@ type HTTPSinkConfig struct {
 	Enabled bool              `yaml:"enabled"`
 	Listen  string            `yaml:"listen"`
 	API     HTTPFeatureConfig `yaml:"api"`
-	Ingest  HTTPFeatureConfig `yaml:"ingest"`
+	Ingest  HTTPIngestConfig  `yaml:"ingest"`
 	Metrics HTTPFeatureConfig `yaml:"metrics"`
 }
 
 type HTTPFeatureConfig struct {
 	Enabled bool `yaml:"enabled"`
+}
+
+type HTTPIngestConfig struct {
+	Enabled bool   `yaml:"enabled"`
+	Listen  string `yaml:"listen,omitempty"`
 }
 
 type LokiHTTPConfig struct {
@@ -266,10 +272,35 @@ type ZabbixTrapperConfig struct {
 }
 
 type MQTTConfig struct {
-	Enabled         bool   `yaml:"enabled"`
-	Broker          string `yaml:"broker"`
-	DiscoveryPrefix string `yaml:"discovery_prefix"`
-	TopicPrefix     string `yaml:"topic_prefix"`
+	Enabled               bool     `yaml:"enabled"`
+	Broker                string   `yaml:"broker"`
+	ClientID              string   `yaml:"client_id"`
+	DiscoveryPrefix       string   `yaml:"discovery_prefix"`
+	TopicPrefix           string   `yaml:"topic_prefix"`
+	Username              string   `yaml:"username"`
+	Password              string   `yaml:"password"`
+	PasswordFile          string   `yaml:"password_file"`
+	PasswordEnv           string   `yaml:"password_env"`
+	TLSInsecureSkipVerify bool     `yaml:"tls_insecure_skip_verify"`
+	Keepalive             Duration `yaml:"keepalive"`
+	ConnectTimeout        Duration `yaml:"connect_timeout"`
+	ExpireAfter           Duration `yaml:"expire_after"`
+	PublishGameTitle      bool     `yaml:"publish_game_title"`
+}
+
+// ResolvePassword loads the MQTT broker password from password_file, password_env, or inline password.
+func (m MQTTConfig) ResolvePassword() (string, error) {
+	if m.PasswordFile != "" {
+		raw, err := os.ReadFile(m.PasswordFile)
+		if err != nil {
+			return "", fmt.Errorf("read sinks.mqtt.password_file %q: %w", m.PasswordFile, err)
+		}
+		return strings.TrimSpace(string(raw)), nil
+	}
+	if m.PasswordEnv != "" {
+		return strings.TrimSpace(os.Getenv(m.PasswordEnv)), nil
+	}
+	return strings.TrimSpace(m.Password), nil
 }
 
 // Load reads, applies defaults to, and validates a YAML config file.
@@ -414,11 +445,41 @@ func (c *Config) applyDefaults() {
 	if c.Sinks.JSONLEvents.Mode == "" {
 		c.Sinks.JSONLEvents.Mode = "0640"
 	}
-	if c.Sinks.HTTP.Listen == "" {
+	if envListen := strings.TrimSpace(os.Getenv("MUOS_OBSERVER_LISTEN")); envListen != "" {
+		if strings.TrimSpace(c.Sinks.HTTP.Listen) == "" || strings.TrimSpace(c.Sinks.HTTP.Listen) == "127.0.0.1:9477" {
+			c.Sinks.HTTP.Listen = envListen
+		}
+	}
+	if strings.TrimSpace(c.Sinks.HTTP.Listen) == "" {
 		c.Sinks.HTTP.Listen = "127.0.0.1:9477"
 	}
+	c.Sinks.HTTP.Ingest.Listen = strings.TrimSpace(c.Sinks.HTTP.Ingest.Listen)
 	if c.Sinks.LokiHTTP.Timeout.Duration == 0 {
 		c.Sinks.LokiHTTP.Timeout.Duration = 5 * time.Second
+	}
+
+	mq := &c.Sinks.MQTT
+	mq.Broker = strings.TrimSpace(mq.Broker)
+	mq.ClientID = strings.TrimSpace(mq.ClientID)
+	if mq.ClientID == "" {
+		mq.ClientID = "muos-observer"
+	}
+	mq.DiscoveryPrefix = strings.TrimSpace(mq.DiscoveryPrefix)
+	if mq.DiscoveryPrefix == "" {
+		mq.DiscoveryPrefix = "homeassistant"
+	}
+	mq.TopicPrefix = strings.TrimSpace(mq.TopicPrefix)
+	if mq.TopicPrefix == "" {
+		mq.TopicPrefix = "muos_observer"
+	}
+	if mq.Keepalive.Duration == 0 {
+		mq.Keepalive.Duration = 30 * time.Second
+	}
+	if mq.ConnectTimeout.Duration == 0 {
+		mq.ConnectTimeout.Duration = 5 * time.Second
+	}
+	if mq.ExpireAfter.Duration == 0 {
+		mq.ExpireAfter.Duration = 300 * time.Second
 	}
 }
 
@@ -567,11 +628,56 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("sinks.loki_http.url %q must be a valid http/https URL", c.Sinks.LokiHTTP.URL)
 		}
 	}
+	if c.Sinks.HTTP.Enabled {
+		if _, _, err := net.SplitHostPort(c.Sinks.HTTP.Listen); err != nil {
+			return fmt.Errorf("sinks.http.listen %q must be a valid host:port: %w", c.Sinks.HTTP.Listen, err)
+		}
+		if c.Sinks.HTTP.Ingest.Listen != "" {
+			if _, _, err := net.SplitHostPort(c.Sinks.HTTP.Ingest.Listen); err != nil {
+				return fmt.Errorf("sinks.http.ingest.listen %q must be a valid host:port: %w", c.Sinks.HTTP.Ingest.Listen, err)
+			}
+		}
+	}
 	if c.Sinks.ZabbixTrapper.Enabled {
 		return errors.New("sinks.zabbix_trapper is planned but not yet implemented")
 	}
 	if c.Sinks.MQTT.Enabled {
-		return errors.New("sinks.mqtt is planned but not yet implemented")
+		mq := c.Sinks.MQTT
+		u, err := url.Parse(mq.Broker)
+		if err != nil || u.Host == "" {
+			return fmt.Errorf("sinks.mqtt.broker %q must be a valid broker URL (e.g. tcp://127.0.0.1:1883 or tls://broker:8883)", mq.Broker)
+		}
+		switch strings.ToLower(u.Scheme) {
+		case "tcp", "mqtt", "ssl", "tls", "mqtts":
+		default:
+			return fmt.Errorf("sinks.mqtt.broker %q has unsupported scheme %q (use tcp, mqtt, tls, ssl, or mqtts)", mq.Broker, u.Scheme)
+		}
+		if err := validateMQTTPrefix("sinks.mqtt.topic_prefix", mq.TopicPrefix); err != nil {
+			return err
+		}
+		if err := validateMQTTPrefix("sinks.mqtt.discovery_prefix", mq.DiscoveryPrefix); err != nil {
+			return err
+		}
+		if _, err := mq.ResolvePassword(); err != nil {
+			return err
+		}
+		if mq.Keepalive.Duration < 10*time.Second || mq.Keepalive.Duration > time.Hour {
+			return errors.New("sinks.mqtt.keepalive must be between 10s and 1h")
+		}
+		if mq.ConnectTimeout.Duration <= 0 {
+			return errors.New("sinks.mqtt.connect_timeout must be positive")
+		}
+		if mq.ExpireAfter.Duration < 30*time.Second {
+			return errors.New("sinks.mqtt.expire_after must be at least 30s")
+		}
+	}
+	return nil
+}
+
+func validateMQTTPrefix(field, prefix string) error {
+	if prefix == "" || strings.HasPrefix(prefix, "/") || strings.HasSuffix(prefix, "/") ||
+		strings.ContainsAny(prefix, "#+ \t\r\n") {
+		return fmt.Errorf("%s %q must be a non-empty MQTT topic prefix without leading/trailing slashes, wildcards, or whitespace", field, prefix)
 	}
 	return nil
 }

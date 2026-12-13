@@ -8,11 +8,14 @@ log:
 store:
   # Embedded pure-Go SQLite DB for long-term playtime history (Gaming Wrapped),
   # active session recovery across restarts, and checkpoint reconciliation.
+  # Keep SQLite on local storage (do not place state.db on NFS or SMB).
   sqlite_path: /var/lib/muos-observer/state.db
 
 artwork:
   # Server-side thumbnail resolver and cache for Web UI and Gaming Wrapped SVG cards.
   # No images are sent from the handheld over HTTPS push.
+  # Note: without integrations.retroachievements or artwork.local_dir configured,
+  # local handheld ROM box art is not auto-fetched (placeholder badges are shown instead).
   enabled: true
   # Optional local directory matching muOS MUOS/info/catalogue/<System>/box/<Game>.png layout:
   # local_dir: /srv/muos/catalogue
@@ -65,12 +68,13 @@ devices:
         - site: home
           url: http://192.168.1.50
           # optional: headers / tls_insecure_skip_verify if behind a reverse proxy
-        - site: office
-          url: http://192.168.2.50
-        - site: cabin
-          url: http://192.168.3.50
-        - site: travel
-          url: http://10.10.0.50
+        # Optional roaming endpoints (uncomment only subnets you actually own):
+        # - site: office
+        #   url: http://192.168.2.50
+        # - site: cabin
+        #   url: http://192.168.3.50
+        # - site: travel
+        #   url: http://10.10.0.50
 
     # Optional HTTPS push mode (works from any internet connection, hotel Wi-Fi, or mobile hotspot over port 443).
     # Drop scripts/muos-push.sh + scripts/muos-observer.env into MUOS/init/ on the handheld.
@@ -92,12 +96,12 @@ devices:
         "192.168.1.1": home
         "172.20.10.1": mobile-hotspot
 
-    # (planned) Optional offline catch-up from a Syncthing-synced MUOS/info/track
-    # directory (recommended: Send Only on handheld -> Receive Only on server).
-    syncthing_dir:
-      enabled: false
-      path: /srv/syncthing/rg40xxh/MUOS/info/track
-      scan_interval: 2m
+    # (planned, not yet implemented) Optional offline catch-up from a Syncthing-synced
+    # MUOS/info/track directory (enabling this returns a validation error).
+    # syncthing_dir:
+    #   enabled: false
+    #   path: /srv/syncthing/rg40xxh/MUOS/info/track
+    #   scan_interval: 2m
 
 analytics:
   sleep_drain:
@@ -136,11 +140,14 @@ sinks:
   # 3. Unified HTTP server (/healthz, Web UI, Gaming Wrapped, /metrics, HTTPS Push ingest)
   http:
     enabled: true
-    listen: 127.0.0.1:9477       # use 0.0.0.0:9477 inside Docker with -p 127.0.0.1:9477:9477
+    # Defaults to 127.0.0.1:9477 natively, or 0.0.0.0:9477 inside Docker (MUOS_OBSERVER_LISTEN).
+    listen: 127.0.0.1:9477
     api:
-      enabled: true             # /, /wrapped, /wrapped/card.svg, /api/v1/{status,games,sessions,wrapped}
+      enabled: true             # /, /wrapped, /wrapped/card.svg, /api/v1/{status,games,sessions,wrapped,battery-lab,summary}
     ingest:
       enabled: false            # POST /api/v1/ingest/{device_id} (enable when push.enabled is true)
+      # Optional dedicated ingest-only listener so reverse-proxying HTTPS push never exposes / or /api/v1/*:
+      # listen: 127.0.0.1:9478
     metrics:
       enabled: false            # GET /metrics for Prometheus (strictly low-cardinality labels)
 
@@ -155,17 +162,23 @@ sinks:
       job: muos
       source: observer
 
-  # 5. (planned) Direct Zabbix Trapper (TCP 10051, standalone Zabbix hosts)
-  zabbix_trapper:
-    enabled: false
-    server: 127.0.0.1:10051
-    timeout: 5s
-    host_map:
-      rg40xxh: "Anbernic RG40XX H"
+  # 5. (planned, not yet implemented) Direct Zabbix Trapper (enabling returns a validation error)
+  # zabbix_trapper:
+  #   enabled: false
+  #   server: 127.0.0.1:10051
+  #   timeout: 5s
+  #   host_map:
+  #     rg40xxh: "Anbernic RG40XX H"
 
-  # 6. (planned) Home Assistant MQTT auto-discovery
+  # 6. Home Assistant MQTT auto-discovery (pure-Go MQTT 3.1.1 with LWT + two-tier availability)
   mqtt:
     enabled: false
-    broker: tcp://127.0.0.1:1883
+    broker: tcp://127.0.0.1:1883  # or tls://broker.example.com:8883
+    client_id: muos-observer
     discovery_prefix: homeassistant
     topic_prefix: muos_observer
+    # username: muos
+    # password_file: /etc/muos-observer/mqtt.password
+    # password_env: MUOS_MQTT_PASSWORD
+    expire_after: 5m              # marks live sensors unavailable while sleeping; sleep drain stays retained
+    publish_game_title: false     # keep false by default so active ROM titles stay off MQTT
