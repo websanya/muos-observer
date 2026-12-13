@@ -229,4 +229,91 @@ sinks:
 	if snap.Site != "roaming" {
 		t.Fatalf("expected site='roaming' after IP change on status-only push, got %q", snap.Site)
 	}
+
+	// 8. /api/v1/battery-lab and /api/v1/summary return 200 JSON.
+	for _, path := range []string{"/api/v1/battery-lab", "/api/v1/summary"} {
+		resp, err := http.Get(ts.URL + path)
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("expected 200 on %s, got %d", path, resp.StatusCode)
+		}
+	}
+}
+
+func TestSeparateIngestListenerIsolatesUIAndAPI(t *testing.T) {
+	const token = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+	cfg, err := config.Parse([]byte(`
+store:
+  sqlite_path: ":memory:"
+devices:
+  - id: rg40xxh
+    name: "Anbernic RG40XX H"
+    model: rg40xx-h
+    push:
+      enabled: true
+      token: "` + token + `"
+sinks:
+  http:
+    enabled: true
+    listen: 127.0.0.1:9477
+    api:
+      enabled: true
+    ingest:
+      enabled: true
+      listen: 127.0.0.1:9478
+`))
+	if err != nil {
+		t.Fatalf("parse cfg: %v", err)
+	}
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	defer st.Close()
+	eng, err := engine.New("test", cfg, st, nil, nil)
+	if err != nil {
+		t.Fatalf("new engine: %v", err)
+	}
+	srv, err := New(cfg.Sinks.HTTP, cfg.Devices, eng, eng, st)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if srv.IngestHandler() == nil {
+		t.Fatal("expected non-nil IngestHandler when sinks.http.ingest.listen is separate")
+	}
+
+	// Main handler must NOT expose /api/v1/ingest/{id}
+	recMain := httptest.NewRecorder()
+	reqMain := httptest.NewRequest(http.MethodPost, "/api/v1/ingest/rg40xxh", strings.NewReader(`{}`))
+	reqMain.Header.Set("Authorization", "Bearer "+token)
+	srv.Handler().ServeHTTP(recMain, reqMain)
+	if recMain.Code != http.StatusNotFound && recMain.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected main listener to not serve ingest route, got %d", recMain.Code)
+	}
+
+	// Dedicated ingest handler must NOT expose / or /api/v1/status or /api/v1/games
+	for _, p := range []string{"/", "/api/v1/status", "/api/v1/games", "/api/v1/summary", "/wrapped"} {
+		rec := httptest.NewRecorder()
+		srv.IngestHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, p, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("expected ingest listener to hide %s with 404, got %d", p, rec.Code)
+		}
+	}
+
+	// Dedicated ingest handler MUST expose /healthz and /api/v1/ingest/{id}
+	recHealth := httptest.NewRecorder()
+	srv.IngestHandler().ServeHTTP(recHealth, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if recHealth.Code != http.StatusOK {
+		t.Fatalf("expected 200 on ingest /healthz, got %d", recHealth.Code)
+	}
+	recIngest := httptest.NewRecorder()
+	reqIngest := httptest.NewRequest(http.MethodPost, "/api/v1/ingest/rg40xxh", strings.NewReader(`{}`))
+	reqIngest.Header.Set("Authorization", "Bearer wrong")
+	srv.IngestHandler().ServeHTTP(recIngest, reqIngest)
+	if recIngest.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 on ingest route with wrong token, got %d", recIngest.Code)
+	}
 }

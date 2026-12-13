@@ -24,6 +24,7 @@ import (
 	"github.com/websanya/muos-observer/internal/sink/httpserver"
 	"github.com/websanya/muos-observer/internal/sink/jsonl"
 	"github.com/websanya/muos-observer/internal/sink/lokihttp"
+	mqttsink "github.com/websanya/muos-observer/internal/sink/mqtt"
 	"github.com/websanya/muos-observer/internal/source/webdashboard"
 	"github.com/websanya/muos-observer/internal/store"
 )
@@ -48,6 +49,12 @@ func main() {
 		err = cmdValidate(os.Args[2:])
 	case "probe":
 		err = cmdProbe(os.Args[2:])
+	case "init":
+		err = cmdInit(os.Args[2:])
+	case "doctor":
+		err = cmdDoctor(os.Args[2:])
+	case "healthcheck":
+		err = cmdHealthcheck(os.Args[2:])
 	case "version", "-v", "--version":
 		fmt.Println("muos-observer", version)
 		return
@@ -72,6 +79,9 @@ func usage() {
 Usage:
   muos-observer run         -config <path>              Run the observer daemon
   muos-observer demo        [-listen 0.0.0.0:9477]      Run an in-memory live demo with sample fixtures
+  muos-observer init        -url <http://ip>            Probe handheld and write a minimal ready-to-run config.yaml
+  muos-observer doctor      -config <path>              Run end-to-end live diagnostics (DB, listener, handheld, schema)
+  muos-observer healthcheck [-url http://127.0.0.1:9477/healthz]  Check /healthz (exit 0 on HTTP 200; for Docker HEALTHCHECK)
   muos-observer pack-muxzip -url <url> -token <tok>     Build a .muxzip Archive Manager installer
   muos-observer validate    -config <path>              Validate YAML configuration
   muos-observer probe       -url <http://ip>            Probe a handheld (add -dump-sanitized <dir> for bug reports)
@@ -139,6 +149,7 @@ func cmdProbe(args []string) error {
 		}
 	}
 
+	tempReading := detail.ParseTemperature()
 	summary := map[string]any{
 		"url": ep.URL,
 		"identity": map[string]any{
@@ -159,7 +170,8 @@ func cmdProbe(args []string) error {
 			"charging":   status.Battery.Charging,
 			"health":     detail.Battery.Health,
 		},
-		"temp_c":           detail.TempCelsius(),
+		"temperature":      tempReading,
+		"temp_c":           tempReading.TempC,
 		"uptime_s":         status.Uptime,
 		"running_process":  status.Running.Process,
 		"active_content":   status.Running.Content,
@@ -180,9 +192,22 @@ func cmdProbe(args []string) error {
 	fmt.Printf("    mac: %q\n", detail.Network.MAC)
 	fmt.Printf("    hostname: %q\n", detail.Network.Hostname)
 	fmt.Printf("    device: %q\n", detail.System.Device)
-	if temp := detail.TempCelsius(); temp != nil && status.Battery.Capacity != nil && status.Battery.Charging != nil && status.Uptime != nil {
-		fmt.Printf("Telemetry: battery=%d%% charging=%d temp=%.1fC uptime=%ds tracker=%d titles (%d sessions)\n",
-			*status.Battery.Capacity, *status.Battery.Charging, *temp, *status.Uptime, trackerCount, sessionCount)
+	tempLabel := "unavailable"
+	if tempReading.RawTemp != nil {
+		if tempReading.TempValid && tempReading.TempC != nil {
+			tempLabel = fmt.Sprintf("%.1fC (raw=%d, unit=%s)", *tempReading.TempC, *tempReading.RawTemp, tempReading.TempUnit)
+		} else {
+			tempLabel = fmt.Sprintf("invalid/null (raw=%d, unit=%s)", *tempReading.RawTemp, tempReading.TempUnit)
+		}
+	}
+	if status.Battery.Capacity != nil && status.Battery.Charging != nil && status.Uptime != nil {
+		fmt.Printf("Telemetry: battery=%d%% charging=%d temp=%s uptime=%ds tracker=%d titles (%d sessions)\n",
+			*status.Battery.Capacity, *status.Battery.Charging, tempLabel, *status.Uptime, trackerCount, sessionCount)
+	} else {
+		fmt.Printf("Temperature: %s\n", tempLabel)
+	}
+	if tempReading.Warning != "" {
+		fmt.Printf("WARNING: temperature check: %s\n", tempReading.Warning)
 	}
 	return nil
 }
@@ -298,6 +323,14 @@ func cmdRun(args []string) error {
 		sinks = append(sinks, lokihttp.New(cfg.Sinks.LokiHTTP))
 	}
 
+	if cfg.Sinks.MQTT.Enabled {
+		mqSink, err := mqttsink.New(cfg.Sinks.MQTT, cfg.Devices, logger)
+		if err != nil {
+			return fmt.Errorf("init mqtt sink: %w", err)
+		}
+		sinks = append(sinks, mqSink)
+	}
+
 	defer func() {
 		for _, s := range sinks {
 			_ = s.Close()
@@ -358,6 +391,7 @@ func cmdRun(args []string) error {
 		}
 		logger.Info("http server listening",
 			"addr", cfg.Sinks.HTTP.Listen,
+			"ingest_addr", cfg.Sinks.HTTP.Ingest.Listen,
 			"api", cfg.Sinks.HTTP.API.Enabled,
 			"ingest", cfg.Sinks.HTTP.Ingest.Enabled,
 			"metrics", cfg.Sinks.HTTP.Metrics.Enabled,

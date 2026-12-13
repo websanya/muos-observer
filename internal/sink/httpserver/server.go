@@ -129,9 +129,12 @@ func (rl *rateLimiter) allow(key string, perMin int) bool {
 var validSiteRe = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,64}$`)
 
 // Server provides unified /healthz, read-only /api/v1/* (Grafana Infinity), and hardened POST /api/v1/ingest/{device_id}.
+// When sinks.http.ingest.listen is set to a separate address, /api/v1/ingest/{device_id} is isolated on its own listener.
 type Server struct {
-	srv     *http.Server
-	handler http.Handler
+	srv           *http.Server
+	handler       http.Handler
+	ingestSrv     *http.Server
+	ingestHandler http.Handler
 }
 
 func New(
@@ -232,6 +235,43 @@ func NewWithOptions(
 			attachWrappedRAMeta(wrapped, o.raEnabled, o.raUsername)
 			writeJSON(w, http.StatusOK, wrapped)
 		})
+		mux.HandleFunc("GET /api/v1/battery-lab", func(w http.ResponseWriter, r *http.Request) {
+			if st == nil {
+				writeJSON(w, http.StatusOK, model.BatteryLabSummary{
+					GeneratedAt:       time.Now().UTC().Unix(),
+					Last7Nights:       []model.SleepDrainRecord{},
+					ExcludedIntervals: []model.SleepDrainRecord{},
+				})
+				return
+			}
+			deviceID := strings.TrimSpace(r.URL.Query().Get("device"))
+			lab, err := st.BatteryLab(r.Context(), deviceID)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "query_failed"})
+				return
+			}
+			writeJSON(w, http.StatusOK, lab)
+		})
+		mux.HandleFunc("GET /api/v1/summary", func(w http.ResponseWriter, r *http.Request) {
+			deviceID := strings.TrimSpace(r.URL.Query().Get("device"))
+			snap := snaps.LatestSnapshot()
+			resp := map[string]any{
+				"generated_at": time.Now().UTC().Unix(),
+				"observer":     snap.Observer,
+				"devices":      snap.Devices,
+			}
+			if st != nil {
+				if wrapped, err := st.WrappedFiltered(r.Context(), store.WrappedFilter{DeviceID: deviceID, Period: "all"}); err == nil {
+					attachGameArtwork(r.Context(), o.artwork, wrapped.TopGames)
+					attachWrappedRAMeta(wrapped, o.raEnabled, o.raUsername)
+					resp["wrapped"] = wrapped
+				}
+				if lab, err := st.BatteryLab(r.Context(), deviceID); err == nil {
+					resp["battery_lab"] = lab
+				}
+			}
+			writeJSON(w, http.StatusOK, resp)
+		})
 		mux.HandleFunc("GET /api/v1/artwork/{id}", func(w http.ResponseWriter, r *http.Request) {
 			if o.artwork == nil {
 				http.NotFound(w, r)
@@ -262,6 +302,8 @@ func NewWithOptions(
 		mux.HandleFunc("GET /metrics", makeMetricsHandler(snaps))
 	}
 
+	var ingestSrv *http.Server
+	var ingestWrapped http.Handler
 	if cfg.Ingest.Enabled && ingester != nil {
 		authMap := make(map[string]deviceIngestAuth)
 		for _, d := range devices {
@@ -280,12 +322,37 @@ func NewWithOptions(
 			}
 		}
 		rl := newRateLimiter()
-		mux.HandleFunc("POST /api/v1/ingest/{device_id}", makeIngestHandler(authMap, rl, ingester))
+		ingestFn := makeIngestHandler(authMap, rl, ingester)
+		ingestListen := strings.TrimSpace(cfg.Ingest.Listen)
+		if ingestListen != "" && ingestListen != strings.TrimSpace(cfg.Listen) {
+			ingestMux := http.NewServeMux()
+			ingestMux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+				snap := snaps.LatestSnapshot()
+				writeJSON(w, http.StatusOK, map[string]any{
+					"ok":      snap.Observer.OK == 1,
+					"version": snap.Observer.Version,
+					"role":    "ingest",
+				})
+			})
+			ingestMux.HandleFunc("POST /api/v1/ingest/{device_id}", ingestFn)
+			ingestWrapped = securityHeadersMiddleware(ingestMux)
+			ingestSrv = &http.Server{
+				Addr:              ingestListen,
+				Handler:           ingestWrapped,
+				ReadHeaderTimeout: 5 * time.Second,
+				ReadTimeout:       10 * time.Second,
+				WriteTimeout:      15 * time.Second,
+				IdleTimeout:       60 * time.Second,
+			}
+		} else {
+			mux.HandleFunc("POST /api/v1/ingest/{device_id}", ingestFn)
+		}
 	}
 
 	wrapped := securityHeadersMiddleware(mux)
 	return &Server{
-		handler: wrapped,
+		handler:       wrapped,
+		ingestHandler: ingestWrapped,
 		srv: &http.Server{
 			Addr:              cfg.Listen,
 			Handler:           wrapped,
@@ -294,12 +361,18 @@ func NewWithOptions(
 			WriteTimeout:      15 * time.Second,
 			IdleTimeout:       60 * time.Second,
 		},
+		ingestSrv: ingestSrv,
 	}, nil
 }
 
-// Handler exposes the underlying HTTP handler (useful for httptest in unit tests).
+// Handler exposes the underlying main HTTP handler (useful for httptest in unit tests).
 func (s *Server) Handler() http.Handler {
 	return s.handler
+}
+
+// IngestHandler exposes the dedicated ingest HTTP handler when sinks.http.ingest.listen is configured.
+func (s *Server) IngestHandler() http.Handler {
+	return s.ingestHandler
 }
 
 func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ingester PushIngester) http.HandlerFunc {
@@ -453,17 +526,41 @@ func (s *Server) Start() error {
 	if err != nil {
 		return err
 	}
+	var ingestLn net.Listener
+	if s.ingestSrv != nil {
+		ingestLn, err = net.Listen("tcp", s.ingestSrv.Addr)
+		if err != nil {
+			_ = ln.Close()
+			return err
+		}
+	}
 	go func() {
 		_ = s.srv.Serve(ln)
 	}()
+	if s.ingestSrv != nil && ingestLn != nil {
+		go func() {
+			_ = s.ingestSrv.Serve(ingestLn)
+		}()
+	}
 	return nil
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {
-	if s == nil || s.srv == nil {
+	if s == nil {
 		return nil
 	}
-	return s.srv.Shutdown(ctx)
+	var firstErr error
+	if s.srv != nil {
+		if err := s.srv.Shutdown(ctx); err != nil {
+			firstErr = err
+		}
+	}
+	if s.ingestSrv != nil {
+		if err := s.ingestSrv.Shutdown(ctx); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
