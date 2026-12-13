@@ -313,13 +313,65 @@ func (d *DetailPayload) MatchesIdentity(id config.IdentityConfig) bool {
 	return true
 }
 
-// TempCelsius converts runtime.temperature from millidegrees C to degrees C.
-func (d *DetailPayload) TempCelsius() *float64 {
+const (
+	TempUnitMillidegreesC = "millidegrees_c"
+	TempUnitUnknown       = "unknown"
+	TempMinValidC         = -20.0
+	TempMaxValidC         = 130.0
+)
+
+// TempReading is the typed contract for runtime.temperature parsing.
+// It records the raw integer value, normalized Celsius (only when valid), unit, and validity.
+type TempReading struct {
+	RawTemp   *int64   `json:"raw_temp"`
+	TempC     *float64 `json:"temp_c"`
+	TempUnit  string   `json:"temp_unit"`
+	TempValid bool     `json:"temp_valid"`
+	Warning   string   `json:"warning,omitempty"`
+}
+
+// ParseTemperature validates runtime.temperature against the muOS millidegrees C contract
+// and plausible physical SoC bounds [-20 C, 130 C]. It never blindly auto-divides unknown scales.
+func (d *DetailPayload) ParseTemperature() TempReading {
 	if d == nil || d.Runtime == nil || d.Runtime.Temperature == nil {
-		return nil
+		return TempReading{
+			TempUnit:  TempUnitUnknown,
+			TempValid: false,
+		}
 	}
-	v := float64(*d.Runtime.Temperature) / 1000.0
-	return &v
+	raw := *d.Runtime.Temperature
+	rawCopy := raw
+	res := TempReading{
+		RawTemp:   &rawCopy,
+		TempUnit:  TempUnitUnknown,
+		TempValid: false,
+	}
+
+	if raw == 0 {
+		res.Warning = "raw runtime.temperature is 0 (sensor unavailable or uninitialized)"
+		return res
+	}
+	if raw > -1000 && raw < 1000 {
+		res.Warning = fmt.Sprintf("raw runtime.temperature=%d is below millidegree scale (likely unscaled degrees or decidegrees); refusing to guess unit", raw)
+		return res
+	}
+
+	c := float64(raw) / 1000.0
+	if c < TempMinValidC || c > TempMaxValidC {
+		res.Warning = fmt.Sprintf("raw runtime.temperature=%d yields %.3f C, outside plausible SoC range [%.0f C, %.0f C]", raw, c, TempMinValidC, TempMaxValidC)
+		return res
+	}
+
+	res.TempC = &c
+	res.TempUnit = TempUnitMillidegreesC
+	res.TempValid = true
+	return res
+}
+
+// TempCelsius converts runtime.temperature from millidegrees C to degrees C when valid,
+// or returns nil if missing, unscaled, or outside plausible physical SoC bounds.
+func (d *DetailPayload) TempCelsius() *float64 {
+	return d.ParseTemperature().TempC
 }
 
 // IntegrityCounts returns (passed, total) across the 11 boolean integrity checks.
