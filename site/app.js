@@ -364,20 +364,21 @@
   };
 
   const CODE_SNIPPETS = {
-    heroDemo: "docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo",
-    lanProbe: "muos-observer probe -url http://192.168.1.50",
+    heroDemo: "docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo",
+    lanProbe: "muos-observer init -url http://192.168.1.50 -out ./config/config.yaml",
     packMuxzip:
       "muos-observer pack-muxzip \\\n" +
-      "  -config /etc/muos-observer/config.yaml \\\n" +
+      "  -config ./config/config.yaml \\\n" +
       "  -device rg40xxh \\\n" +
       "  -base-url https://muos.example.com \\\n" +
       "  -out muos-observer-rg40xxh.muxzip",
     probeDump: "muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures",
     stackWebui:
-      "mkdir -p ./state && chown 65532:65532 ./state\n" +
+      "mkdir -p ./config ./state\n" +
       "docker run -d --name muos-observer \\\n" +
+      "  --user \"$(id -u):$(id -g)\" \\\n" +
       "  -p 127.0.0.1:9477:9477 \\\n" +
-      "  -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro \\\n" +
+      "  -v \"$PWD/config:/etc/muos-observer:ro\" \\\n" +
       "  -v \"$PWD/state:/var/lib/muos-observer\" \\\n" +
       "  ghcr.io/websanya/muos-observer:1.2.2",
     stackPrometheus:
@@ -599,45 +600,45 @@
             },
             real: {
               label: "Run for your handheld",
-              summary: "Run one container or the 12 MB static Go binary (Linux/macOS) with a small config.yaml. Embedded SQLite keeps your history on your own machine.",
+              summary: "Run one container or the 12 MB static Go binary (Linux/macOS) with a minimal config.yaml. Embedded SQLite keeps your history on local storage (never NFS/SMB).",
               bullets: [
-                "Copy configs/muos-observer.example.yaml to /etc/muos-observer/config.yaml (file_snapshot and jsonl_events start disabled; add integrations.retroachievements if needed).",
-                "Inside Docker, set sinks.http.listen to 0.0.0.0:9477 and keep -p 127.0.0.1:9477:9477 on docker run so host access stays loopback-only.",
-                "Prefer no Docker? Grab the 12 MB binary from GitHub Releases and run muos-observer validate -config config.yaml, then muos-observer run -config config.yaml."
+                "Mount the config directory (-v \"$PWD/config:/etc/muos-observer:ro\") so token_file/api_key_file stay accessible and editor atomic saves never break the mount.",
+                "The image sets MUOS_OBSERVER_LISTEN=0.0.0.0:9477 automatically; publish -p 127.0.0.1:9477:9477 and run with --user \"$(id -u):$(id -g)\" (no chown 65532 needed).",
+                "Native binary without Docker: run muos-observer init -url http://192.168.1.50 -sqlite ./state.db, then muos-observer doctor -config config.yaml and muos-observer run -config config.yaml."
               ],
               snippetLabel: "Run with persistent SQLite",
               snippetKey: "stackWebui",
-              note: "Creates a UID 65532 bind mount for SQLite and cached covers. Validate first with docker run --rm -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro ghcr.io/websanya/muos-observer:1.2.2 validate -config /etc/muos-observer/config.yaml."
+              note: "Uses your host UID/GID for SQLite and artwork cache on local storage. Run live diagnostics first with docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD/state:/var/lib/muos-observer\" ghcr.io/websanya/muos-observer:1.2.2 doctor -config /etc/muos-observer/config.yaml."
             }
           }
         },
         step2: {
           title: "Connect your muOS handheld",
-          muxzipSecurityNote: "muos-observer writes the .muxzip file with mode 0600 because the archive holds your device Bearer token. Keep the file private.",
+          muxzipSecurityNote: "Security warning: .muxzip embeds your per-device Bearer token (FAT/exFAT SD cards do not enforce 0600). Delete it from ARCHIVE/ right after install and never attach it to bug reports.",
           tabs: {
             lan: {
               label: "Home Wi-Fi (recommended)",
               summary: "At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.",
               bullets: [
                 "Turn on Web Dashboard in muOS Configuration.",
-                "Run probe using the binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 to read hardware identity.",
-                "Paste the printed URL and identity fields into config.yaml; zero files touch the microSD."
+                "Run muos-observer init -url http://192.168.1.50 (or copy configs/quickstart.yaml) to detect serial/MAC identity and write a clean config.yaml.",
+                "Verify end-to-end health, identity, clock skew, and temperature units with muos-observer doctor -config config.yaml."
               ],
-              snippetLabel: "Probe your handheld on LAN",
+              snippetLabel: "Auto-generate config.yaml from your handheld",
               snippetKey: "lanProbe",
-              note: "Or run without installing a binary via docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50. Multi-site LAN lists also work over VPN."
+              note: "Or run via Docker: docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/out\" ghcr.io/websanya/muos-observer:1.2.2 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml."
             },
             push: {
               label: "Travel HTTPS push (.muxzip)",
-              summary: "For trips and hotel Wi-Fi without VPN, build a private .muxzip on your server and install it on the handheld via Archive Manager without SSH.",
+              summary: "For trips and hotel Wi-Fi without VPN, enable push.enabled, sinks.http.ingest.enabled, token_file, and an HTTPS reverse proxy, then build a private .muxzip and install via Archive Manager.",
               bullets: [
-                "Copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card and install it in Archive Manager.",
+                "Copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/, install it in Archive Manager, then delete the .muxzip from ARCHIVE/.",
                 "Enable Web Dashboard and User Init Scripts in muOS Configuration, then reboot.",
-                "The 5 KB BusyBox script reads RAM only and buffers gzip payloads in /tmp tmpfs."
+                "Optional: set sinks.http.ingest.listen to isolate /api/v1/ingest/* from / and /api/v1/*. Rotate a leaked token by updating token_file, restarting muos-observer, and installing a fresh .muxzip."
               ],
               snippetLabel: "Build the .muxzip archive on your server",
               snippetKey: "packMuxzip",
-              note: "Use the binary from GitHub Releases or run docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip. Pushes 1 KB gzip payloads over HTTPS port 443 through Nginx or Caddy (verified on single-SD and dual-SD setups)."
+              note: "Use the binary from GitHub Releases or docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD:/out\" ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip."
             }
           }
         }
@@ -834,7 +835,7 @@
           },
           {
             q: "What permissions does the Docker container need?",
-            a: "The distroless image runs as UID 65532. Bind-mount a state directory owned by UID 65532 (mkdir -p ./state && chown 65532:65532 ./state) so SQLite can create and write state.db."
+            a: "Pass --user \"$(id -u):$(id -g)\" with a local ./state bind mount and mount the full ./config directory read-only (-v \"$PWD/config:/etc/muos-observer:ro\"). Keep SQLite state.db on local storage (never NFS/SMB), and pin by @sha256 digest from IMAGE_DIGEST.txt for reproducible updates."
           }
         ]
       },
@@ -1029,45 +1030,45 @@
             },
             real: {
               label: "Для своей консоли",
-              summary: "Запустите один контейнер или статический бинарник на Go (12 МБ, Linux/macOS) с\u00a0коротким config.yaml. Встроенный SQLite хранит историю у\u00a0вас локально.",
+              summary: "Запустите один контейнер или статический бинарник на Go (12 МБ, Linux/macOS) с\u00a0минимальным config.yaml. Встроенный SQLite хранит историю на локальном диске (не на NFS/SMB).",
               bullets: [
-                "Скопируйте configs/muos-observer.example.yaml в\u00a0/etc/muos-observer/config.yaml (выходы file_snapshot и\u00a0jsonl_events по умолчанию выключены; при необходимости добавьте блок integrations.retroachievements).",
-                "Внутри Docker задайте sinks.http.listen равным 0.0.0.0:9477, а\u00a0для docker run оставьте -p 127.0.0.1:9477:9477, чтобы порт на хосте оставался привязан только к\u00a0loopback.",
-                "Не хотите Docker? Скачайте бинарник 12 МБ из GitHub Releases и\u00a0запустите muos-observer validate -config config.yaml, затем muos-observer run -config config.yaml."
+                "Монтируйте весь каталог конфигурации (-v \"$PWD/config:/etc/muos-observer:ro\"), чтобы файлы token_file и\u00a0api_key_file были видны контейнеру и\u00a0редакторы не ломали bind-mount.",
+                "В\u00a0образе уже задано MUOS_OBSERVER_LISTEN=0.0.0.0:9477; публикуйте -p 127.0.0.1:9477:9477 и\u00a0передавайте --user \"$(id -u):$(id -g)\" без chown 65532.",
+                "Без Docker: запустите muos-observer init -url http://192.168.1.50 -sqlite ./state.db, затем muos-observer doctor -config config.yaml и\u00a0muos-observer run -config config.yaml."
               ],
               snippetLabel: "Запуск с\u00a0локальной базой SQLite",
               snippetKey: "stackWebui",
-              note: "Создает примонтированный каталог для SQLite и\u00a0кеша обложек с\u00a0правами UID 65532. Проверить конфиг можно через docker run --rm -v /etc/muos-observer/config.yaml:/etc/muos-observer/config.yaml:ro ghcr.io/websanya/muos-observer:1.2.2 validate -config /etc/muos-observer/config.yaml."
+              note: "Использует ваш UID/GID для SQLite и\u00a0кеша обложек на локальном диске. Проверить установку целиком можно командой docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD/state:/var/lib/muos-observer\" ghcr.io/websanya/muos-observer:1.2.2 doctor -config /etc/muos-observer/config.yaml."
             }
           }
         },
         step2: {
           title: "Подключите консоль на muOS",
-          muxzipSecurityNote: "Архив .muxzip создается с\u00a0правами 0600, потому что внутри лежит токен устройства. Не передавайте этот файл посторонним.",
+          muxzipSecurityNote: "Безопасность: внутри .muxzip лежит персональный Bearer-токен (FAT/exFAT на SD-карте не хранит права 0600). Удалите файл из ARCHIVE/ сразу после установки и\u00a0никогда не прикладывайте к\u00a0багрепортам.",
           tabs: {
             lan: {
               label: "Домашний Wi-Fi (проще)",
               summary: "Дома muos-observer сам опрашивает встроенный Web Dashboard в\u00a0muOS по локальной сети. На саму консоль ничего ставить не нужно.",
               bullets: [
                 "Включите Web Dashboard в\u00a0настройках muOS.",
-                "Запустите probe бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50, чтобы считать идентификатор железа.",
-                "Вставьте адрес и\u00a0поля идентификации в\u00a0config.yaml; на microSD консоли ничего не записывается."
+                "Запустите muos-observer init -url http://192.168.1.50 (или скопируйте configs/quickstart.yaml), чтобы считать serial/MAC и\u00a0создать готовый config.yaml.",
+                "Проверьте доступность, identity, расхождение часов и\u00a0единицы температуры командой muos-observer doctor -config config.yaml."
               ],
-              snippetLabel: "Проверка консоли в\u00a0локальной сети",
+              snippetLabel: "Генерация config.yaml по живому опросу консоли",
               snippetKey: "lanProbe",
-              note: "Или без локального бинарника через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50. Список адресов также работает дома, в\u00a0офисе и\u00a0по VPN."
+              note: "Или через Docker: docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/out\" ghcr.io/websanya/muos-observer:1.2.2 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml."
             },
             push: {
               label: "HTTPS-пуш в\u00a0поездках (.muxzip)",
-              summary: "Если хотите синхронизацию в\u00a0дороге без VPN, соберите приватный .muxzip на сервере и\u00a0установите его через Archive Manager без SSH.",
+              summary: "Для поездок без VPN включите push.enabled, sinks.http.ingest.enabled, token_file и\u00a0HTTPS-прокси, соберите приватный .muxzip и\u00a0установите его через Archive Manager.",
               bullets: [
-                "Скопируйте готовый .muxzip в\u00a0SD1/ARCHIVE/ или SD2/ARCHIVE/ на SD-карте и\u00a0установите через Archive Manager.",
+                "Скопируйте .muxzip в\u00a0SD1/ARCHIVE/ или SD2/ARCHIVE/, установите через Archive Manager и\u00a0сразу удалите архив из ARCHIVE/.",
                 "Включите Web Dashboard и\u00a0User Init Scripts в\u00a0настройках muOS, затем перезагрузите консоль.",
-                "Скрипт BusyBox (5 КБ) читает состояние только из RAM и\u00a0буферизует пакеты в\u00a0/tmp (tmpfs)."
+                "Опционально: задайте sinks.http.ingest.listen для изоляции /api/v1/ingest/* от / и\u00a0/api/v1/*. Ротация токена: обновите token_file, перезапустите сервис и\u00a0установите новый .muxzip."
               ],
               snippetLabel: "Сборка архива .muxzip на сервере",
               snippetKey: "packMuxzip",
-              note: "Используйте бинарник из GitHub Releases или docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip. Шлет пакеты по 1 КБ на порт 443 через Nginx или Caddy (проверено на одной и\u00a0двух SD-картах)."
+              note: "Используйте бинарник из GitHub Releases или docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD:/out\" ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip."
             }
           }
         }
@@ -1264,7 +1265,7 @@
           },
           {
             q: "Какие права нужны Docker-контейнеру на папку с\u00a0базой?",
-            a: "Образ distroless запускается от пользователя с\u00a0UID 65532. Примонтируйте каталог с\u00a0правами для UID 65532 (mkdir -p ./state && chown 65532:65532 ./state), чтобы SQLite смог создать и\u00a0записывать state.db."
+            a: "Передавайте --user \"$(id -u):$(id -g)\" с\u00a0локальным каталогом ./state и\u00a0монтируйте весь каталог конфигурации (-v \"$PWD/config:/etc/muos-observer:ro\"). Храните SQLite state.db только на локальном диске (не на NFS/SMB), а\u00a0для воспроизводимости фиксируйте образ по @sha256 из IMAGE_DIGEST.txt."
           }
         ]
       },

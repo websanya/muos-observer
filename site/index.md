@@ -27,14 +27,14 @@ Retro handhelds drop Wi-Fi every time you press power. Toggle sleep mode to see 
 Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done.
 
 ```bash
-docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
 ```
 
 ### 2. Connect your muOS handheld
 At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.
 
 ```bash
-muos-observer probe -url http://192.168.1.50
+muos-observer init -url http://192.168.1.50 -out ./config/config.yaml
 ```
 
 ## How muos-observer compares
@@ -80,7 +80,7 @@ No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or
 Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection.
 
 ### What permissions does the Docker container need?
-The distroless image runs as UID 65532. Bind-mount a state directory owned by UID 65532 (mkdir -p ./state && chown 65532:65532 ./state) so SQLite can create and write state.db.
+Pass --user "$(id -u):$(id -g)" with a local ./state bind mount and mount the full ./config directory read-only (-v "$PWD/config:/etc/muos-observer:ro"). Keep SQLite state.db on local storage (never NFS/SMB), and pin by @sha256 digest from IMAGE_DIGEST.txt for reproducible updates.
 
 ## NeoRetro Theme for muOS
 

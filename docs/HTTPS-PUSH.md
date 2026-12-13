@@ -64,6 +64,9 @@ sinks:
       enabled: true
     ingest:
       enabled: true
+      # Recommended: isolate POST /api/v1/ingest/* on its own loopback listener
+      # so your reverse proxy can never accidentally reach / or /api/v1/*.
+      listen: 127.0.0.1:9478
 ```
 
 Validate your configuration:
@@ -139,7 +142,11 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
-Copy `muos-observer-rg40xxh.muxzip` into `/ARCHIVE` on your SD card, open **Applications**, run **Archive Manager** on the handheld, and reboot. Keep this `.muxzip` file private because it embeds your device Bearer token.
+Copy `muos-observer-rg40xxh.muxzip` into `/ARCHIVE` on your SD card, open **Applications**, run **Archive Manager** on the handheld, and reboot.
+
+> **Security warning:** This `.muxzip` archive contains a per-device Bearer token. FAT32 and exFAT SD cards do not enforce Unix `0600` permissions. **Delete the `.muxzip` copy from `ARCHIVE/` immediately after installation**, exclude it from cloud SD backups, and **never attach it to bug reports**.
+>
+> **Rotating a leaked token without reinstalling the server:** Write a new 64-hex token (`openssl rand -hex 32`) into `token_file`, restart `muos-observer`, build a fresh `.muxzip` with `pack-muxzip`, install it via Archive Manager, and delete the archive from `ARCHIVE/`.
 
 On dual-SD muOS Andromeda setups, Archive Manager extracts `init/` to `/run/muos/storage/init/` on SD2, and `muos-observer-push.sh` resolves `muos-observer.env` relative to the script's directory before falling back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`.
 

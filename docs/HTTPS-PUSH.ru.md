@@ -64,6 +64,9 @@ sinks:
       enabled: true
     ingest:
       enabled: true
+      # Рекомендуется: вынести POST /api/v1/ingest/* на отдельный loopback-порт,
+      # чтобы обратный прокси физически не имел доступа к / и /api/v1/*.
+      listen: 127.0.0.1:9478
 ```
 
 Проверьте конфигурацию:
@@ -139,7 +142,11 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
-Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти, затем откройте **Applications**, запустите **Archive Manager** на консоли, установите архив и перезагрузите устройство. Не публикуйте этот `.muxzip`, так как внутри хранится Bearer-токен.
+Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти, затем откройте **Applications**, запустите **Archive Manager** на консоли, установите архив и перезагрузите устройство.
+
+> **Предупреждение о безопасности:** Архив `.muxzip` содержит персональный Bearer-токен устройства. Файловые системы FAT32 и exFAT на SD-картах не поддерживают права `0600`. **Удалите копию `.muxzip` из `ARCHIVE/` сразу после установки**, не сохраняйте ее в облачные резервные копии SD-карты и **никогда не прикладывайте к багрепортам**.
+>
+> **Замена токена при утечке без переустановки сервера:** Запишите новый 64-символьный hex-токен (`openssl rand -hex 32`) в `token_file`, перезапустите `muos-observer`, соберите новый `.muxzip` командой `pack-muxzip`, установите его через Archive Manager и удалите файл из `ARCHIVE/`.
 
 На конфигурациях muOS Andromeda с двумя картами SD приложение Archive Manager распаковывает `init/` в каталог `/run/muos/storage/init/` на SD2, а `muos-observer-push.sh` сначала ищет `muos-observer.env` в каталоге самого скрипта, затем в `/run/muos/storage/init/` и `/mnt/mmc/MUOS/init/`.
 

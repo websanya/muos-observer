@@ -253,7 +253,7 @@
           "name": "What permissions does the Docker container need?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The distroless image runs as UID 65532. Bind-mount a state directory owned by UID 65532 (mkdir -p ./state && chown 65532:65532 ./state) so SQLite can create and write state.db."
+            "text": "Pass --user \"$(id -u):$(id -g)\" with a local ./state bind mount and mount the full ./config directory read-only (-v \"$PWD/config:/etc/muos-observer:ro\"). Keep SQLite state.db on local storage (never NFS/SMB), and pin by @sha256 digest from IMAGE_DIGEST.txt for reproducible updates."
           }
         }
       ]
@@ -619,7 +619,7 @@
                     <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
                   </button>
                 </div>
-                <pre class="terminal-code"><code id="run-code">docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo</code></pre>
+                <pre class="terminal-code"><code id="run-code">docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo</code></pre>
                 <p class="terminal-note" id="run-note">Opens the live dashboard on /, summary cards on /wrapped, and Prometheus metrics on /metrics.</p>
               </div>
             </div>
@@ -642,21 +642,21 @@
                 <p class="card-summary" id="connect-summary">At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.</p>
                 <ul class="bullet-list" id="connect-bullets">
                   <li>Turn on Web Dashboard in muOS Configuration.</li>
-                  <li>Run probe using the binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 to read hardware identity.</li>
-                  <li>Paste the printed URL and identity fields into config.yaml; zero files touch the microSD.</li>
+                  <li>Run muos-observer init -url http://192.168.1.50 (or copy configs/quickstart.yaml) to detect serial/MAC identity and write a clean config.yaml.</li>
+                  <li>Verify end-to-end health, identity, clock skew, and temperature units with muos-observer doctor -config config.yaml.</li>
                 </ul>
                 <div class="security-callout" id="connect-security-note" hidden>
                   <svg class="icon-16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
                     <rect x="3" y="7" width="10" height="7" rx="1"/>
                     <path d="M5 7V5a3 3 0 0 1 6 0v2"/>
                   </svg>
-                  <p data-i18n="start.step2.muxzipSecurityNote">muos-observer writes the .muxzip file with mode 0600 because the archive holds your device Bearer token. Keep the file private.</p>
+                  <p data-i18n="start.step2.muxzipSecurityNote">Security warning: .muxzip embeds your per-device Bearer token (FAT/exFAT SD cards do not enforce 0600). Delete it from ARCHIVE/ right after install and never attach it to bug reports.</p>
                 </div>
               </div>
 
               <div class="terminal-card">
                 <div class="terminal-header">
-                  <span class="terminal-title" id="connect-snippet-label">Probe your handheld on LAN</span>
+                  <span class="terminal-title" id="connect-snippet-label">Auto-generate config.yaml from your handheld</span>
                   <button type="button" class="btn-copy" id="connect-copy-btn" data-copy-key="lanProbe">
                     <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
                       <rect x="5" y="5" width="9" height="9" rx="1"/>
@@ -665,8 +665,8 @@
                     <span class="copy-label" data-i18n="hero.copyButton">Copy</span>
                   </button>
                 </div>
-                <pre class="terminal-code"><code id="connect-code">muos-observer probe -url http://192.168.1.50</code></pre>
-                <p class="terminal-note" id="connect-note">Or run without installing a binary via docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50. Multi-site LAN lists also work over VPN.</p>
+                <pre class="terminal-code"><code id="connect-code">muos-observer init -url http://192.168.1.50 -out ./config/config.yaml</code></pre>
+                <p class="terminal-note" id="connect-note">Or run via Docker: docker run --rm --user &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD/config:/out&quot; ghcr.io/websanya/muos-observer:1.2.2 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml.</p>
               </div>
             </div>
           </div>
@@ -824,7 +824,7 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
             <details class="faq-item"><summary><span>Does muos-observer wear down my handheld microSD card?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs.</p></details>
             <details class="faq-item"><summary><span>Do I need SSH access on the handheld to set up HTTPS push?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager.</p></details>
             <details class="faq-item"><summary><span>Can muos-observer track sessions while I travel without a VPN on the handheld?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection.</p></details>
-            <details class="faq-item"><summary><span>What permissions does the Docker container need?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">The distroless image runs as UID 65532. Bind-mount a state directory owned by UID 65532 (mkdir -p ./state &amp;&amp; chown 65532:65532 ./state) so SQLite can create and write state.db.</p></details>
+            <details class="faq-item"><summary><span>What permissions does the Docker container need?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Pass --user &quot;$(id -u):$(id -g)&quot; with a local ./state bind mount and mount the full ./config directory read-only (-v &quot;$PWD/config:/etc/muos-observer:ro&quot;). Keep SQLite state.db on local storage (never NFS/SMB), and pin by @sha256 digest from IMAGE_DIGEST.txt for reproducible updates.</p></details>
             </div>
           </div>
         </div>

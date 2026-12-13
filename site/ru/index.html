@@ -253,7 +253,7 @@
           "name": "Какие права нужны Docker-контейнеру на папку с базой?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Образ distroless запускается от пользователя с UID 65532. Примонтируйте каталог с правами для UID 65532 (mkdir -p ./state && chown 65532:65532 ./state), чтобы SQLite смог создать и записывать state.db."
+            "text": "Передавайте --user \"$(id -u):$(id -g)\" с локальным каталогом ./state и монтируйте весь каталог конфигурации (-v \"$PWD/config:/etc/muos-observer:ro\"). Храните SQLite state.db только на локальном диске (не на NFS/SMB), а для воспроизводимости фиксируйте образ по @sha256 из IMAGE_DIGEST.txt."
           }
         }
       ]
@@ -619,7 +619,7 @@
                     <span class="copy-label" data-i18n="hero.copyButton">Копировать</span>
                   </button>
                 </div>
-                <pre class="terminal-code"><code id="run-code">docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo</code></pre>
+                <pre class="terminal-code"><code id="run-code">docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo</code></pre>
                 <p class="terminal-note" id="run-note">Откроются дашборд на /, итоговые карточки на /wrapped и метрики Prometheus на /metrics.</p>
               </div>
             </div>
@@ -642,21 +642,21 @@
                 <p class="card-summary" id="connect-summary">Дома muos-observer сам опрашивает встроенный Web Dashboard в muOS по локальной сети. На саму консоль ничего ставить не нужно.</p>
                 <ul class="bullet-list" id="connect-bullets">
                   <li>Включите Web Dashboard в настройках muOS.</li>
-                  <li>Запустите probe бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50, чтобы считать идентификатор железа.</li>
-                  <li>Вставьте адрес и поля идентификации в config.yaml; на microSD консоли ничего не записывается.</li>
+                  <li>Запустите muos-observer init -url http://192.168.1.50 (или скопируйте configs/quickstart.yaml), чтобы считать serial/MAC и создать готовый config.yaml.</li>
+                  <li>Проверьте доступность, identity, расхождение часов и единицы температуры командой muos-observer doctor -config config.yaml.</li>
                 </ul>
                 <div class="security-callout" id="connect-security-note" hidden>
                   <svg class="icon-16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
                     <rect x="3" y="7" width="10" height="7" rx="1"/>
                     <path d="M5 7V5a3 3 0 0 1 6 0v2"/>
                   </svg>
-                  <p data-i18n="start.step2.muxzipSecurityNote">Архив .muxzip создается с правами 0600, потому что внутри лежит токен устройства. Не передавайте этот файл посторонним.</p>
+                  <p data-i18n="start.step2.muxzipSecurityNote">Безопасность: внутри .muxzip лежит персональный Bearer-токен (FAT/exFAT на SD-карте не хранит права 0600). Удалите файл из ARCHIVE/ сразу после установки и никогда не прикладывайте к багрепортам.</p>
                 </div>
               </div>
 
               <div class="terminal-card">
                 <div class="terminal-header">
-                  <span class="terminal-title" id="connect-snippet-label">Проверка консоли в локальной сети</span>
+                  <span class="terminal-title" id="connect-snippet-label">Генерация config.yaml по живому опросу консоли</span>
                   <button type="button" class="btn-copy" id="connect-copy-btn" data-copy-key="lanProbe">
                     <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
                       <rect x="5" y="5" width="9" height="9" rx="1"/>
@@ -665,8 +665,8 @@
                     <span class="copy-label" data-i18n="hero.copyButton">Копировать</span>
                   </button>
                 </div>
-                <pre class="terminal-code"><code id="connect-code">muos-observer probe -url http://192.168.1.50</code></pre>
-                <p class="terminal-note" id="connect-note">Или без локального бинарника через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50. Список адресов также работает дома, в офисе и по VPN.</p>
+                <pre class="terminal-code"><code id="connect-code">muos-observer init -url http://192.168.1.50 -out ./config/config.yaml</code></pre>
+                <p class="terminal-note" id="connect-note">Или через Docker: docker run --rm --user &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD/config:/out&quot; ghcr.io/websanya/muos-observer:1.2.2 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml.</p>
               </div>
             </div>
           </div>
@@ -824,7 +824,7 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
             <details class="faq-item"><summary><span>Не изнашивает ли трекер карту памяти microSD?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. В режиме опроса по локальной сети на консоль ничего не ставится. Скрипт HTTPS-пуша читает /run/muos/state из оперативной памяти и держит временные буферы только в /tmp (tmpfs).</p></details>
             <details class="faq-item"><summary><span>Нужно ли подключаться к консоли по SSH для настройки пуша?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), скопируйте готовый файл .muxzip в папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и установите архив через Archive Manager.</p></details>
             <details class="faq-item"><summary><span>Будут ли приходить данные в поездках без VPN на консоли?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Да. HTTPS-пуш отправляет сжатые запросы по 1 КБ на порт 443 через Nginx или Caddy. Офлайн-сессии (до 50 на игру) подтянутся из tracker.json при следующем подключении к Wi-Fi.</p></details>
-            <details class="faq-item"><summary><span>Какие права нужны Docker-контейнеру на папку с базой?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Образ distroless запускается от пользователя с UID 65532. Примонтируйте каталог с правами для UID 65532 (mkdir -p ./state &amp;&amp; chown 65532:65532 ./state), чтобы SQLite смог создать и записывать state.db.</p></details>
+            <details class="faq-item"><summary><span>Какие права нужны Docker-контейнеру на папку с базой?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Передавайте --user &quot;$(id -u):$(id -g)&quot; с локальным каталогом ./state и монтируйте весь каталог конфигурации (-v &quot;$PWD/config:/etc/muos-observer:ro&quot;). Храните SQLite state.db только на локальном диске (не на NFS/SMB), а для воспроизводимости фиксируйте образ по @sha256 из IMAGE_DIGEST.txt.</p></details>
             </div>
           </div>
         </div>

@@ -27,14 +27,14 @@
 Поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements. Конфиг и консоль не нужны, остановка по Ctrl+C.
 
 ```bash
-docker run --rm -p 9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
 ```
 
 ### 2. Подключите консоль на muOS
 Дома muos-observer сам опрашивает встроенный Web Dashboard в muOS по локальной сети. На саму консоль ничего ставить не нужно.
 
 ```bash
-muos-observer probe -url http://192.168.1.50
+muos-observer init -url http://192.168.1.50 -out ./config/config.yaml
 ```
 
 ## Чем muos-observer отличается от аналогов
@@ -80,7 +80,7 @@ RetroShelf работает через облачный сервер с акка
 Да. HTTPS-пуш отправляет сжатые запросы по 1 КБ на порт 443 через Nginx или Caddy. Офлайн-сессии (до 50 на игру) подтянутся из tracker.json при следующем подключении к Wi-Fi.
 
 ### Какие права нужны Docker-контейнеру на папку с базой?
-Образ distroless запускается от пользователя с UID 65532. Примонтируйте каталог с правами для UID 65532 (mkdir -p ./state && chown 65532:65532 ./state), чтобы SQLite смог создать и записывать state.db.
+Передавайте --user "$(id -u):$(id -g)" с локальным каталогом ./state и монтируйте весь каталог конфигурации (-v "$PWD/config:/etc/muos-observer:ro"). Храните SQLite state.db только на локальном диске (не на NFS/SMB), а для воспроизводимости фиксируйте образ по @sha256 из IMAGE_DIGEST.txt.
 
 ## Тема NeoRetro для muOS
 
