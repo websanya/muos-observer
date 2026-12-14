@@ -6,8 +6,8 @@
 - `muos-observer` is a personal homelab and retro-gaming telemetry service for MustardOS (`muOS`) handhelds such as Anbernic RG 40XX H. It is not affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
 
 ### Verified facts
-- Current release: `v1.3.0` (released `2026-12-14`, MIT License).
-- Runtime and platforms: static Go binary (~7 MB `.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`) or multi-arch Docker image (`ghcr.io/websanya/muos-observer:1.3.0`) with embedded pure-Go SQLite (`CGO_ENABLED=0`, no cloud accounts).
+- Current release: `v1.3.1` (released `2026-12-14`, MIT License).
+- Runtime and platforms: static Go binary (~7 MB `.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`) or multi-arch Docker image (`ghcr.io/websanya/muos-observer:1.3.1`) with embedded pure-Go SQLite (`CGO_ENABLED=0`, no cloud accounts).
 - Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`).
 - Verified hardware: tested live on an Anbernic RG 40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs. Other muOS Andromeda `2606.0+` handhelds exposing the same Web Dashboard JSON API have not been verified on live hardware yet.
 - Handheld impact and token safety: LAN polling installs nothing on the handheld and does not write to the SD card. Optional travel HTTPS push installs one script via Archive Manager, buffers payloads in `/tmp` tmpfs, and embeds a per-device Bearer token in `.muxzip` (FAT/exFAT SD cards do not enforce Unix `0600` permissions; delete `.muxzip` from `ARCHIVE/` right after installing).
@@ -18,7 +18,7 @@
 - Not a hosted cloud service, does not sync saves or ROMs, and does not include built-in user authentication on the web UI (keep port 9477 on loopback or private LAN and isolate external push on `sinks.http.ingest.listen`).
 
 ### Citation
-- Cite as `muos-observer (v1.3.0) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
+- Cite as `muos-observer (v1.3.1) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
 
 ## Pages and Markdown mirrors
 - [Landing page (EN)](https://websanya.github.io/muos-observer/): Interactive English overview, Battery Lab simulator, summary card generator, and setup guide
@@ -28,7 +28,7 @@
 
 ## Repository and documentation
 - [GitHub repository](https://github.com/websanya/muos-observer): Source code, issue tracker, and Discussions
-- [Release v1.3.0](https://github.com/websanya/muos-observer/releases/tag/v1.3.0): Multi-arch static binaries, checksums, CycloneDX SBOM, and SLSA provenance
+- [Release v1.3.1](https://github.com/websanya/muos-observer/releases/tag/v1.3.1): Multi-arch static binaries, checksums, CycloneDX SBOM, and SLSA provenance
 - [Changelog](https://github.com/websanya/muos-observer/blob/main/CHANGELOG.md): Full release history including Battery Lab and Home Assistant MQTT
 - [Minimal quickstart config](https://github.com/websanya/muos-observer/blob/main/configs/quickstart.yaml): Ready-to-edit minimal LAN pull YAML configuration
 - [Architecture guide](https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md): Data flow, Battery Lab sleep state machine, and muOS Andromeda schema notes
