@@ -11,7 +11,7 @@
   const ECOSYSTEM_LINKS = {
     neoretroUrl: "https://websanya.github.io/muos-neoretro/",
     repoUrl: "https://github.com/websanya/muos-observer",
-    releaseUrl: "https://github.com/websanya/muos-observer/releases/tag/v1.2.2",
+    releaseUrl: "https://github.com/websanya/muos-observer/releases/tag/v1.3.0",
     docsArchUrl: "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md",
     docsPushUrl: "https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md",
     docsDashboardsUrl: "https://github.com/websanya/muos-observer/blob/main/dashboards/README.md",
@@ -33,7 +33,7 @@
     }
   };
 
-  // Exact SVG card palettes matching internal/sink/httpserver/web.go in muos-observer v1.2.2.
+  // Exact SVG card palettes matching internal/sink/httpserver/web.go in muos-observer v1.3.0.
   const CARD_PALETTES = {
     daylight: {
       bg0: "#f4ede0", bg1: "#efe6d6", bg2: "#e9dfd0",
@@ -338,7 +338,7 @@
   const PROMETHEUS_SAMPLES = {
     awake: [
       { text: "muos_observer_up 1", cls: "" },
-      { text: 'muos_observer_info{version="1.2.2"} 1', cls: "" },
+      { text: 'muos_observer_info{version="1.3.0"} 1', cls: "" },
       { text: 'muos_device_online{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
       { text: 'muos_device_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
       { text: 'muos_device_source_clock_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
@@ -353,7 +353,7 @@
     ],
     sleeping: [
       { text: "muos_observer_up 1", cls: "" },
-      { text: 'muos_observer_info{version="1.2.2"} 1', cls: "" },
+      { text: 'muos_observer_info{version="1.3.0"} 1', cls: "" },
       { text: 'muos_device_online{device="rg40xxh",model="rg40xx-h"} 0', cls: "" },
       { text: 'muos_device_valid{device="rg40xxh",model="rg40xx-h"} 0', cls: "" },
       { text: 'muos_device_source_clock_valid{device="rg40xxh",model="rg40xx-h"} 1', cls: "" },
@@ -364,7 +364,7 @@
   };
 
   const CODE_SNIPPETS = {
-    heroDemo: "docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo",
+    heroDemo: "docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.3.0 demo",
     lanProbe: "muos-observer init -url http://192.168.1.50 -out ./config/config.yaml",
     packMuxzip:
       "muos-observer pack-muxzip \\\n" +
@@ -380,7 +380,7 @@
       "  -p 127.0.0.1:9477:9477 \\\n" +
       "  -v \"$PWD/config:/etc/muos-observer:ro\" \\\n" +
       "  -v \"$PWD/state:/var/lib/muos-observer\" \\\n" +
-      "  ghcr.io/websanya/muos-observer:1.2.2",
+      "  ghcr.io/websanya/muos-observer:1.3.0",
     stackPrometheus:
       "sinks:\n" +
       "  http:\n" +
@@ -437,7 +437,7 @@
       ecosystemStrip: {
         label: "Companion theme",
         linkText: "NeoRetro Theme for muOS",
-        releaseBadge: "v1.2.2",
+        releaseBadge: "v1.3.0",
         licenseBadge: "MIT License",
         privacyBadge: "Zero cloud"
       },
@@ -498,7 +498,7 @@
         },
         downloadSvg: "SVG",
         downloadPng: "Download PNG, 1080x1350",
-        syntheticNote: "Sample data matching muos-observer v1.2.2 output.",
+        syntheticNote: "Sample data matching muos-observer v1.3.0 output.",
         periodHistoryNote: "Period view counts dated sessions only. Legacy totals without session history are excluded."
       },
       highlights: [
@@ -608,7 +608,7 @@
               ],
               snippetLabel: "Run with persistent SQLite",
               snippetKey: "stackWebui",
-              note: "Uses your host UID/GID for SQLite and artwork cache on local storage. Run live diagnostics first with docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD/state:/var/lib/muos-observer\" ghcr.io/websanya/muos-observer:1.2.2 doctor -config /etc/muos-observer/config.yaml."
+              note: "Uses your host UID/GID for SQLite and artwork cache on local storage. Run live diagnostics first with docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD/state:/var/lib/muos-observer\" ghcr.io/websanya/muos-observer:1.3.0 doctor -config /etc/muos-observer/config.yaml."
             }
           }
         },
@@ -626,7 +626,7 @@
               ],
               snippetLabel: "Auto-generate config.yaml from your handheld",
               snippetKey: "lanProbe",
-              note: "Or run via Docker: docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/out\" ghcr.io/websanya/muos-observer:1.2.2 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml."
+              note: "Or run via Docker: docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/out\" ghcr.io/websanya/muos-observer:1.3.0 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml."
             },
             push: {
               label: "Travel HTTPS push (.muxzip)",
@@ -638,7 +638,7 @@
               ],
               snippetLabel: "Build the .muxzip archive on your server",
               snippetKey: "packMuxzip",
-              note: "Use the binary from GitHub Releases or docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD:/out\" ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip."
+              note: "Use the binary from GitHub Releases or docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD:/out\" ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip."
             }
           }
         }
@@ -802,7 +802,7 @@
         hardwareVerified: "Verified live so far on Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.",
         hardwareSupported: "Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet.",
         probeTitle: "Capture redacted sample files for new firmware",
-        probeNote: "Use the binary from GitHub Releases, or run via Docker (mkdir -p ./muos-fixtures && docker run --rm -u \"$(id -u):$(id -g)\" -v \"$PWD/muos-fixtures:/out\" ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out). Review the output files before posting publicly in case a newer muOS build introduces extra private fields.",
+        probeNote: "Use the binary from GitHub Releases, or run via Docker (mkdir -p ./muos-fixtures && docker run --rm -u \"$(id -u):$(id -g)\" -v \"$PWD/muos-fixtures:/out\" ghcr.io/websanya/muos-observer:1.3.0 probe -url http://192.168.1.50 -dump-sanitized /out). Review the output files before posting publicly in case a newer muOS build introduces extra private fields.",
         faqTitle: "Common questions",
         faqItems: [
           {
@@ -827,7 +827,7 @@
           },
           {
             q: "Do I need SSH access on the handheld to set up HTTPS push?",
-            a: "No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager."
+            a: "No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager."
           },
           {
             q: "Can muos-observer track sessions while I travel without a VPN on the handheld?",
@@ -846,11 +846,11 @@
           body: "Match your handheld screen to this page with Daylight paper and Midnight plum themes.",
           cta: "Open NeoRetro for muOS"
         },
-        repoTitle: "muos-observer v1.2.2",
+        repoTitle: "muos-observer v1.3.0",
         repoBody: "Open source under the MIT License. Written in Go with pure-Go SQLite and zero runtime CGO dependencies.",
         links: {
           github: "GitHub repository",
-          release: "Release v1.2.2",
+          release: "Release v1.3.0",
           architecture: "Architecture docs",
           httpsPush: "HTTPS push guide",
           dashboards: "Dashboards and templates",
@@ -867,7 +867,7 @@
       ecosystemStrip: {
         label: "Парный проект",
         linkText: "Тема NeoRetro для muOS",
-        releaseBadge: "v1.2.2",
+        releaseBadge: "v1.3.0",
         licenseBadge: "Лицензия MIT",
         privacyBadge: "Без облака"
       },
@@ -928,7 +928,7 @@
         },
         downloadSvg: "SVG",
         downloadPng: "Скачать PNG, 1080x1350",
-        syntheticNote: "Тестовые данные в\u00a0формате muos-observer v1.2.2.",
+        syntheticNote: "Тестовые данные в\u00a0формате muos-observer v1.3.0.",
         periodHistoryNote: "За выбранный период считаются только сессии с\u00a0датой. Старая суммарная статистика без истории сюда не попадает."
       },
       highlights: [
@@ -1038,7 +1038,7 @@
               ],
               snippetLabel: "Запуск с\u00a0локальной базой SQLite",
               snippetKey: "stackWebui",
-              note: "Использует ваш UID/GID для SQLite и\u00a0кеша обложек на локальном диске. Проверить установку целиком можно командой docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD/state:/var/lib/muos-observer\" ghcr.io/websanya/muos-observer:1.2.2 doctor -config /etc/muos-observer/config.yaml."
+              note: "Использует ваш UID/GID для SQLite и\u00a0кеша обложек на локальном диске. Проверить установку целиком можно командой docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD/state:/var/lib/muos-observer\" ghcr.io/websanya/muos-observer:1.3.0 doctor -config /etc/muos-observer/config.yaml."
             }
           }
         },
@@ -1056,7 +1056,7 @@
               ],
               snippetLabel: "Генерация config.yaml по живому опросу консоли",
               snippetKey: "lanProbe",
-              note: "Или через Docker: docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/out\" ghcr.io/websanya/muos-observer:1.2.2 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml."
+              note: "Или через Docker: docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/out\" ghcr.io/websanya/muos-observer:1.3.0 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml."
             },
             push: {
               label: "HTTPS-пуш в\u00a0поездках (.muxzip)",
@@ -1068,7 +1068,7 @@
               ],
               snippetLabel: "Сборка архива .muxzip на сервере",
               snippetKey: "packMuxzip",
-              note: "Используйте бинарник из GitHub Releases или docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD:/out\" ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip."
+              note: "Используйте бинарник из GitHub Releases или docker run --rm --user \"$(id -u):$(id -g)\" -v \"$PWD/config:/etc/muos-observer:ro\" -v \"$PWD:/out\" ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip."
             }
           }
         }
@@ -1232,7 +1232,7 @@
         hardwareVerified: "На реальном железе работа пока проверена только на Anbernic RG 40XX H с\u00a0прошивкой muOS 2606.0_ANDROMEDA (одна и\u00a0две SD-карты, установка .muxzip через Archive Manager).",
         hardwareSupported: "Другие консоли на muOS Andromeda 2606.0+ с\u00a0включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и\u00a0/state/tracker.json, но на живом железе другие модели пока не проверялись.",
         probeTitle: "Сбор обезличенных файлов для новых прошивок",
-        probeNote: "Запускайте бинарником из GitHub Releases или через Docker (mkdir -p ./muos-fixtures && docker run --rm -u \"$(id -u):$(id -g)\" -v \"$PWD/muos-fixtures:/out\" ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out). Проверьте созданные файлы перед публикацией, так как в\u00a0свежей версии muOS могут появиться новые приватные поля.",
+        probeNote: "Запускайте бинарником из GitHub Releases или через Docker (mkdir -p ./muos-fixtures && docker run --rm -u \"$(id -u):$(id -g)\" -v \"$PWD/muos-fixtures:/out\" ghcr.io/websanya/muos-observer:1.3.0 probe -url http://192.168.1.50 -dump-sanitized /out). Проверьте созданные файлы перед публикацией, так как в\u00a0свежей версии muOS могут появиться новые приватные поля.",
         faqTitle: "Частые вопросы",
         faqItems: [
           {
@@ -1257,7 +1257,7 @@
           },
           {
             q: "Нужно ли подключаться к\u00a0консоли по SSH для настройки пуша?",
-            a: "Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), скопируйте готовый файл .muxzip в\u00a0папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и\u00a0установите архив через Archive Manager."
+            a: "Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip), скопируйте готовый файл .muxzip в\u00a0папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и\u00a0установите архив через Archive Manager."
           },
           {
             q: "Будут ли приходить данные в\u00a0поездках без VPN на консоли?",
@@ -1276,11 +1276,11 @@
           body: "Оформите интерфейс консоли в\u00a0тех же палитрах Daylight и\u00a0Midnight, что и\u00a0на этой странице.",
           cta: "Открыть NeoRetro для muOS"
         },
-        repoTitle: "muos-observer v1.2.2",
+        repoTitle: "muos-observer v1.3.0",
         repoBody: "Открытый код под лицензией MIT. Написан на Go со встроенным SQLite и\u00a0без зависимостей CGO в\u00a0рантайме.",
         links: {
           github: "Репозиторий GitHub",
-          release: "Релиз v1.2.2",
+          release: "Релиз v1.3.0",
           architecture: "Документация по архитектуре",
           httpsPush: "Настройка HTTPS-пуша",
           dashboards: "Дашборды и\u00a0шаблоны",

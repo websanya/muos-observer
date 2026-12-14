@@ -4,7 +4,7 @@
 
 - Canonical page: https://websanya.github.io/muos-observer/ru/
 - GitHub: https://github.com/websanya/muos-observer
-- Release `v1.2.2`: https://github.com/websanya/muos-observer/releases/tag/v1.2.2
+- Release `v1.3.0`: https://github.com/websanya/muos-observer/releases/tag/v1.3.0
 - `llms.txt`: https://websanya.github.io/muos-observer/llms.txt
 
 ## Ключевые возможности
@@ -27,7 +27,7 @@
 Поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements. Конфиг и консоль не нужны, остановка по Ctrl+C.
 
 ```bash
-docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.3.0 demo
 ```
 
 ### 2. Подключите консоль на muOS
@@ -74,7 +74,7 @@ RetroShelf работает через облачный сервер с акка
 Нет. В режиме опроса по локальной сети на консоль ничего не ставится. Скрипт HTTPS-пуша читает /run/muos/state из оперативной памяти и держит временные буферы только в /tmp (tmpfs).
 
 ### Нужно ли подключаться к консоли по SSH для настройки пуша?
-Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), скопируйте готовый файл .muxzip в папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и установите архив через Archive Manager.
+Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip), скопируйте готовый файл .muxzip в папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и установите архив через Archive Manager.
 
 ### Будут ли приходить данные в поездках без VPN на консоли?
 Да. HTTPS-пуш отправляет сжатые запросы по 1 КБ на порт 443 через Nginx или Caddy. Офлайн-сессии (до 50 на игру) подтянутся из tracker.json при следующем подключении к Wi-Fi.

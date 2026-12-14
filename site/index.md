@@ -4,7 +4,7 @@
 
 - Canonical page: https://websanya.github.io/muos-observer/
 - GitHub: https://github.com/websanya/muos-observer
-- Release `v1.2.2`: https://github.com/websanya/muos-observer/releases/tag/v1.2.2
+- Release `v1.3.0`: https://github.com/websanya/muos-observer/releases/tag/v1.3.0
 - `llms.txt`: https://websanya.github.io/muos-observer/llms.txt
 
 ## Highlights
@@ -27,7 +27,7 @@ Retro handhelds drop Wi-Fi every time you press power. Toggle sleep mode to see 
 Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done.
 
 ```bash
-docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.3.0 demo
 ```
 
 ### 2. Connect your muOS handheld
@@ -74,7 +74,7 @@ Add your username and Web API key under integrations.retroachievements in config
 No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs.
 
 ### Do I need SSH access on the handheld to set up HTTPS push?
-No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager.
+No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager.
 
 ### Can muos-observer track sessions while I travel without a VPN on the handheld?
 Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection.

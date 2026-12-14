@@ -6,7 +6,7 @@
 - `muos-observer` is a personal homelab and retro-gaming observability tool for MustardOS (`muOS`) handhelds (such as Anbernic RG40XX H). It is NOT affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
 
 ### Facts
-- Current version: `v1.2.2` (released `2026-12-09`, MIT License).
+- Current version: `v1.3.0` (released `2026-12-14`, MIT License).
 - Runtime: 12 MB static Go binary or Docker container with embedded pure-Go SQLite (`CGO_ENABLED=0`, zero cloud accounts).
 - Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`).
 - Verified hardware: tested live on an Anbernic RG40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs; other muOS Andromeda handhelds exposing the same Web Dashboard endpoints are supported (untested on live hardware).
@@ -19,7 +19,7 @@
 - vs built-in muOS Activity Tracker: keeps unlimited cross-device SQLite history instead of 50 sessions per game in microSD JSON; adds box art, RetroAchievements, shareable summary cards, and hardware drain metrics.
 
 ### Citation
-- Cite as `muos-observer (v1.2.2) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
+- Cite as `muos-observer (v1.3.0) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
 
 ## Pages and Markdown mirrors
 - [Landing and live preview (EN)](https://websanya.github.io/muos-observer/): Interactive English overview, summary card generator, and setup guide
@@ -29,7 +29,7 @@
 
 ## Repository and documentation
 - [GitHub repository](https://github.com/websanya/muos-observer): Source code, issue tracker, and Discussions
-- [Release v1.2.2](https://github.com/websanya/muos-observer/releases/tag/v1.2.2): Multi-arch static binaries, checksums, SBOM, and provenance attestations
+- [Release v1.3.0](https://github.com/websanya/muos-observer/releases/tag/v1.3.0): Multi-arch static binaries, checksums, SBOM, and provenance attestations
 - [Architecture guide](https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md): Data flow, sleep state machine, and muOS Andromeda schema notes
 - [HTTPS push guide](https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md): Nginx and Caddy reverse-proxy setup and `.muxzip` packaging
 - [Dashboards guide](https://github.com/websanya/muos-observer/blob/main/dashboards/README.md): Prometheus Grafana dashboard, Zabbix 7/8 template, and Loki setup

@@ -43,7 +43,7 @@ The standalone Prometheus and Grafana dashboard ([dashboards/grafana-prometheus-
 Want to preview the UI without a handheld or config file? The `demo` subcommand starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements (zero disk writes, stop with `Ctrl+C`):
 
 ```bash
-docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.2.2 demo
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.3.0 demo
 ```
 
 Open these URLs in your browser:
@@ -85,7 +85,7 @@ Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead
    ```bash
    mkdir -p ./config ./state
    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/config:/out" \
-     ghcr.io/websanya/muos-observer:1.2.2 init \
+     ghcr.io/websanya/muos-observer:1.3.0 init \
      -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
    ```
 2. Validate and run live diagnostics (`doctor` verifies config, SQLite, listener, handheld reachability, identity match, clock skew, and temperature units):
@@ -93,7 +93,7 @@ Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead
    docker run --rm --user "$(id -u):$(id -g)" \
      -v "$PWD/config:/etc/muos-observer:ro" \
      -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.2.2 doctor -config /etc/muos-observer/config.yaml
+     ghcr.io/websanya/muos-observer:1.3.0 doctor -config /etc/muos-observer/config.yaml
    ```
 3. Start the container using your own host UID/GID (`--user "$(id -u):$(id -g)"` avoids `chown 65532` friction and works on rootless Docker/Podman too):
    ```bash
@@ -102,7 +102,7 @@ Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead
      -p 127.0.0.1:9477:9477 \
      -v "$PWD/config:/etc/muos-observer:ro" \
      -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.2.2
+     ghcr.io/websanya/muos-observer:1.3.0
    ```
    Verify `/healthz` (`curl -fsS http://127.0.0.1:9477/healthz`) or check Docker `HEALTHCHECK` status (`docker inspect --format '{{.State.Health.Status}}' muos-observer`).
 
@@ -111,14 +111,14 @@ Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead
 ```bash
 mkdir -p ./config ./state
 docker run --rm -v "$PWD/config:/out" \
-  ghcr.io/websanya/muos-observer:1.2.2 init \
+  ghcr.io/websanya/muos-observer:1.3.0 init \
   -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
 
 docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.2.2
+  ghcr.io/websanya/muos-observer:1.3.0
 ```
 
 ### Option C. Native binary (Linux / macOS, no Docker)
@@ -157,7 +157,7 @@ With Docker (writes into the current directory):
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD:/out" \
-  ghcr.io/websanya/muos-observer:1.2.2 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
@@ -200,7 +200,7 @@ With Docker (writes `./muos-fixtures` owned by your user):
 ```bash
 mkdir -p ./muos-fixtures
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/muos-fixtures:/out" \
-  ghcr.io/websanya/muos-observer:1.2.2 probe -url http://192.168.1.50 -dump-sanitized /out
+  ghcr.io/websanya/muos-observer:1.3.0 probe -url http://192.168.1.50 -dump-sanitized /out
 ```
 
 The command uses a strict allowlist: known safe telemetry fields keep their values, known PII fields (serial, MAC, hostname, SSID, BSSID, LAN IPs, ROM names/paths) are replaced with placeholders, and any unknown future string fields are replaced with `<redacted-unknown-string>` while preserving JSON structure and types. Review the output files before posting publicly.
