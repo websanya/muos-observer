@@ -36,7 +36,7 @@ EXTERNAL_PROFILES = [
 ]
 REL_ME_PROFILES = ["https://websanya.ru/", *EXTERNAL_PROFILES]
 PUBLISHED_DATE = "2026-12-04"
-RELEASE_DATE = "2026-12-09"
+RELEASE_DATE = "2026-12-14"
 
 # Strict CSP compatible with self-hosted WOFF2 fonts and SVG->Blob->Canvas PNG export.
 CSP_POLICY = (
