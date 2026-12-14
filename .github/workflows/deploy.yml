@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to deploy (for example v1.3.1)'
+        description: "Release tag to deploy (for example v1.3.1)"
         required: true
         type: string
       arch:
-        description: 'Target architecture'
+        description: "Target architecture"
         required: true
         default: amd64
         type: choice
@@ -33,15 +33,12 @@ jobs:
       TAG: ${{ github.event.inputs.tag }}
       ARCH: ${{ github.event.inputs.arch }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Validate tag format
+        shell: bash
         run: |
-          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "invalid tag: $TAG (expected format vX.Y.Z)" >&2
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "invalid tag: $TAG (expected vX.Y.Z)" >&2
             exit 1
           fi
           echo "tag ok: $TAG"
@@ -57,21 +54,23 @@ jobs:
             --pattern "SHA256SUMS.txt" \
             --dir "$RUNNER_TEMP/release"
 
-      - name: Scan release artifacts with Trivy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: ${{ runner.temp }}/release
-          severity: CRITICAL,HIGH
-          exit-code: '0'
-
-      - name: Verify SHA-256 checksums
+      - name: Verify exact SHA-256 entry
         id: checksum
+        shell: bash
         run: |
+          set -euo pipefail
           cd "$RUNNER_TEMP/release"
-          sha256sum --ignore-missing -c SHA256SUMS.txt
           tarball="muos-observer-linux-${ARCH}.tar.gz"
+          expected="$(awk -v f="$tarball" '$2 == f || $2 == "*"f {print $1}' SHA256SUMS.txt)"
+          if [ -z "$expected" ] || [ "$(printf '%s\n' "$expected" | wc -l)" -ne 1 ]; then
+            echo "exact checksum entry not found for $tarball in SHA256SUMS.txt" >&2
+            exit 1
+          fi
           actual="$(sha256sum "$tarball" | awk '{print $1}')"
+          if [ "$actual" != "$expected" ]; then
+            echo "sha256 mismatch for $tarball" >&2
+            exit 1
+          fi
           echo "tarball_sha256=${actual}" >> "$GITHUB_OUTPUT"
 
       - name: Verify SLSA provenance attestation
@@ -80,7 +79,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/release"
-          gh attestation verify "muos-observer-linux-${ARCH}.tar.gz" --repo "$GITHUB_REPOSITORY"
+          gh attestation verify "muos-observer-linux-${ARCH}.tar.gz" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/ci.yml"
 
   deploy:
     name: Deploy to production
@@ -94,7 +95,7 @@ jobs:
       DEPLOY_CONFIG_PATH: ${{ vars.DEPLOY_CONFIG_PATH || '/etc/muos-observer/config.yaml' }}
       DEPLOY_SERVICE_NAME: ${{ vars.DEPLOY_SERVICE_NAME || 'muos-observer' }}
       DEPLOY_HEALTH_URL: ${{ vars.DEPLOY_HEALTH_URL || 'http://127.0.0.1:8080/healthz' }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,34 +110,32 @@ jobs:
           gh release download "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --pattern "muos-observer-linux-${ARCH}.tar.gz" \
-            --pattern "SHA256SUMS.txt" \
             --dir "$RUNNER_TEMP/release"
 
-      - name: Re-verify SHA-256 against verified output
-        id: verify
+      - name: Re-verify tarball SHA-256 against stage 1 output
         env:
           EXPECTED_SHA256: ${{ needs.verify-release.outputs.tarball_sha256 }}
         run: |
           cd "$RUNNER_TEMP/release"
-          sha256sum --ignore-missing -c SHA256SUMS.txt
           actual="$(sha256sum "muos-observer-linux-${ARCH}.tar.gz" | awk '{print $1}')"
           if [ "$actual" != "$EXPECTED_SHA256" ]; then
-            echo "sha256 mismatch: expected $EXPECTED_SHA256, got $actual" >&2
+            echo "tarball sha256 mismatch between verify and deploy stages" >&2
             exit 1
           fi
-          echo "tarball_sha256=${actual}" >> "$GITHUB_OUTPUT"
 
-      - name: Extract binary and compute its SHA-256
+      - name: Extract single binary and compute SHA-256
         id: extract
         run: |
           extract_dir="$RUNNER_TEMP/extract"
           mkdir -p "$extract_dir"
           tar -xzf "$RUNNER_TEMP/release/muos-observer-linux-${ARCH}.tar.gz" -C "$extract_dir"
-          binary="$(find "$extract_dir" -type f -name muos-observer | awk 'NR==1')"
-          if [ -z "$binary" ]; then
-            echo "muos-observer binary not found inside tarball" >&2
+          matches="$(find "$extract_dir" -type f -name muos-observer)"
+          count="$(printf '%s\n' "$matches" | sed '/^$/d' | wc -l)"
+          if [ "$count" -ne 1 ]; then
+            echo "expected exactly 1 muos-observer binary in tarball, found $count" >&2
             exit 1
           fi
+          binary="$(printf '%s\n' "$matches" | head -n 1)"
           echo "binary=${binary}" >> "$GITHUB_OUTPUT"
           echo "binary_sha256=$(sha256sum "$binary" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
@@ -162,7 +161,7 @@ jobs:
             --tag "$TAG" \
             --arch "$ARCH" \
             --host "$DEPLOY_HOST" \
-            --port "${DEPLOY_PORT:-22}" \
+            --port "$DEPLOY_PORT" \
             --user "$DEPLOY_USER" \
             --key-file "$RUNNER_TEMP/ssh/id_deploy" \
             --known-hosts "$RUNNER_TEMP/ssh/known_hosts" \
@@ -177,4 +176,4 @@ jobs:
       - name: Cleanup SSH credentials
         if: always()
         run: |
-          rm -rf "$RUNNER_TEMP/ssh"
+          rm -rf "$RUNNER_TEMP/ssh" "$RUNNER_TEMP/extract" "$RUNNER_TEMP/release"
