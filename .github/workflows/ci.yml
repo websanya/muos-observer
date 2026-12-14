@@ -475,6 +475,8 @@ jobs:
 
       - name: Trivy scan pushed linux/amd64 digest (Zero-TOCTOU gate)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_PLATFORM: linux/amd64
         with:
           scan-type: image
           image-ref: ${{ steps.semver.outputs.image }}@${{ steps.build_amd64.outputs.digest }}
@@ -486,6 +488,8 @@ jobs:
 
       - name: Trivy scan pushed linux/arm64 digest (Zero-TOCTOU gate)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_PLATFORM: linux/arm64
         with:
           scan-type: image
           image-ref: ${{ steps.semver.outputs.image }}@${{ steps.build_arm64.outputs.digest }}
