@@ -32,6 +32,7 @@ type deviceRuntime struct {
 	activeSession     *store.ActiveSession
 	wasOnline         bool
 	identityConfirmed bool
+	clientVersion     string
 	lastPushAt        time.Time
 	lastDetail        *muos.DetailPayload
 	lastDetailAt      time.Time
@@ -220,6 +221,19 @@ func (e *Engine) IngestPush(
 	detail *muos.DetailPayload,
 	tracker []muos.TrackerEntry,
 ) error {
+	return e.IngestPushWithMeta(ctx, deviceID, clientSite, "", status, detail, tracker)
+}
+
+// IngestPushWithMeta processes an authenticated HTTPS push observation with optional push-client metadata.
+func (e *Engine) IngestPushWithMeta(
+	ctx context.Context,
+	deviceID string,
+	clientSite string,
+	clientVersion string,
+	status *muos.StatusPayload,
+	detail *muos.DetailPayload,
+	tracker []muos.TrackerEntry,
+) error {
 	dr, ok := e.devices[deviceID]
 	if !ok {
 		return ErrUnknownDevice
@@ -269,6 +283,7 @@ func (e *Engine) IngestPush(
 		dr.lastDetail = detail
 		dr.lastDetailAt = now
 	}
+	dr.clientVersion = strings.TrimSpace(clientVersion)
 	dr.lastPushAt = now
 
 	// Resolve site: gateway mapping (fresh detail, or cached detail when IP is unchanged)
@@ -1057,6 +1072,7 @@ func (e *Engine) offlineSnapshot(dr *deviceRuntime, errClass model.ErrorClass) m
 		LastSeenAt:       lastSeen,
 		Site:             "",
 		LastSite:         dr.state.LastSite,
+		ClientVersion:    dr.clientVersion,
 		Error:            errPtr,
 		Values: model.DeviceValues{
 			SleepDrainPct:            copyPtr(dr.lastSleepDrain),
@@ -1293,6 +1309,7 @@ func (e *Engine) onlineSnapshot(
 		LastSeenAt:       &lastSeen,
 		Site:             site,
 		LastSite:         site,
+		ClientVersion:    dr.clientVersion,
 		Error:            nil,
 		Values:           vals,
 		FieldValid:       fv,

@@ -99,7 +99,10 @@ sinks:
 		t.Fatalf("unmarshal status fixture: %v", err)
 	}
 	statusObj["epoch"] = time.Now().UTC().Unix()
-	freshStatus, _ := json.Marshal(statusObj)
+	freshStatus, err := json.Marshal(statusObj)
+	if err != nil {
+		t.Fatalf("marshal status fixture: %v", err)
+	}
 	detailOK := loadFixture(t, "detail.json")
 	trackerOK := loadFixture(t, "tracker.json")
 
@@ -315,5 +318,130 @@ sinks:
 	srv.IngestHandler().ServeHTTP(recIngest, reqIngest)
 	if recIngest.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401 on ingest route with wrong token, got %d", recIngest.Code)
+	}
+}
+
+func TestIngestClientVersionCompatibility(t *testing.T) {
+	const token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+	cfg, err := config.Parse([]byte(`
+store:
+  sqlite_path: ":memory:"
+devices:
+  - id: rg40xxh
+    name: "Anbernic RG40XX H"
+    model: rg40xx-h
+    push:
+      enabled: true
+      token: "` + token + `"
+      default_site: roaming
+      freshness_limit: 180s
+      max_clock_skew: 60s
+      max_compressed_bytes: 1048576
+      max_uncompressed_bytes: 65536
+sinks:
+  http:
+    enabled: true
+    listen: 127.0.0.1:0
+    api:
+      enabled: true
+    ingest:
+      enabled: true
+`))
+	if err != nil {
+		t.Fatalf("parse cfg: %v", err)
+	}
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	defer st.Close()
+	eng, err := engine.New("1.3.1", cfg, st, nil, nil)
+	if err != nil {
+		t.Fatalf("new engine: %v", err)
+	}
+	srv, err := New(cfg.Sinks.HTTP, cfg.Devices, eng, eng, st)
+	if err != nil {
+		t.Fatalf("new http server: %v", err)
+	}
+
+	var statusObj map[string]any
+	if err := json.Unmarshal(loadFixture(t, "status_playing.json"), &statusObj); err != nil {
+		t.Fatalf("unmarshal status fixture: %v", err)
+	}
+	statusObj["epoch"] = time.Now().UTC().Unix()
+	freshStatus, err := json.Marshal(statusObj)
+	if err != nil {
+		t.Fatalf("marshal status fixture: %v", err)
+	}
+
+	postPush := func(extraField string) int {
+		body := `{"site":"home",` + extraField + `"status":` + string(freshStatus) + `}`
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/ingest/rg40xxh", strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		srv.Handler().ServeHTTP(rec, req)
+		return rec.Code
+	}
+
+	// 1. Valid semver client_version -> accepted and exposed in DeviceSnapshot and GET /api/v1/status.
+	if code := postPush(`"client_version":"1.3.1",`); code != http.StatusAccepted {
+		t.Fatalf("valid client_version push expected 202, got %d", code)
+	}
+	if got := eng.LatestSnapshot().Devices["rg40xxh"].ClientVersion; got != "1.3.1" {
+		t.Fatalf("expected client_version=1.3.1, got %q", got)
+	}
+	statusReq := httptest.NewRequest(http.MethodGet, "/api/v1/status", nil)
+	statusRec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(statusRec, statusReq)
+	if statusRec.Code != http.StatusOK {
+		t.Fatalf("GET /api/v1/status expected 200, got %d", statusRec.Code)
+	}
+	if !strings.Contains(statusRec.Body.String(), `"client_version":"1.3.1"`) {
+		t.Fatalf("expected client_version in /api/v1/status JSON, got: %s", statusRec.Body.String())
+	}
+
+	// 2. Leading "v" + prerelease -> normalized without "v".
+	if code := postPush(`"client_version":"v1.3.2-rc.1",`); code != http.StatusAccepted {
+		t.Fatalf("prefixed semver push expected 202, got %d", code)
+	}
+	if got := eng.LatestSnapshot().Devices["rg40xxh"].ClientVersion; got != "1.3.2-rc.1" {
+		t.Fatalf("expected normalized client_version=1.3.2-rc.1, got %q", got)
+	}
+
+	// 3. Invalid string client_version -> telemetry still accepted, stale version cleared.
+	if code := postPush(`"client_version":"bad<script>;1",`); code != http.StatusAccepted {
+		t.Fatalf("invalid client_version push expected 202, got %d", code)
+	}
+	if got := eng.LatestSnapshot().Devices["rg40xxh"].ClientVersion; got != "" {
+		t.Fatalf("expected invalid client_version to clear stale version, got %q", got)
+	}
+
+	// 4. Non-string JSON types (number, bool, object, array) and >32-char string -> never drop telemetry (202).
+	for _, field := range []string{
+		`"client_version":131,`,
+		`"client_version":true,`,
+		`"client_version":{},`,
+		`"client_version":["1.3.1"],`,
+		`"client_version":"1.3.1-012345678901234567890123456789",`,
+	} {
+		if code := postPush(field); code != http.StatusAccepted {
+			t.Fatalf("soft-validation case %s expected 202, got %d", field, code)
+		}
+		if got := eng.LatestSnapshot().Devices["rg40xxh"].ClientVersion; got != "" {
+			t.Fatalf("soft-validation case %s expected empty client_version, got %q", field, got)
+		}
+	}
+
+	// 5. Rollback to legacy client without client_version -> accepted and clears previous version.
+	if code := postPush(`"client_version":"1.3.1",`); code != http.StatusAccepted {
+		t.Fatalf("re-seed valid client_version expected 202, got %d", code)
+	}
+	if code := postPush(""); code != http.StatusAccepted {
+		t.Fatalf("legacy push expected 202, got %d", code)
+	}
+	if got := eng.LatestSnapshot().Devices["rg40xxh"].ClientVersion; got != "" {
+		t.Fatalf("expected rollback to legacy client to clear client_version, got %q", got)
 	}
 }

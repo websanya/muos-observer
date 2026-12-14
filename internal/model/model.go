@@ -52,6 +52,7 @@ type DeviceSnapshot struct {
 	LastSeenAt       *int64             `json:"last_seen_at"`
 	Site             string             `json:"site"`
 	LastSite         string             `json:"last_site"`
+	ClientVersion    string             `json:"client_version,omitempty"`
 	Error            *string            `json:"error"`
 	Values           DeviceValues       `json:"values"`
 	FieldValid       map[string]int     `json:"field_valid"`

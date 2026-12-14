@@ -14,6 +14,7 @@
 # Zero writes to microSD (uses /tmp tmpfs only); skips immediately when Wi-Fi is offline.
 
 umask 077
+PUSH_CLIENT_VERSION="1.3.1"
 
 if SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" 2>/dev/null && pwd); then
     :
@@ -132,7 +133,7 @@ while true; do
 
             # Build envelope using raw valid JSON fragments directly (no jq/python needed).
             {
-                printf '{"site":"%s","status":' "$SITE"
+                printf '{"site":"%s","client_version":"%s","status":' "$SITE" "$PUSH_CLIENT_VERSION"
                 cat "$STATUS_TMP"
                 if [ "$INCLUDE_DETAIL" -eq 1 ]; then
                     printf ',"detail":'

@@ -60,10 +60,11 @@ type SnapshotProvider interface {
 }
 
 type PushIngester interface {
-	IngestPush(
+	IngestPushWithMeta(
 		ctx context.Context,
 		deviceID string,
 		clientSite string,
+		clientVersion string,
 		status *muos.StatusPayload,
 		detail *muos.DetailPayload,
 		tracker []muos.TrackerEntry,
@@ -127,6 +128,7 @@ func (rl *rateLimiter) allow(key string, perMin int) bool {
 }
 
 var validSiteRe = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,64}$`)
+var validClientVersionRe = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
 
 // Server provides unified /healthz, read-only /api/v1/* (Grafana Infinity), and hardened POST /api/v1/ingest/{device_id}.
 // When sinks.http.ingest.listen is set to a separate address, /api/v1/ingest/{device_id} is isolated on its own listener.
@@ -433,10 +435,11 @@ func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ing
 		}
 
 		var env struct {
-			Site    string          `json:"site"`
-			Status  json.RawMessage `json:"status"`
-			Detail  json.RawMessage `json:"detail"`
-			Tracker json.RawMessage `json:"tracker"`
+			Site          string          `json:"site"`
+			ClientVersion json.RawMessage `json:"client_version"`
+			Status        json.RawMessage `json:"status"`
+			Detail        json.RawMessage `json:"detail"`
+			Tracker       json.RawMessage `json:"tracker"`
 		}
 		if err := json.Unmarshal(raw, &env); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_json"})
@@ -477,11 +480,14 @@ func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ing
 			}
 		}
 
-		if err := ingester.IngestPush(r.Context(), deviceID, site, status, detail, tracker); err != nil {
+		clientVersion := parseClientVersion(env.ClientVersion)
+
+		ingestErr := ingester.IngestPushWithMeta(r.Context(), deviceID, site, clientVersion, status, detail, tracker)
+		if ingestErr != nil {
 			switch {
-			case errors.Is(err, engine.ErrIdentityRequired):
+			case errors.Is(ingestErr, engine.ErrIdentityRequired):
 				writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "detail_required_for_identity"})
-			case errors.Is(err, engine.ErrIdentityMismatch):
+			case errors.Is(ingestErr, engine.ErrIdentityMismatch):
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "identity_mismatch"})
 			default:
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ingest_rejected"})
@@ -494,6 +500,21 @@ func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ing
 			"device_id": deviceID,
 		})
 	}
+}
+
+func parseClientVersion(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var v string
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return ""
+	}
+	v = strings.TrimSpace(v)
+	if len(v) > 32 || !validClientVersionRe.MatchString(v) {
+		return ""
+	}
+	return strings.TrimPrefix(v, "v")
 }
 
 func securityHeadersMiddleware(next http.Handler) http.Handler {
