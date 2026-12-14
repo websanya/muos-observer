@@ -1,40 +1,216 @@
-# muos-observer: self-hosted playtime stats, summary cards, and battery tracking for muOS.
+# Track your playtime and overnight battery drain on muOS
 
-> A 12 MB Go binary or Docker container with local SQLite for muOS (MustardOS) 2606.0 Andromeda+ handhelds. Tracks unlimited playtime, syncs RetroAchievements, builds 1080x1350 Wrapped-style summary cards, and measures overnight sleep drain (%/h) with zero microSD writes.
+> Your play history stays in local SQLite on your computer, Raspberry Pi, or NAS. When your handheld drops off Wi-Fi overnight, Battery Lab tells confirmed sleep apart from unexplained gaps. Sync RetroAchievements, export 1080x1350 summary cards, or send sensors straight to Home Assistant.
 
-- Canonical page: https://websanya.github.io/muos-observer/
-- GitHub: https://github.com/websanya/muos-observer
-- Release `v1.3.0`: https://github.com/websanya/muos-observer/releases/tag/v1.3.0
-- `llms.txt`: https://websanya.github.io/muos-observer/llms.txt
+- Canonical page https://websanya.github.io/muos-observer/
+- GitHub https://github.com/websanya/muos-observer
+- Release `v1.3.0` (2026-12-14) https://github.com/websanya/muos-observer/releases/tag/v1.3.0
+- `llms.txt` https://websanya.github.io/muos-observer/llms.txt
 
 ## Highlights
 
-- Summary cards, box art, and RetroAchievements (Cards + RA): Builds 1080x1350 shareable playtime cards (Wrapped style) with game covers and unlocked, beaten, and mastered progress from RetroAchievements Web API v1.
-- Honest battery drain graphs (Sleep mode): Measures overnight sleep drain in %/h with reboot and charging guards. Graphs pause cleanly while the handheld sleeps instead of plunging to 0%.
-- One binary, zero microSD wear (Local first): Runs as a 12 MB static Go binary or Docker container with embedded SQLite. Reads handheld state from RAM only and never writes to the SD card.
+- Confirmed sleep vs unknown gaps (Battery Lab). Classifies every offline window after wake into confirmed sleep, probable sleep, unknown gap, reboot, or charging, complete with 1% step uncertainty bounds.
+- Native MQTT auto-discovery (Home Assistant). Point sinks.mqtt at your broker and sensors appear automatically. Live metrics mark unavailable while asleep while your last sleep drain stays retained.
+- Summary cards and RetroAchievements (Cards + RA). Builds 1080x1350 SVG and PNG summary cards with game covers and unlocked, beaten, and mastered counts from RetroAchievements Web API v1.
 
-## Built for handhelds that spend most of the day asleep
+## Overnight battery drain without false 0% drops
 
-Retro handhelds drop Wi-Fi every time you press power. Toggle sleep mode to see how muos-observer avoids false alerts and zero-drop charts.
+Retro handhelds drop Wi-Fi the moment you press power. Switch between active play, offline gap, and wake-up to see how Battery Lab classifies the window.
 
-- Clean chart gaps instead of 0% drops: Volatile gauges are omitted in Prometheus and discarded in Zabbix while sleeping.
-- Guarded sleep drain math: Excludes reboots, charging cycles, and offline play before recording %/h sleep drain.
-- Safe on boards without an RTC: Falls back to monotonic uptime when the handheld clock lags before NTP syncs.
+- No 0% cliffs when Wi-Fi drops. While the handheld is unreachable, muos-observer omits live battery and temperature gauges in Prometheus and marks live MQTT sensors unavailable.
+- Verdict happens after wake, not on timeout. A missing Wi-Fi ping alone never proves sleep. After reconnect, Battery Lab checks uptime, clock, charging, and offline play before recording %/h with quantization bounds.
+- Works on boards without a hardware clock. When the handheld clock resets before NTP syncs, Battery Lab falls back to monotonic uptime and flags low-confidence windows.
 
-## Start in two steps
+## Start with a demo or connect your handheld
 
-### 1. Run muos-observer on your PC, Raspberry Pi, or NAS
-Starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. No config file and no handheld needed; stop it with Ctrl+C when done.
+Try the throwaway Docker demo without a handheld, or set up your real device in order with init, doctor, and run.
+
+### 1. Prepare config and start muos-observer
+
+#### Docker (recommended)
+Creates ./config and ./state, generates config.yaml from your handheld, runs live diagnostics with doctor, and starts the container on http://127.0.0.1:9477/.
 
 ```bash
-docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.3.0 demo
+mkdir -p ./config ./state
+
+# 1. Generate config.yaml from your handheld (Web Dashboard ON)
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/config:/out" \
+  ghcr.io/websanya/muos-observer:1.3.0 init \
+  -url http://192.168.1.50 \
+  -sqlite /var/lib/muos-observer/state.db \
+  -out /out/config.yaml
+
+# 2. Run live diagnostics before starting the daemon
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/config:/etc/muos-observer:ro" \
+  -v "$PWD/state:/var/lib/muos-observer" \
+  ghcr.io/websanya/muos-observer:1.3.0 doctor \
+  -config /etc/muos-observer/config.yaml
+
+# 3. Start muos-observer with persistent SQLite
+docker run -d --name muos-observer \
+  --user "$(id -u):$(id -g)" \
+  -p 127.0.0.1:9477:9477 \
+  -v "$PWD/config:/etc/muos-observer:ro" \
+  -v "$PWD/state:/var/lib/muos-observer" \
+  ghcr.io/websanya/muos-observer:1.3.0
 ```
 
-### 2. Connect your muOS handheld
-At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld.
+Open http://127.0.0.1:9477/ for the Web UI, /wrapped for cards, and /api/v1/battery-lab for sleep diagnostics. You can also copy configs/quickstart.yaml.
+
+#### Static binary (Linux / macOS)
+Download the ~7 MB archive for Linux (amd64/arm64) or macOS (arm64) from GitHub Releases. Uses the same ./config/config.yaml path in every step.
 
 ```bash
-muos-observer init -url http://192.168.1.50 -out ./config/config.yaml
+mkdir -p ./config ./state
+
+# 1. Probe handheld and write ./config/config.yaml
+muos-observer init \
+  -url http://192.168.1.50 \
+  -sqlite ./state/state.db \
+  -out ./config/config.yaml
+
+# 2. Check handheld, database, clock, and temperature units
+muos-observer doctor -config ./config/config.yaml
+
+# 3. Start the server (UI opens on http://127.0.0.1:9477/)
+muos-observer run -config ./config/config.yaml
+```
+
+Binds 127.0.0.1:9477 by default. Stop any running demo container on port 9477 before starting your real instance.
+
+#### Try demo (no handheld)
+Starts a temporary in-memory server with sample handheld data, procedural cover art, Battery Lab history, and RetroAchievements. Stop it with Ctrl+C when done.
+
+```bash
+docker run --rm -p 127.0.0.1:9477:9477 \
+  ghcr.io/websanya/muos-observer:1.3.0 demo
+```
+
+Visit http://127.0.0.1:9477/ (Web UI), /wrapped (summary cards), and /metrics (Prometheus).
+
+### 2. Choose how your handheld connects
+
+#### Home Wi-Fi (nothing on handheld)
+At home, muos-observer polls the built-in muOS Web Dashboard over your local network. You install nothing on the handheld and nothing writes to its microSD card.
+
+```bash
+# Verify healthcheck endpoint once muos-observer is running
+muos-observer healthcheck -url http://127.0.0.1:9477/healthz
+
+# Or re-run full live diagnostics via Docker
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/config:/etc/muos-observer:ro" \
+  -v "$PWD/state:/var/lib/muos-observer" \
+  ghcr.io/websanya/muos-observer:1.3.0 doctor \
+  -config /etc/muos-observer/config.yaml
+```
+
+No SSH and no background scripts on the handheld. Works across single-SD and dual-SD setups.
+
+#### Travel HTTPS push (.muxzip)
+On trips and hotel Wi-Fi without VPN, your handheld pushes small 1 KB gzip payloads over HTTPS port 443 through Nginx or Caddy. Install once via muOS Archive Manager.
+
+The .muxzip archive contains your handheld Bearer token, and FAT/exFAT SD cards do not enforce Unix 0600 permissions. Delete the archive from ARCHIVE/ right after installing and never attach it to bug reports. If it leaks, rotate token_file, restart muos-observer, and install a new archive.
+
+```bash
+# Native binary
+muos-observer pack-muxzip \
+  -config ./config/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out ./out/muos-observer-rg40xxh.muxzip
+
+# Or via Docker
+mkdir -p ./out
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/config:/etc/muos-observer:ro" \
+  -v "$PWD/out:/out" \
+  ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip \
+  -config /etc/muos-observer/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out /out/muos-observer-rg40xxh.muxzip
+```
+
+Replace https://muos.example.com with your reverse-proxy base URL. Never commit or share the generated .muxzip.
+
+## Home Assistant, Prometheus, Grafana, Zabbix, or Loki
+
+Copy ready-to-use YAML snippets and Compose presets. The built-in Web UI works on its own without any of these.
+
+### Home Assistant (MQTT)
+If you already run an MQTT broker, enable sinks.mqtt. With MQTT discovery on, Home Assistant adds battery, sleep drain, online status, and temperature sensors automatically.
+
+```yaml
+sinks:
+  mqtt:
+    enabled: true
+    broker: tcp://127.0.0.1:1883
+    client_id: muos-observer
+    discovery_prefix: homeassistant
+    topic_prefix: muos_observer
+    expire_after: 5m
+    publish_game_title: false
+```
+
+### Prometheus and Grafana
+Scrape hardware, battery, storage, and playtime gauges from /metrics while the Grafana Infinity plugin reads /api/v1/wrapped for game leaderboards.
+
+```yaml
+sinks:
+  http:
+    enabled: true
+    # Keep loopback on host; Docker sets MUOS_OBSERVER_LISTEN=0.0.0.0:9477.
+    listen: 127.0.0.1:9477
+    api:
+      enabled: true
+    metrics:
+      enabled: true
+```
+
+```bash
+docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d
+```
+
+### Zabbix and Loki
+Export atomic muos.json fleet snapshots for Zabbix 7 and 8 alongside logrotate-safe JSONL events tailed by Grafana Alloy into Loki.
+
+```yaml
+sinks:
+  file_snapshot:
+    enabled: true
+    path: /var/lib/zabbix-fleet/muos.json
+    mode: "0644"
+  jsonl_events:
+    enabled: true
+    path: /var/log/muos-observer/events.jsonl
+    mode: "0640"
+```
+
+### Split ingest and Direct Loki
+Bind sinks.http.ingest.listen to a separate port behind Nginx or Caddy so only POST /api/v1/ingest/{device_id} is reachable externally while your dashboard stays LAN-only.
+
+```yaml
+devices:
+  - id: rg40xxh
+    push:
+      enabled: true
+      token_file: /etc/muos-observer/rg40xxh.token
+      site_by_gateway:
+        "192.168.1.1": home
+sinks:
+  http:
+    enabled: true
+    listen: 127.0.0.1:9477
+    ingest:
+      enabled: true
+      # Separate listener for reverse proxy (isolates /api/v1/ingest/* from / and /api/v1/*)
+      listen: 127.0.0.1:9478
+  loki_http:
+    enabled: true
+    url: http://127.0.0.1:3100/loki/api/v1/push
 ```
 
 ## How muos-observer compares
@@ -43,47 +219,59 @@ muos-observer init -url http://192.168.1.50 -out ./config/config.yaml
 |---|---|---|---|
 | Storage and account | Local SQLite on your server, no account | Hosted cloud server, account required | JSON files on handheld microSD |
 | Summary cards and covers | 1080x1350 SVG/PNG, cover art, 3 themes | Web shelf and year in review | None |
-| RetroAchievements | Built-in Web API v1 sync (unlocked, beaten, mastered) | Not integrated | Not tracked |
-| Sleep and active battery drain | Measured in %/h with reboot and charging guards | Not tracked | Not tracked |
-| Hardware telemetry (SoC, RAM, Wi-Fi) | Live metrics and history | Not tracked | Live Web Dashboard only |
-| Handheld microSD writes | None; reads RAM and buffers in /tmp | Depends on client sync | Writes tracker files to SD card |
-| History and multi-device rollup | Unlimited SQLite rows across all handhelds | Cloud retention, shared profile | Last 50 sessions per game, per handheld |
-| Monitoring stacks and firmware | Prometheus, Grafana, Zabbix, Loki (muOS 2606.0+) | Web only (muOS, OnionOS, Knulli, ROCKNIX, Android) | Raw local JSON (stock muOS) |
+| RetroAchievements | Optional Web API v1 sync (unlocked, beaten, mastered) | Not integrated | Not tracked |
+| Sleep and active battery drain | Battery Lab sleep classes + bounds, active play %/h | Not tracked | Not tracked |
+| Hardware telemetry (SoC, RAM, Wi-Fi) | Live metrics and SQLite history | Not tracked | Live Web Dashboard only |
+| Handheld microSD writes | None during LAN polling; HTTPS push buffers in /tmp | Depends on client sync | Writes tracker files to SD card |
+| History and multi-device rollup | Unlimited SQLite rows across all handhelds | Cloud retention, shared profile | Recent sessions per game, per handheld |
+| Integrations and firmware | Home Assistant (MQTT), Prometheus, Grafana, Zabbix, Loki (muOS 2606.0+) | Web only (muOS, OnionOS, Knulli, ROCKNIX, Android) | Raw local JSON (stock muOS) |
 
-## Tested hardware and compatibility
+## Tested hardware and scope
 
-Verified live so far on Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.
+I tested this live on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.
 
-Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet.
+Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though I haven't tested other models on live hardware yet.
+
+### What muos-observer doesn't do
+It isn't a cloud service, doesn't sync saves or ROMs, and doesn't ship built-in user login for the web UI (keep port 9477 on loopback or your private LAN, and isolate public push on sinks.http.ingest.listen).
+
+## Under the hood, how handheld edge cases are handled
+
+- Each session counts once (SQLite). Sessions from tracker.json insert by (device_id, game_key, start_at). Repeated pulls and travel pushes never double-count your playtime.
+- Legacy system folders stay merged (Folders). Pre-Andromeda prefixes like FC and SFC map to full Andromeda system names automatically. Custom system_aliases override any rule.
+- Short Wi-Fi drops don't split runs (150s grace). When signal drops, live status flips off right away while the active session stays open in SQLite for 150 seconds.
+- Reused DHCP IPs can't poison state (Identity). Every startup, restart, and site switch verifies serial, MAC, hostname, or device fields from detail.json before writing telemetry.
+- Bounded metric cardinality (Labels). Game titles, hostnames, LAN IPs, and Wi-Fi SSIDs stay in SQLite and never enter Prometheus, Loki, or Zabbix labels.
+- Strict allowlist fixture dumps (Bug reports). probe -dump-sanitized writes status.json, detail.json, and tracker.json through a strict allowlist that keeps only safe telemetry fields and scrubs serials, MACs, IPs, SSIDs, and ROM titles.
 
 ## Common questions
 
 ### How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?
-RetroShelf requires a hosted cloud account and focuses on game shelves without hardware telemetry, while the built-in muOS Activity Tracker keeps up to 50 sessions per game in JSON on your microSD card. muos-observer stores unlimited multi-handheld history in local SQLite, adds RetroAchievements Web API v1 sync and 1080x1350 shareable summary cards, and measures overnight sleep drain (%/h), SoC temperature, and Wi-Fi metrics via Prometheus, Grafana, Zabbix, and Loki.
+RetroShelf is a hosted cloud service with an account and no hardware telemetry, while the built-in muOS Activity Tracker stores recent sessions per game in JSON on your microSD card. muos-observer keeps unlimited multi-handheld history in local SQLite, adds Battery Lab overnight sleep diagnostics, RetroAchievements sync, 1080x1350 summary cards, and native Home Assistant (MQTT), Prometheus, Grafana, Zabbix, and Loki outputs.
 
-### Which muOS handhelds and firmware versions are supported?
-Verified live so far on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though they have not been verified on live hardware yet.
+### Which muOS handhelds and firmware versions work?
+Tested live on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though I haven't verified other models on live hardware yet.
 
-### Why do standard battery charts drop to 0% during sleep, and how does muos-observer measure sleep drain?
-Handhelds drop Wi-Fi while asleep, which makes standard pollers log 0% or offline alerts. muos-observer omits volatile Prometheus gauges (and discards them in Zabbix) while asleep, filters out reboots, charging cycles, and offline play, falls back to monotonic uptime on boards without an RTC, and computes true overnight drain in %/h.
+### How does Battery Lab tell real sleep apart from a Wi-Fi drop or reboot?
+While the handheld is unreachable, muos-observer omits live battery gauges so charts never drop to 0%, and it doesn't call the gap sleep until the handheld reconnects. On wake, Battery Lab checks monotonic uptime, clock sanity, charging events, and offline play sessions, then tags the gap as confirmed_sleep, probable_sleep, offline_unknown, reboot, charging_interrupted, or insufficient_data with quantization bounds.
+
+### Does it work with Home Assistant without Prometheus or Grafana?
+Yes. Enable sinks.mqtt in config.yaml and point it at your MQTT broker. With MQTT discovery enabled, Home Assistant creates battery, sleep drain, temperature, and online sensors automatically, with no extra exporter or database required.
 
 ### How does RetroAchievements sync work?
-Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on the server, caches unlocked, beaten, and mastered counts in SQLite, and shows them in both the Web UI and summary cards with zero extra load on the handheld.
+Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on your server, caches unlocked, beaten, and mastered counts in SQLite, and displays them in the Web UI and summary cards without adding load to the handheld.
 
 ### Does muos-observer wear down my handheld microSD card?
-No. LAN pull installs nothing on the handheld. HTTPS push reads /run/muos/state in RAM and writes temporary gzip payloads only in /tmp tmpfs.
+LAN polling installs nothing on the handheld and doesn't write to the SD card. Travel HTTPS push installs one small script once via Archive Manager, reads /run/muos/state in RAM, and buffers temporary payloads only in /tmp (tmpfs).
 
-### Do I need SSH access on the handheld to set up HTTPS push?
-No. Run muos-observer pack-muxzip on your server (binary from GitHub Releases or docker run --rm ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip), copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/ on your SD card, and install the archive from Archive Manager.
-
-### Can muos-observer track sessions while I travel without a VPN on the handheld?
-Yes. HTTPS push sends 1 KB gzip payloads over port 443 to Nginx or Caddy. Offline play syncs up to 50 recent sessions per game from tracker.json on your next Wi-Fi connection.
+### Do I need SSH access on the handheld to set up travel HTTPS push?
+No. Run muos-observer pack-muxzip -config ./config/config.yaml -device rg40xxh -base-url https://muos.example.com -out ./out/muos-observer-rg40xxh.muxzip (or the Docker command in Step 2), copy the .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/, install it in Archive Manager, and delete the archive immediately because it holds your Bearer token.
 
 ### What permissions does the Docker container need?
-Pass --user "$(id -u):$(id -g)" with a local ./state bind mount and mount the full ./config directory read-only (-v "$PWD/config:/etc/muos-observer:ro"). Keep SQLite state.db on local storage (never NFS/SMB), and pin by @sha256 digest from IMAGE_DIGEST.txt for reproducible updates.
+Create ./config and ./state first, pass --user "$(id -u):$(id -g)", mount ./state read-write on local storage (never NFS or SMB), and mount ./config read-only at /etc/muos-observer:ro. Pin releases by @sha256 digest from IMAGE_DIGEST.txt for reproducible updates.
 
 ## NeoRetro Theme for muOS
 
-Match your handheld screen to this page with Daylight paper and Midnight plum themes.
+Dark and light themes for all 5 muOS resolutions that share the same Daylight paper and Midnight plum palettes as this dashboard.
 - https://websanya.github.io/muos-neoretro/
-- Author: Alexander Goncharov (`websanya`), https://websanya.ru/
+- Author Alexander Goncharov (`websanya`), https://websanya.ru/

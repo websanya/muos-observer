@@ -7,14 +7,14 @@
 ## [1.3.0], 2026-12-14
 
 ### Добавлено
-- Честная диагностика разряда во сне и Battery Lab: классификация пауз на `confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted` и `insufficient_data` с оценкой погрешности квантования, детерминированные replay-тесты и раздел Battery Lab в `/api/v1/status`, `/api/v1/battery` и встроенном Web UI.
+- Диагностика разряда во сне и Battery Lab: классификация пауз на `confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted` и `insufficient_data` с оценкой погрешности квантования, детерминированные replay-тесты и раздел Battery Lab в `/api/v1/status`, `/api/v1/battery-lab` и встроенном Web UI.
 - Нативный приемник MQTT 3.1.1 без внешних зависимостей с автообнаружением Home Assistant (`sinks.mqtt`), двухуровневым LWT, `expire_after` и минимальным шаблоном `configs/quickstart.yaml`.
 - Новые подкоманды CLI `init`, `doctor` и `healthcheck` (используется в `HEALTHCHECK` образа distroless), а также отдельный адрес `sinks.http.ingest.listen` для разделения локального веб-интерфейса и внешнего приема HTTPS-пушей.
 - Типизированный контракт диапазона температур (`TempReading`) в `internal/muos` и строгая очистка по белому списку в `muos-observer probe -dump-sanitized`.
 
 ### Изменено
 - Усилен релизный пайплайн (`.github/workflows/ci.yml`): Zero-TOCTOU мультиарх-публикация, прогон на Go 1.26 и 1.27 (`-race` и `CGO_ENABLED=0`), end-to-end smoke-тест Docker с сохранением SQLite, проверка Trivy по digest отдельно для `linux/amd64` и `linux/arm64` до публикации индекса, архивы `.tar.gz` с SLSA-аттестацией и SBOM, а также защита тега `:latest` от отката по SemVer.
-- Обновлена документация запуска в Docker (`README.md`, `README.ru.md`, `site/`) на монтирование каталогов, добавлены предупреждения по хранению токена в `.muxzip`, обновлены метаданные лендинга и проверки Nu HTML5 (`vnu`).
+- Обновлена документация запуска в Docker (`README.md`, `README.ru.md`, `site/`) на монтирование каталогов, добавлены предупреждения по хранению токена в `.muxzip`.
 
 ## [1.2.2], 2026-12-09
 

@@ -43,8 +43,8 @@ jobs:
         run: |
           node --check site/app.js
           node --check site/theme-init.js
-          if grep -rn "innerHTML" site/; then
-            echo "ERROR: innerHTML found in site/" >&2
+          if grep -rnE "innerHTML|outerHTML|insertAdjacentHTML|document\.write" site/; then
+            echo "ERROR: Forbidden HTML injection sink found in site/" >&2
             exit 1
           fi
           python3 scripts/build-site.py --check

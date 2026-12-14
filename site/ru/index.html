@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <title>muos-observer: статистика игр и телеметрия батареи для muOS</title>
-  <meta name="description" content="Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana.">
+  <title>muos-observer | История игр и расход батареи на muOS</title>
+  <meta name="description" content="Локальный трекер для консолей на muOS Andromeda. Проверьте ночной разряд в Battery Lab, соберите карточку 1080x1350 или передайте датчики в Home Assistant.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
 
@@ -27,18 +27,18 @@
   <meta property="og:locale" content="ru_RU">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:url" content="https://websanya.github.io/muos-observer/ru/">
-  <meta property="og:title" content="muos-observer: статистика игр и телеметрия батареи для muOS">
-  <meta property="og:description" content="Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana.">
+  <meta property="og:title" content="muos-observer | История игр и расход батареи на muOS">
+  <meta property="og:description" content="Локальный трекер для консолей на muOS Andromeda. Проверьте ночной разряд в Battery Lab, соберите карточку 1080x1350 или передайте датчики в Home Assistant.">
   <meta property="og:image" content="https://websanya.github.io/muos-observer/og-image-ru.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="muos-observer для muOS Andromeda: локальный трекер игр, итоговая карточка 1080x1350 и телеметрия батареи во сне">
+  <meta property="og:image:alt" content="muos-observer для muOS Andromeda, итоговая карточка 1080x1350, RetroAchievements и ночной разряд батареи">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="muos-observer: статистика игр и телеметрия батареи для muOS">
-  <meta name="twitter:description" content="Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana.">
+  <meta name="twitter:title" content="muos-observer | История игр и расход батареи на muOS">
+  <meta name="twitter:description" content="Локальный трекер для консолей на muOS Andromeda. Проверьте ночной разряд в Battery Lab, соберите карточку 1080x1350 или передайте датчики в Home Assistant.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-observer/og-image-ru.png">
-  <meta name="twitter:image:alt" content="muos-observer для muOS Andromeda: локальный трекер игр, итоговая карточка 1080x1350 и телеметрия батареи во сне">
+  <meta name="twitter:image:alt" content="muos-observer для muOS Andromeda, итоговая карточка 1080x1350, RetroAchievements и ночной разряд батареи">
 
   <link rel="icon" href="../favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png">
@@ -72,9 +72,11 @@
       "@type": "WebPage",
       "@id": "https://websanya.github.io/muos-observer/ru/#webpage",
       "url": "https://websanya.github.io/muos-observer/ru/",
-      "name": "muos-observer: статистика игр и телеметрия батареи для muOS",
-      "description": "Локальный трекер для muOS Andromeda без облака: итоговые карточки 1080x1350, RetroAchievements, разряд батареи во сне и экспорт в Prometheus/Grafana.",
+      "name": "muos-observer | История игр и расход батареи на muOS",
+      "description": "Локальный трекер для консолей на muOS Andromeda. Проверьте ночной разряд в Battery Lab, соберите карточку 1080x1350 или передайте датчики в Home Assistant.",
       "inLanguage": "ru",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-14",
       "isPartOf": {
         "@id": "https://websanya.github.io/#website"
       },
@@ -123,13 +125,12 @@
       ],
       "@id": "https://websanya.github.io/muos-observer/#software",
       "name": "muos-observer",
-      "description": "Локальный Go-сервис со встроенным SQLite для консолей на muOS (MustardOS) Andromeda 2606.0+: учет игрового времени, синхронизация RetroAchievements Web API v1, итоговые карточки 1080x1350 (в стиле Wrapped) и телеметрия ночного разряда батареи во сне (Web UI, Prometheus, Grafana, Zabbix, Loki) без облака и без записи на microSD.",
+      "description": "Локальный Go-сервис со встроенным SQLite для консолей на muOS (MustardOS) Andromeda 2606.0+. Хранит историю игр, синхронизирует RetroAchievements, собирает итоговые карточки 1080x1350, проверяет ночной разряд в Battery Lab и отправляет данные в Home Assistant (MQTT), Prometheus, Grafana, Zabbix и Loki.",
       "url": "https://websanya.github.io/muos-observer/",
       "applicationCategory": "DeveloperApplication",
-      "applicationSubCategory": "Observability, Retro Gaming Telemetry",
-      "operatingSystem": "Linux, macOS, Windows, Docker (collects from muOS Andromeda 2606.0+)",
+      "applicationSubCategory": "Телеметрия ретро-консолей, диагностика батареи, Home Assistant",
+      "operatingSystem": "Linux, macOS, Docker (сбор данных с muOS Andromeda 2606.0+)",
       "softwareVersion": "1.3.0",
-      "fileSize": "12MB",
       "datePublished": "2026-12-04",
       "dateModified": "2026-12-14",
       "license": "https://github.com/websanya/muos-observer/blob/main/LICENSE",
@@ -137,7 +138,7 @@
       "programmingLanguage": "Go",
       "downloadUrl": "https://github.com/websanya/muos-observer/releases/tag/v1.3.0",
       "installUrl": "https://websanya.github.io/muos-observer/ru/#start",
-      "softwareRequirements": "ПК, Raspberry Pi или NAS с Go-бинарником или Docker; консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard",
+      "softwareRequirements": "Компьютер, Raspberry Pi или NAS на Linux или macOS (статический бинарник Go или Docker) и консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard",
       "softwareHelp": {
         "@type": "WebPage",
         "url": "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.ru.md"
@@ -151,16 +152,16 @@
         "priceCurrency": "USD"
       },
       "screenshot": [
-        "https://websanya.github.io/muos-observer/og-image-ru.png",
-        "https://websanya.github.io/muos-observer/assets/wrapped-preview-rg40xxh.webp"
+        "https://websanya.github.io/muos-observer/assets/wrapped-preview-rg40xxh.webp",
+        "https://websanya.github.io/muos-observer/og-image-ru.png"
       ],
       "featureList": [
-        "Идемпотентный учет игровых сессий из tracker.json в локальном SQLite без облачных аккаунтов",
-        "Итоговые карточки 1080x1350 (SVG/PNG) с обложками игр в 3 визуальных темах",
-        "Встроенная синхронизация RetroAchievements Web API v1 (открытые, пройденные и закрытые на 100% наборы)",
-        "Измерение разряда батареи во сне в %/ч с фильтрами перезагрузок, зарядки и плат без RTC",
-        "Нулевая запись на microSD консоли: опрос RAM по локальной сети или HTTPS-пуш .muxzip с буфером в /tmp",
-        "Ограниченная кардинальность метрик Prometheus /metrics, пресеты Grafana Infinity, шаблоны Zabbix и логи Loki"
+        "История игр в локальном SQLite по всем консолям без облачного аккаунта",
+        "Battery Lab с классификацией ночного разряда (confirmed_sleep, probable_sleep, offline_unknown, reboot, charging_interrupted, insufficient_data) и границами точности",
+        "Итоговые карточки 1080x1350 (SVG/PNG) с обложками игр и синхронизацией RetroAchievements Web API v1",
+        "Встроенный MQTT 3.1.1 с автообнаружением датчиков Home Assistant и двухуровневой доступностью",
+        "Опрос Web Dashboard по домашней сети без установки софта на консоль, плюс опциональный HTTPS-пуш (.muxzip) с буфером в /tmp и отдельным портом приема",
+        "Метрики Prometheus /metrics, пресеты Grafana Infinity, шаблоны Zabbix, логи Loki и команды init, doctor, healthcheck"
       ],
       "mentions": {
         "@id": "https://websanya.github.io/muos-neoretro/#software"
@@ -169,21 +170,21 @@
     {
       "@type": "HowTo",
       "@id": "https://websanya.github.io/muos-observer/ru/#howto-start",
-      "name": "Запуск за два шага",
-      "description": "Сначала можно открыть временное демо на тестовых данных, а затем за пару минут подключить реальную консоль на muOS.",
+      "name": "Попробуйте демо или подключите свою консоль",
+      "description": "Можно открыть временное демо без консоли или сразу пройти рабочий запуск по шагам через init, doctor и run.",
       "inLanguage": "ru",
       "step": [
         {
           "@type": "HowToStep",
           "position": 1,
-          "name": "Запустите muos-observer на ПК, Raspberry Pi или NAS",
-          "text": "Поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements. Конфиг и консоль не нужны, остановка по Ctrl+C."
+          "name": "Создайте конфиг и запустите muos-observer",
+          "text": "Создает каталоги ./config и ./state, генерирует config.yaml по опросу консоли, проверяет все командой doctor и запускает контейнер на http://127.0.0.1:9477/."
         },
         {
           "@type": "HowToStep",
           "position": 2,
-          "name": "Подключите консоль на muOS",
-          "text": "Дома muos-observer сам опрашивает встроенный Web Dashboard в muOS по локальной сети. На саму консоль ничего ставить не нужно."
+          "name": "Выберите способ подключения консоли",
+          "text": "Дома muos-observer сам опрашивает встроенный Web Dashboard в muOS по локальной сети. На саму консоль ничего ставить не нужно, и на карту памяти ничего не пишется."
         }
       ]
     },
@@ -197,23 +198,31 @@
           "name": "Чем muos-observer отличается от RetroShelf и встроенного muOS Activity Tracker?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker хранит до 50 сессий на игру в JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в локальном SQLite, добавляет синхронизацию RetroAchievements и итоговые карточки 1080x1350, а также измеряет ночной разряд во сне (%/ч) и температуру SoC с выгрузкой в Prometheus, Grafana, Zabbix и Loki."
+            "text": "RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker держит ограниченную историю по играм в JSON на карте microSD. muos-observer хранит неограниченную историю по всем консолям в локальном SQLite, добавляет диагностику сна Battery Lab, синхронизацию RetroAchievements, итоговые карточки 1080x1350 и выгрузку в Home Assistant (MQTT), Prometheus, Grafana, Zabbix и Loki."
           }
         },
         {
           "@type": "Question",
-          "name": "Какие консоли и версии muOS поддерживаются?",
+          "name": "Какие консоли и версии muOS работают?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "На реальном железе работа пока подтверждена только на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели пока не проверялись."
+            "text": "На живом железе я проверил работу на Anbernic RG 40XX H с muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на реальных устройствах они пока не тестировались."
           }
         },
         {
           "@type": "Question",
-          "name": "Почему обычные графики батареи падают в 0% во время сна и как muos-observer считает разряд во сне?",
+          "name": "Как Battery Lab отличает настоящий сон от пропавшего Wi-Fi или перезагрузки?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Во сне консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и отбрасывает их в Zabbix), отфильтровывает перезагрузки, зарядку и офлайн-игру, опирается на монотонный uptime при отсутствии RTC и считает честный ночной разряд в %/ч."
+            "text": "Пока консоль не отвечает, muos-observer не отдает текущие метрики батареи, поэтому график не падает в 0%, и не называет перерыв сном заранее. После возвращения в сеть Battery Lab сверяет монотонный uptime, часы, зарядку и игровые сессии без сети, а затем присваивает класс confirmed_sleep, probable_sleep, offline_unknown, reboot, charging_interrupted или insufficient_data с границами погрешности."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Можно ли подключить Home Assistant без Prometheus и Grafana?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Да. Включите sinks.mqtt в config.yaml и укажите адрес вашего MQTT-брокера. При включенном MQTT Discovery Home Assistant сам создаст датчики батареи, ночного разряда, температуры и присутствия без дополнительных экспортеров."
           }
         },
         {
@@ -226,34 +235,26 @@
         },
         {
           "@type": "Question",
-          "name": "Не изнашивает ли трекер карту памяти microSD?",
+          "name": "Изнашивает ли трекер карту памяти microSD?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Нет. В режиме опроса по локальной сети на консоль ничего не ставится. Скрипт HTTPS-пуша читает /run/muos/state из оперативной памяти и держит временные буферы только в /tmp (tmpfs)."
+            "text": "В режиме опроса по домашней сети на консоль ничего не ставится и на карту ничего не пишется. В режиме HTTPS-пуша один небольшой скрипт ставится разово через Archive Manager, читает /run/muos/state из RAM и держит временные буферы только в /tmp (tmpfs)."
           }
         },
         {
           "@type": "Question",
-          "name": "Нужно ли подключаться к консоли по SSH для настройки пуша?",
+          "name": "Нужен ли SSH на консоли для настройки пуша в поездках?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip), скопируйте готовый файл .muxzip в папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и установите архив через Archive Manager."
+            "text": "Нет. Соберите архив на сервере командой muos-observer pack-muxzip -config ./config/config.yaml -device rg40xxh -base-url https://muos.example.com -out ./out/muos-observer-rg40xxh.muxzip (или командой Docker из шага 2), скопируйте .muxzip в SD1/ARCHIVE/ или SD2/ARCHIVE/, установите через Archive Manager и сразу удалите файл, так как внутри лежит Bearer-токен."
           }
         },
         {
           "@type": "Question",
-          "name": "Будут ли приходить данные в поездках без VPN на консоли?",
+          "name": "Какие права и тома нужны Docker-контейнеру?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Да. HTTPS-пуш отправляет сжатые запросы по 1 КБ на порт 443 через Nginx или Caddy. Офлайн-сессии (до 50 на игру) подтянутся из tracker.json при следующем подключении к Wi-Fi."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Какие права нужны Docker-контейнеру на папку с базой?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Передавайте --user \"$(id -u):$(id -g)\" с локальным каталогом ./state и монтируйте весь каталог конфигурации (-v \"$PWD/config:/etc/muos-observer:ro\"). Храните SQLite state.db только на локальном диске (не на NFS/SMB), а для воспроизводимости фиксируйте образ по @sha256 из IMAGE_DIGEST.txt."
+            "text": "Заранее создайте каталоги ./config и ./state, передайте --user \"$(id -u):$(id -g)\", смонтируйте ./state на локальный диск (не на NFS или SMB), а ./config подключите в режиме только чтения в /etc/muos-observer:ro. Для воспроизводимых обновлений фиксируйте образ по @sha256 из IMAGE_DIGEST.txt."
           }
         }
       ]
@@ -267,23 +268,18 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
+  <span id="sr-status" class="sr-only" role="status" aria-live="polite"></span>
 
-  <!-- 1. Top Ecosystem Strip -->
+  <!-- 1. Top Release Metadata Strip -->
   <div class="ecosystem-strip">
     <div class="container ecosystem-inner">
       <div class="ecosystem-left">
-        <span class="eco-kicker" data-i18n="ecosystemStrip.label">Парный проект</span>
-        <a class="eco-link" data-eco-link="neoretroUrl" href="https://websanya.github.io/muos-neoretro/ru/" target="_blank" rel="noopener noreferrer">
-          <span data-i18n="ecosystemStrip.linkText">Тема NeoRetro для muOS</span>
-          <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
-            <path d="M5 11L11 5M6 5h5v5"/>
-          </svg>
-        </a>
+        <span class="eco-kicker">muOS Andromeda 2606.0+</span>
       </div>
-      <div class="ecosystem-badges" role="group" aria-label="Project metadata">
-        <span class="mono-pill" data-i18n="ecosystemStrip.releaseBadge">v1.3.0</span>
-        <span class="mono-pill" data-i18n="ecosystemStrip.licenseBadge">Лицензия MIT</span>
-        <span class="mono-pill pill-jade" data-i18n="ecosystemStrip.privacyBadge">Без облака</span>
+      <div class="ecosystem-badges" role="group" aria-label="Сведения о релизе">
+        <a class="mono-pill" href="https://github.com/websanya/muos-observer/releases/tag/v1.3.0" target="_blank" rel="noopener">v1.3.0</a>
+        <span class="mono-pill">Лицензия MIT</span>
+        <span class="mono-pill pill-jade">Локальный SQLite</span>
       </div>
     </div>
   </div>
@@ -291,7 +287,7 @@
   <!-- 2. Sticky Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="muos-observer home">
+      <a class="brand" href="#top" aria-label="На главную muos-observer">
         <span class="brand-mark" aria-hidden="true">
           <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
             <rect x="1" y="3" width="26" height="22" rx="3" fill="var(--hdr-bg)" stroke="var(--border)" stroke-width="2"/>
@@ -307,71 +303,73 @@
         <span class="brand-name">muos-observer</span>
       </a>
 
-      <nav class="main-nav" aria-label="Primary navigation">
-        <a href="#wrapped-demo" data-i18n="nav.links.wrapped">Превью</a>
-        <a href="#sleep-telemetry" data-i18n="nav.links.sleep">Сон и батарея</a>
-        <a href="#start" data-i18n="nav.links.start">Запуск</a>
-        <a href="#compare" data-i18n="nav.links.compare">Сравнение</a>
+      <nav class="main-nav" aria-label="Основная">
+        <a href="#wrapped-demo">Карточка</a>
+        <a href="#sleep-telemetry">Battery Lab</a>
+        <a href="#start">Запуск</a>
+        <a href="#stacks">Интеграции</a>
+        <a href="#compare">Сравнение</a>
       </nav>
 
       <div class="header-controls">
-        <nav class="segmented" aria-label="Language">
+        <nav class="segmented" aria-label="Язык">
           <a class="seg-btn" href="../" hreflang="en" lang="en">EN</a>
           <a class="seg-btn" href="./" aria-current="page">RU</a>
         </nav>
 
-        <div class="segmented theme-switch" role="group" aria-label="Theme">
+        <div class="segmented theme-switch" role="group" aria-label="Цветовая тема">
           <button type="button" class="seg-btn" data-theme-btn="system" aria-pressed="true" title="Система">
             <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
               <rect x="2" y="3" width="12" height="8" rx="1"/>
               <path d="M5 13h6M8 11v2"/>
             </svg>
-            <span class="seg-label" data-i18n="nav.themeOptions.system">Система</span>
+            <span class="seg-label">Система</span>
           </button>
           <button type="button" class="seg-btn" data-theme-btn="light" aria-pressed="false" title="Светлая">
             <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
               <circle cx="8" cy="8" r="3"/>
               <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/>
             </svg>
-            <span class="seg-label" data-i18n="nav.themeOptions.light">Светлая</span>
+            <span class="seg-label">Светлая</span>
           </button>
           <button type="button" class="seg-btn" data-theme-btn="dark" aria-pressed="false" title="Темная">
             <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
               <path d="M12.8 10.2A5.5 5.5 0 0 1 5.8 3.2a5.5 5.5 0 1 0 7 7Z"/>
             </svg>
-            <span class="seg-label" data-i18n="nav.themeOptions.dark">Темная</span>
+            <span class="seg-label">Темная</span>
           </button>
         </div>
 
-        <a class="btn btn-icon" data-eco-link="repoUrl" href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+        <a class="btn btn-icon" href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener" aria-label="GitHub">
           <svg class="icon-16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 0.5a7.5 7.5 0 0 0-2.37 14.62c.38.07.52-.16.52-.36v-1.27c-2.1.46-2.54-1.01-2.54-1.01-.34-.87-.84-1.1-.84-1.1-.69-.47.05-.46.05-.46.76.05 1.16.78 1.16.78.68 1.16 1.78.83 2.21.63.07-.49.27-.83.49-1.02-1.68-.19-3.44-.84-3.44-3.73 0-.82.3-1.5.78-2.03-.08-.19-.34-.96.07-2 0 0 .64-.2 2.09.78a7.2 7.2 0 0 1 3.8 0c1.45-.98 2.09-.78 2.09-.78.41 1.04.15 1.81.07 2 .49.53.78 1.21.78 2.03 0 2.9-1.76 3.54-3.45 3.73.28.24.52.71.52 1.43v2.12c0 .2.14.44.52.36A7.5 7.5 0 0 0 8 0.5Z"/>
           </svg>
-          <span class="gh-label" data-i18n="nav.githubLabel">GitHub</span>
+          <span class="gh-label">GitHub</span>
         </a>
       </div>
     </div>
   </header>
 
   <main id="main-content">
-    <!-- 3. Focused Hero + Interactive Wrapped Card -->
+    <!-- 3. Focused Hero + Interactive Summary Card -->
     <section id="top" class="section hero-section">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="kicker-pill" data-i18n="hero.kicker">muOS Andromeda 2606.0+, локальный сервер</p>
-          <h1 class="hero-title" data-i18n="hero.headline">muos-observer: статистика игр, итоговые карточки и контроль батареи для muOS.</h1>
-          <p class="hero-lead" data-i18n="hero.subhead">Локальный Go-сервис (бинарник 12 МБ или Docker) со встроенным SQLite для консолей на muOS (MustardOS) 2606.0 Andromeda+. Считает игровые сессии, подтягивает RetroAchievements, собирает итоговые карточки 1080x1350 (как Spotify Wrapped) и измеряет разряд батареи во сне (%/ч) без записи на microSD консоли.</p>
+          <p class="kicker-pill">Для портативок на muOS Andromeda 2606.0+</p>
+          <h1 class="hero-title">Сколько вы играли и как за ночь разрядилась консоль</h1>
+          <p class="hero-lead">История игр хранится в локальном SQLite на вашем компьютере, Raspberry Pi или NAS. Если консоль ночью пропала из сети, Battery Lab отличит подтвержденный сон от неизвестного перерыва. Можно собирать итоговые карточки 1080x1350, подтягивать RetroAchievements и отправлять датчики прямо в Home Assistant.</p>
 
-          <ul class="fact-chips" aria-label="Key technical specs">
-            <li class="fact-chip chip-jade" data-i18n="hero.facts.0">Обложки + RetroAchievements</li>
-            <li class="fact-chip" data-i18n="hero.facts.1">Без записи на microSD</li>
-            <li class="fact-chip" data-i18n="hero.facts.2">Бинарник 12 МБ или Docker</li>
+          <ul class="fact-chips" aria-label="Главные особенности">
+            <li class="fact-chip chip-jade">Battery Lab для ночного сна</li>
+            <li class="fact-chip">Home Assistant по MQTT</li>
+            <li class="fact-chip">Итоговые карточки + RetroAchievements</li>
+            <li class="fact-chip">Дома ничего ставить на консоль не нужно</li>
           </ul>
 
           <div class="cta-row">
-            <a href="#start" class="btn btn-primary" data-i18n="hero.ctaPrimary">Как запустить</a>
-            <a class="btn btn-secondary" data-eco-link="repoUrl" href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener noreferrer">
-              <span data-i18n="hero.ctaRepo">Открыть на GitHub</span>
+            <a href="#start" class="btn btn-primary">Подключить консоль</a>
+            <a class="btn btn-secondary" href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener">
+              <span>Открыть на GitHub</span>
               <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
                 <path d="M5 11L11 5M6 5h5v5"/>
               </svg>
@@ -379,120 +377,133 @@
           </div>
 
           <p class="hero-hint">
-            <span data-i18n="hero.demoHintPrefix">Нет консоли под рукой?</span>
-            <a href="#start" id="hero-demo-link" data-i18n="hero.demoHintLink">Попробуйте демо одной командой в Docker.</a>
+            <span>Нет консоли под рукой?</span>
+            <a href="#start" id="hero-demo-link">Попробуйте демо в Docker одной командой.</a>
           </p>
         </div>
 
-        <!-- Streamlined Interactive Gaming Wrapped Card -->
+        <!-- Streamlined Interactive Summary Card -->
         <aside id="wrapped-demo" class="hw-card wrapped-card" aria-labelledby="wrapped-heading">
           <div class="hw-bar">
             <div class="hw-bar-left">
               <span class="hw-led led-jade" aria-hidden="true"></span>
-              <span class="hw-bar-eyebrow" id="wrapped-heading" data-i18n="wrappedPlayground.eyebrow">Интерактивная карточка итогов</span>
+              <span class="hw-bar-eyebrow" id="wrapped-heading">Интерактивная итоговая карточка</span>
             </div>
-            <span class="hw-bar-tag">1080x1350 SVG</span>
+            <span class="hw-bar-tag">1080x1350 SVG/PNG</span>
           </div>
 
           <div class="hw-body">
-            <div class="wrapped-stage" id="wrapped-svg-stage" aria-live="polite">
-              <img src="../assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Пример итоговой карточки 1080x1350 из muos-observer для Anbernic RG40XX H с прогрессом RetroAchievements и расходом во сне" fetchpriority="high" decoding="async">
+            <div class="wrapped-stage" id="wrapped-svg-stage">
+              <img src="../assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Пример итоговой карточки 1080x1350 из muos-observer для Anbernic RG 40XX H с прогрессом RetroAchievements и расходом во сне" fetchpriority="high" decoding="async">
             </div>
+
+            <p class="wrapped-summary-line" id="wrapped-summary-line" aria-live="polite">Anbernic RG 40XX H, ALL TIME. 38.6h в 6 играх, лидер Metroid Fusion, расход во сне 0.37%/h.</p>
 
             <div class="playground-controls">
               <div class="control-group">
-                <span class="control-label" id="wrapped-style-label" data-i18n="wrappedPlayground.styleLabel">Стиль карточки</span>
+                <span class="control-label" id="wrapped-style-label">Стиль карточки</span>
                 <div class="segmented seg-wrap" role="group" aria-labelledby="wrapped-style-label">
-                  <button type="button" class="seg-btn" data-wrapped-theme="midnight" aria-pressed="true" data-i18n="wrappedPlayground.styles.midnight">NeoRetro Midnight</button>
-                  <button type="button" class="seg-btn" data-wrapped-theme="daylight" aria-pressed="false" data-i18n="wrappedPlayground.styles.daylight">NeoRetro Daylight</button>
-                  <button type="button" class="seg-btn" data-wrapped-theme="default" aria-pressed="false" data-i18n="wrappedPlayground.styles.default">Classic Dark</button>
+                  <button type="button" class="seg-btn" data-wrapped-theme="midnight" aria-pressed="true">NeoRetro Midnight</button>
+                  <button type="button" class="seg-btn" data-wrapped-theme="daylight" aria-pressed="false">NeoRetro Daylight</button>
+                  <button type="button" class="seg-btn" data-wrapped-theme="default" aria-pressed="false">Classic Dark</button>
                 </div>
               </div>
 
               <div class="control-group">
-                <span class="control-label" id="wrapped-period-label" data-i18n="wrappedPlayground.periodLabel">Период</span>
+                <span class="control-label" id="wrapped-period-label">Период</span>
                 <div class="segmented seg-wrap" role="group" aria-labelledby="wrapped-period-label">
-                  <button type="button" class="seg-btn" data-wrapped-period="all" aria-pressed="true" data-i18n="wrappedPlayground.periods.all">Все время</button>
-                  <button type="button" class="seg-btn" data-wrapped-period="year" aria-pressed="false" data-i18n="wrappedPlayground.periods.year">2026</button>
-                  <button type="button" class="seg-btn" data-wrapped-period="30d" aria-pressed="false" data-i18n="wrappedPlayground.periods.30d">30 дней</button>
+                  <button type="button" class="seg-btn" data-wrapped-period="all" aria-pressed="true">Все время</button>
+                  <button type="button" class="seg-btn" data-wrapped-period="year" aria-pressed="false">2026</button>
+                  <button type="button" class="seg-btn" data-wrapped-period="30d" aria-pressed="false">30 дней</button>
                 </div>
               </div>
 
               <div class="control-group">
-                <span class="control-label" id="wrapped-device-label" data-i18n="wrappedPlayground.deviceLabel">Консоль</span>
+                <span class="control-label" id="wrapped-device-label">Консоль</span>
                 <div class="segmented seg-wrap" role="group" aria-labelledby="wrapped-device-label">
-                  <button type="button" class="seg-btn" data-wrapped-device="rg40xxh" aria-pressed="true" data-i18n="wrappedPlayground.devices.rg40xxh">RG40XX H</button>
-                  <button type="button" class="seg-btn" data-wrapped-device="rg35xxsp" aria-pressed="false" data-i18n="wrappedPlayground.devices.rg35xxsp">RG35XX SP</button>
-                  <button type="button" class="seg-btn" data-wrapped-device="all" aria-pressed="false" data-i18n="wrappedPlayground.devices.all">Все</button>
+                  <button type="button" class="seg-btn" data-wrapped-device="rg40xxh" aria-pressed="true">RG 40XX H</button>
+                  <button type="button" class="seg-btn" data-wrapped-device="rg35xxsp" aria-pressed="false">RG 35XX SP (демо)</button>
+                  <button type="button" class="seg-btn" data-wrapped-device="all" aria-pressed="false">Все (демо)</button>
                 </div>
               </div>
             </div>
 
             <div class="wrapped-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-zoom-card" aria-label="Увеличить карточку">
+                <span>Крупнее</span>
+              </button>
               <button type="button" class="btn btn-primary btn-sm" id="btn-download-png">
                 <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
                   <path d="M8 2v8M4.5 7.5L8 11l3.5-3.5M2 13.5h12"/>
                 </svg>
-                <span data-i18n="wrappedPlayground.downloadPng">Скачать PNG, 1080x1350</span>
+                <span>Скачать PNG</span>
               </button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-download-svg">
                 <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
                   <path d="M8 2v8M4.5 7.5L8 11l3.5-3.5M2 13.5h12"/>
                 </svg>
-                <span data-i18n="wrappedPlayground.downloadSvg">SVG</span>
+                <span>SVG</span>
               </button>
             </div>
 
-            <p class="caption-note" id="wrapped-period-note" hidden data-i18n="wrappedPlayground.periodHistoryNote">За выбранный период считаются только сессии с датой. Старая суммарная статистика без истории сюда не попадает.</p>
-            <p class="caption-note muted" data-i18n="wrappedPlayground.syntheticNote">Тестовые данные в формате muos-observer v1.3.0.</p>
+            <p class="caption-note" id="wrapped-period-note" hidden>За выбранный период считаются только сессии с датой. Старая суммарная статистика без истории сюда не попадает.</p>
+            <p class="caption-note muted">Тестовые данные 2026 года в формате muos-observer v1.3.0. На живом железе проверена только Anbernic RG 40XX H.</p>
           </div>
         </aside>
       </div>
     </section>
 
-    <!-- 4. Three Core Capabilities (Including RetroAchievements) -->
+    <dialog id="wrapped-dialog" class="card-dialog" aria-labelledby="wrapped-dialog-title">
+      <div class="card-dialog-head">
+        <p class="card-dialog-title" id="wrapped-dialog-title">Просмотр итоговой карточки, 1080x1350</p>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-wrapped-dialog">Закрыть просмотр</button>
+      </div>
+      <div class="card-dialog-body" id="wrapped-dialog-stage"></div>
+    </dialog>
+
+    <!-- 4. Three Core Capabilities -->
     <section id="highlights" class="section highlights-section band-alt">
       <div class="container">
         <div class="highlights-grid">
           <article class="panel-card highlight-card">
-            <span class="mono-pill pill-accent" data-i18n="highlights.0.tag">Итоги + RA</span>
-            <h2 data-i18n="highlights.0.title">Карточки итогов, обложки и RetroAchievements</h2>
-            <p data-i18n="highlights.0.body">Строит итоговые карточки 1080x1350 за месяц, год или все время (в духе Spotify Wrapped), кеширует обложки игр и подтягивает прогресс RetroAchievements через Web API v1.</p>
+            <span class="mono-pill pill-jade">Battery Lab</span>
+            <h2>Подтвержденный сон вместо догадок</h2>
+            <p>После пробуждения разбирает каждый перерыв в сети на confirmed_sleep, probable_sleep, неизвестный перерыв, перезагрузку или зарядку и показывает границы точности при шаге батареи в 1%.</p>
           </article>
           <article class="panel-card highlight-card">
-            <span class="mono-pill pill-jade" data-i18n="highlights.1.tag">Режим сна</span>
-            <h2 data-i18n="highlights.1.title">Честные графики разряда батареи</h2>
-            <p data-i18n="highlights.1.body">Считает ночной расход во сне в %/ч с защитой от перезагрузок и зарядки. Пока консоль спит, график ставится на паузу вместо провала в 0%.</p>
+            <span class="mono-pill pill-cobalt">Home Assistant</span>
+            <h2>Датчики по MQTT из коробки</h2>
+            <p>Укажите свой MQTT-брокер в sinks.mqtt, и датчики появятся в Home Assistant сами. Пока консоль спит, текущие датчики переходят в unavailable, а последний расход во сне остается сохраненным.</p>
           </article>
           <article class="panel-card highlight-card">
-            <span class="mono-pill pill-cobalt" data-i18n="highlights.2.tag">Локально</span>
-            <h2 data-i18n="highlights.2.title">Один бинарник, без износа microSD</h2>
-            <p data-i18n="highlights.2.body">Запускается как статический бинарник на Go (12 МБ) или Docker-контейнер со встроенным SQLite. Читает состояние консоли только из RAM и не пишет на SD-карту.</p>
+            <span class="mono-pill pill-accent">Карточки + RA</span>
+            <h2>Итоговые карточки и RetroAchievements</h2>
+            <p>Собирает итоговые карточки 1080x1350 в SVG и PNG с обложками игр и счетчиками открытых, пройденных и закрытых на 100% наборов из RetroAchievements Web API v1.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- 5. Interactive Sleep Section -->
+    <!-- 5. Interactive Battery Lab Section -->
     <section id="sleep-telemetry" class="section">
       <div class="container sleep-grid">
         <div class="sleep-copy">
-          <p class="eyebrow" data-i18n="sleepPlayground.eyebrow">Режим сна и батарея</p>
-          <h2 class="section-title" data-i18n="sleepPlayground.title">Рассчитан на консоли, которые большую часть времени спят</h2>
-          <p class="section-subhead" data-i18n="sleepPlayground.subhead">Консоль отключает Wi-Fi при каждом нажатии кнопки питания. Переключите режим сна, чтобы увидеть, как muos-observer обходится без ложных тревог и провалов на графиках.</p>
+          <p class="eyebrow">Battery Lab</p>
+          <h2 class="section-title">Как менялся заряд за ночь без ложных провалов в 0%</h2>
+          <p class="section-subhead">Консоль отключает Wi-Fi сразу после нажатия кнопки питания. Переключите состояние от игры к потере сети и пробуждению, чтобы увидеть логику Battery Lab.</p>
 
           <div class="accent-stack">
             <article class="accent-card accent-jade">
-              <h3 data-i18n="sleepPlayground.points.0.title">Паузы на графиках вместо провалов в 0%</h3>
-              <p data-i18n="sleepPlayground.points.0.body">Пока консоль спит, Prometheus не отдает текущие метрики, а Zabbix отбрасывает пустые поля.</p>
+              <h3>Без обрыва в 0%, когда пропадает Wi-Fi</h3>
+              <p>Пока консоль не отвечает, muos-observer не отдает текущие метрики батареи и температуры в Prometheus и переводит живые датчики MQTT в unavailable.</p>
             </article>
             <article class="accent-card accent-gold">
-              <h3 data-i18n="sleepPlayground.points.1.title">Расчет разряда с проверкой условий</h3>
-              <p data-i18n="sleepPlayground.points.1.body">Исключает перезагрузки, зарядку и офлайн-игры перед записью расхода в %/ч.</p>
+              <h3>Оценка появляется после пробуждения, а не по таймауту</h3>
+              <p>Пропавший Wi-Fi сам по себе не доказывает сон. После возвращения в сеть Battery Lab проверяет uptime, часы, зарядку и сессии без сети, а затем считает %/ч с границами погрешности.</p>
             </article>
             <article class="accent-card accent-cobalt">
-              <h3 data-i18n="sleepPlayground.points.2.title">Защита плат без батарейки RTC</h3>
-              <p data-i18n="sleepPlayground.points.2.body">Переходит на монотонный uptime, если часы консоли отстают до синхронизации NTP.</p>
+              <h3>Работает на платах без часов реального времени</h3>
+              <p>Если системные часы консоли сбились до синхронизации по сети, расчет опирается на монотонный uptime и отмечает точность оценки.</p>
             </article>
           </div>
         </div>
@@ -501,74 +512,79 @@
           <div class="hw-bar">
             <div class="hw-bar-left">
               <span class="hw-led" id="sleep-led" aria-hidden="true"></span>
-              <span class="hw-bar-eyebrow" data-i18n="sleepPlayground.widget.title">Состояние консоли</span>
+              <span class="hw-bar-eyebrow">Симулятор состояний Battery Lab</span>
             </div>
-            <span class="status-pill" id="sleep-status-pill" data-i18n="sleepPlayground.widget.statusOnline">В сети</span>
+            <span class="status-pill" id="sleep-status-pill">В сети</span>
           </div>
 
           <div class="hw-body">
             <div class="sleep-toolbar">
-              <p class="device-meta" data-i18n="sleepPlayground.widget.deviceMeta">rg40xxh, Anbernic RG40XX H, muOS 2606.0</p>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-toggle-sleep" aria-pressed="false">
-                <svg class="icon-14" id="sleep-btn-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
-                  <path d="M12.5 10A5.2 5.2 0 0 1 6 3.5a5.2 5.2 0 1 0 6.5 6.5Z"/>
-                </svg>
-                <span id="sleep-btn-label" data-i18n="sleepPlayground.widget.toggleToSleep">Перевести в сон</span>
-              </button>
+              <p class="device-meta">rg40xxh, Anbernic RG 40XX H, muOS 2606.0</p>
+              <div class="segmented seg-wrap" role="group" aria-label="Состояние симулятора Battery Lab">
+                <button type="button" class="seg-btn" data-sleep-state="awake" aria-pressed="true">Игра</button>
+                <button type="button" class="seg-btn" data-sleep-state="offline" aria-pressed="false">Пропал Wi-Fi</button>
+                <button type="button" class="seg-btn" data-sleep-state="woke" aria-pressed="false">Проснулась</button>
+              </div>
             </div>
 
             <dl class="kv-grid" aria-live="polite">
               <div class="kv-item">
-                <dt data-i18n="sleepPlayground.widget.fields.battery">Батарея</dt>
-                <dd data-sleep-field="battery">84%, разряд</dd>
+                <dt>Батарея</dt>
+                <dd data-sleep-field="battery">81%, разряд</dd>
               </div>
               <div class="kv-item">
-                <dt data-i18n="sleepPlayground.widget.fields.socTemp">Температура SoC</dt>
-                <dd data-sleep-field="socTemp">49.8°C</dd>
+                <dt>Температура SoC</dt>
+                <dd data-sleep-field="socTemp">49,8 °C</dd>
               </div>
               <div class="kv-item">
-                <dt data-i18n="sleepPlayground.widget.fields.wifi">Сигнал Wi-Fi</dt>
-                <dd data-sleep-field="wifi">-42 дБм</dd>
+                <dt>Сигнал Wi-Fi</dt>
+                <dd data-sleep-field="wifi">-42 дБм</dd>
               </div>
               <div class="kv-item">
-                <dt data-i18n="sleepPlayground.widget.fields.sleepDrain">Разряд во сне</dt>
-                <dd data-sleep-field="sleepDrain">0.41%/ч</dd>
+                <dt>Оценка Battery Lab</dt>
+                <dd data-sleep-field="sleepDrain">Активная игра, 14,2 %/ч</dd>
               </div>
               <div class="kv-item kv-wide">
-                <dt data-i18n="sleepPlayground.widget.fields.nowPlaying">Сейчас запущено</dt>
+                <dt>Состояние</dt>
                 <dd data-sleep-field="nowPlaying">Metroid Fusion, эмулятор mgba</dd>
               </div>
             </dl>
 
             <div class="subpanel">
               <div class="subpanel-head">
-                <span class="subpanel-title" data-i18n="sleepPlayground.widget.sparklineTitle">Уровень батареи за 12 часов</span>
-                <span class="mono-tag" id="sparkline-badge">84%</span>
+                <span class="subpanel-title">Заряд батареи за последние 12 часов</span>
+                <span class="mono-tag" id="sparkline-badge">81% в сети</span>
               </div>
               <div id="sparkline-container" class="sparkline-wrap"></div>
-              <p class="caption-note" id="sparkline-caption" data-i18n="sleepPlayground.widget.sparklineAwakeCaption">Активная телеметрия: заряд 84%, опрос каждые 20 секунд.</p>
+              <div class="sparkline-axis" aria-hidden="true">
+                <span>-12ч</span>
+                <span>-8ч</span>
+                <span>-3ч</span>
+                <span>сейчас</span>
+              </div>
+              <p class="caption-note" id="sparkline-caption">Опрос каждые 20 секунд во время игры. Заряд снизился с 94% до 81%.</p>
             </div>
 
             <details class="inline-details">
               <summary>
-                <span data-i18n="sleepPlayground.widget.metricsSummary">Показать сырой вывод GET /metrics</span>
-                <span class="mono-tag" id="metrics-count-tag">13 серий</span>
+                <span>Показать сырой вывод GET /metrics</span>
+                <span class="mono-tag" id="metrics-count-tag">13 строк</span>
               </summary>
               <div class="inline-details-body">
-                <pre class="metrics-code"><code id="metrics-output"><span class="prom-line">muos_observer_up 1</span>
+                <pre class="metrics-code" tabindex="0"><code id="metrics-output"><span class="prom-line">muos_observer_up 1</span>
 <span class="prom-line">muos_observer_info{version=&quot;1.3.0&quot;} 1</span>
 <span class="prom-line">muos_device_online{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
 <span class="prom-line">muos_device_valid{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
 <span class="prom-line">muos_device_source_clock_valid{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
-<span class="prom-line">muos_device_last_seen_timestamp_seconds{device=&quot;rg40xxh&quot;} 1796376786</span>
+<span class="prom-line">muos_device_last_seen_timestamp_seconds{device=&quot;rg40xxh&quot;} 1797240000</span>
 <span class="prom-line">muos_device_site_info{device=&quot;rg40xxh&quot;,site=&quot;home&quot;} 1</span>
 <span class="prom-line prom-volatile">muos_device_playing{device=&quot;rg40xxh&quot;} 1</span>
-<span class="prom-line prom-volatile">muos_battery_percent{device=&quot;rg40xxh&quot;} 84</span>
+<span class="prom-line prom-volatile">muos_battery_percent{device=&quot;rg40xxh&quot;} 81</span>
 <span class="prom-line prom-volatile">muos_battery_charging{device=&quot;rg40xxh&quot;} 0</span>
 <span class="prom-line prom-volatile">muos_runtime_cpu_temp_celsius{device=&quot;rg40xxh&quot;} 49.8</span>
 <span class="prom-line prom-volatile">muos_network_wifi_signal_dbm{device=&quot;rg40xxh&quot;} -42</span>
-<span class="prom-line prom-volatile">muos_analytics_sleep_drain_rate_pct_per_hour{device=&quot;rg40xxh&quot;} 0.41</span></code></pre>
-                <p class="caption-note" id="metrics-annotation" data-i18n="sleepPlayground.widget.metricsAwakeAnnotation">Консоль в сети, данные актуальны. Экспортируются все метрики железа.</p>
+<span class="prom-line prom-volatile">muos_analytics_play_drain_rate_pct_per_hour{device=&quot;rg40xxh&quot;} 14.2</span></code></pre>
+                <p class="caption-note" id="metrics-annotation">Консоль в сети, данные актуальны. Экспортируются все метрики железа.</p>
               </div>
             </details>
           </div>
@@ -576,13 +592,13 @@
       </div>
     </section>
 
-    <!-- 6. Simple 2-Step Start -->
+    <!-- 6. Setup Flow (All panels pre-rendered) -->
     <section id="start" class="section band-alt">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow" data-i18n="start.eyebrow">Быстрый старт</p>
-          <h2 class="section-title" data-i18n="start.title">Запуск за два шага</h2>
-          <p class="section-subhead" data-i18n="start.subhead">Сначала можно открыть временное демо на тестовых данных, а затем за пару минут подключить реальную консоль на muOS.</p>
+          <p class="eyebrow">Запуск</p>
+          <h2 class="section-title">Попробуйте демо или подключите свою консоль</h2>
+          <p class="section-subhead">Можно открыть временное демо без консоли или сразу пройти рабочий запуск по шагам через init, doctor и run.</p>
         </div>
 
         <div class="start-steps">
@@ -590,37 +606,120 @@
             <div class="start-card-head">
               <div class="start-card-title-wrap">
                 <span class="step-num">01</span>
-                <h3 class="card-title" data-i18n="start.step1.title">Запустите muos-observer на ПК, Raspberry Pi или NAS</h3>
+                <h3 class="card-title">Создайте конфиг и запустите muos-observer</h3>
               </div>
-              <div class="mode-tabs" role="tablist" aria-label="Server run mode">
-                <button type="button" class="mode-tab" role="tab" id="tab-run-demo" aria-selected="true" aria-controls="run-panel" data-run-tab="demo" data-i18n="start.step1.tabs.demo.label">Демо (без консоли)</button>
-                <button type="button" class="mode-tab" role="tab" id="tab-run-real" aria-selected="false" aria-controls="run-panel" tabindex="-1" data-run-tab="real" data-i18n="start.step1.tabs.real.label">Для своей консоли</button>
+              <div class="mode-tabs" role="tablist" aria-label="Способ запуска">
+                <button type="button" class="mode-tab" role="tab" id="tab-run-docker" aria-selected="true" aria-controls="run-panel-docker" data-run-tab="docker">Docker (рекомендую)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-native" aria-selected="false" aria-controls="run-panel-native" tabindex="-1" data-run-tab="native">Бинарник (Linux / macOS)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-demo" aria-selected="false" aria-controls="run-panel-demo" tabindex="-1" data-run-tab="demo">Демо (без консоли)</button>
               </div>
             </div>
-
-            <div class="start-panel-grid" id="run-panel" role="tabpanel" aria-labelledby="tab-run-demo">
+            <div class="start-panel-grid" id="run-panel-docker" role="tabpanel" aria-labelledby="tab-run-docker" data-run-panel="docker">
               <div class="start-panel-copy">
-                <p class="card-summary" id="run-summary">Поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements. Конфиг и консоль не нужны, остановка по Ctrl+C.</p>
-                <ul class="bullet-list" id="run-bullets">
-                  <li>Открывается локально на порту 9477 и не сохраняет тестовые данные на диск.</li>
-                  <li>Можно покликать Web UI, конструктор итоговых карточек и /metrics до настройки YAML.</li>
-                  <li>Никаких изменений в системе и на самой консоли.</li>
+                <p class="card-summary">Создает каталоги ./config и ./state, генерирует config.yaml по опросу консоли, проверяет все командой doctor и запускает контейнер на http://127.0.0.1:9477/.</p>
+                <ul class="bullet-list">
+                  <li>Сначала выполните init, чтобы ./config/config.yaml появился до старта контейнера.</li>
+                  <li>Монтируйте каталог ./config целиком в режиме только чтения, чтобы контейнер видел файлы токенов и ключей.</li>
+                  <li>Храните ./state на локальном диске (не на NFS или SMB). Встроенный HEALTHCHECK контейнера сам вызывает muos-observer healthcheck.</li>
                 </ul>
               </div>
-
               <div class="terminal-card">
                 <div class="terminal-header">
-                  <span class="terminal-title" id="run-snippet-label">Запуск демо в памяти</span>
-                  <button type="button" class="btn-copy" id="run-copy-btn" data-copy-key="heroDemo">
-                    <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
-                      <rect x="5" y="5" width="9" height="9" rx="1"/>
-                      <path d="M3 11H2V2h9v1"/>
-                    </svg>
-                    <span class="copy-label" data-i18n="hero.copyButton">Копировать</span>
-                  </button>
+                  <span class="terminal-title">Генерация конфига, проверка doctor и запуск в Docker</span>
+                  <button type="button" class="btn-copy" data-copy-key="setupDocker">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
                 </div>
-                <pre class="terminal-code"><code id="run-code">docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.3.0 demo</code></pre>
-                <p class="terminal-note" id="run-note">Откроются дашборд на /, итоговые карточки на /wrapped и метрики Prometheus на /metrics.</p>
+                <pre class="terminal-code" tabindex="0"><code>mkdir -p ./config ./state
+
+# 1. Generate config.yaml from your handheld (Web Dashboard ON)
+docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
+  -v &quot;$PWD/config:/out&quot; \
+  ghcr.io/websanya/muos-observer:1.3.0 init \
+  -url http://192.168.1.50 \
+  -sqlite /var/lib/muos-observer/state.db \
+  -out /out/config.yaml
+
+# 2. Run live diagnostics before starting the daemon
+docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
+  -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
+  -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
+  ghcr.io/websanya/muos-observer:1.3.0 doctor \
+  -config /etc/muos-observer/config.yaml
+
+# 3. Start muos-observer with persistent SQLite
+docker run -d --name muos-observer \
+  --user &quot;$(id -u):$(id -g)&quot; \
+  -p 127.0.0.1:9477:9477 \
+  -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
+  -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
+  ghcr.io/websanya/muos-observer:1.3.0</code></pre>
+                <p class="terminal-note">После старта откройте http://127.0.0.1:9477/ (Web UI), /wrapped (карточки) и /api/v1/battery-lab (разбор сна). Как шаблон можно взять configs/quickstart.yaml.</p>
+              </div>
+            </div>
+            <div class="start-panel-grid" id="run-panel-native" role="tabpanel" aria-labelledby="tab-run-native" data-run-panel="native" hidden>
+              <div class="start-panel-copy">
+                <p class="card-summary">Скачайте архив около 7 МБ под Linux (amd64/arm64) или macOS (arm64) из GitHub Releases. Во всех командах используется один путь ./config/config.yaml.</p>
+                <ul class="bullet-list">
+                  <li>Не требует установленного Go, CGO и отдельной базы данных.</li>
+                  <li>Команда init сама считывает серийник и MAC из Web Dashboard и пишет готовый конфиг.</li>
+                  <li>Команда doctor проверяет запись в SQLite, порт, расхождение часов и единицы температуры SoC.</li>
+                </ul>
+              </div>
+              <div class="terminal-card">
+                <div class="terminal-header">
+                  <span class="terminal-title">Команды init, doctor и run для бинарника</span>
+                  <button type="button" class="btn-copy" data-copy-key="setupNative">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
+                </div>
+                <pre class="terminal-code" tabindex="0"><code>mkdir -p ./config ./state
+
+# 1. Probe handheld and write ./config/config.yaml
+muos-observer init \
+  -url http://192.168.1.50 \
+  -sqlite ./state/state.db \
+  -out ./config/config.yaml
+
+# 2. Check handheld, database, clock, and temperature units
+muos-observer doctor -config ./config/config.yaml
+
+# 3. Start the server (UI opens on http://127.0.0.1:9477/)
+muos-observer run -config ./config/config.yaml</code></pre>
+                <p class="terminal-note">По умолчанию слушает 127.0.0.1:9477. Если до этого запускали демо, остановите его, чтобы освободить порт 9477.</p>
+              </div>
+            </div>
+            <div class="start-panel-grid" id="run-panel-demo" role="tabpanel" aria-labelledby="tab-run-demo" data-run-panel="demo" hidden>
+              <div class="start-panel-copy">
+                <p class="card-summary">Поднимает временный сервер в оперативной памяти с тестовыми данными, обложками, историей Battery Lab и RetroAchievements. Остановка по Ctrl+C.</p>
+                <ul class="bullet-list">
+                  <li>Открывается по адресу http://127.0.0.1:9477/ без файла конфигурации и без консоли.</li>
+                  <li>Тестовые данные стираются при выходе и не создают базу SQLite (Docker лишь один раз скачает образ).</li>
+                  <li>Перед запуском реального экземпляра остановите демо-контейнер, чтобы освободить порт 9477.</li>
+                </ul>
+              </div>
+              <div class="terminal-card">
+                <div class="terminal-header">
+                  <span class="terminal-title">Запуск демо в Docker</span>
+                  <button type="button" class="btn-copy" data-copy-key="heroDemo">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
+                </div>
+                <pre class="terminal-code" tabindex="0"><code>docker run --rm -p 127.0.0.1:9477:9477 \
+  ghcr.io/websanya/muos-observer:1.3.0 demo</code></pre>
+                <p class="terminal-note">Откройте http://127.0.0.1:9477/ (дашборд), /wrapped (карточки) и /metrics (Prometheus).</p>
               </div>
             </div>
           </div>
@@ -629,115 +728,308 @@
             <div class="start-card-head">
               <div class="start-card-title-wrap">
                 <span class="step-num">02</span>
-                <h3 class="card-title" data-i18n="start.step2.title">Подключите консоль на muOS</h3>
+                <h3 class="card-title">Выберите способ подключения консоли</h3>
               </div>
-              <div class="mode-tabs" role="tablist" aria-label="Handheld connection mode">
-                <button type="button" class="mode-tab" role="tab" id="tab-connect-lan" aria-selected="true" aria-controls="connect-panel" data-connect-tab="lan" data-i18n="start.step2.tabs.lan.label">Домашний Wi-Fi (проще)</button>
-                <button type="button" class="mode-tab" role="tab" id="tab-connect-push" aria-selected="false" aria-controls="connect-panel" tabindex="-1" data-connect-tab="push" data-i18n="start.step2.tabs.push.label">HTTPS-пуш в поездках (.muxzip)</button>
+              <div class="mode-tabs" role="tablist" aria-label="Подключение консоли">
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-lan" aria-selected="true" aria-controls="connect-panel-lan" data-connect-tab="lan">Домашний Wi-Fi (ничего на консоль)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-connect-push" aria-selected="false" aria-controls="connect-panel-push" tabindex="-1" data-connect-tab="push">HTTPS-пуш в поездках (.muxzip)</button>
               </div>
             </div>
-
-            <div class="start-panel-grid" id="connect-panel" role="tabpanel" aria-labelledby="tab-connect-lan">
+            <div class="start-panel-grid" id="connect-panel-lan" role="tabpanel" aria-labelledby="tab-connect-lan" data-connect-panel="lan">
               <div class="start-panel-copy">
-                <p class="card-summary" id="connect-summary">Дома muos-observer сам опрашивает встроенный Web Dashboard в muOS по локальной сети. На саму консоль ничего ставить не нужно.</p>
-                <ul class="bullet-list" id="connect-bullets">
-                  <li>Включите Web Dashboard в настройках muOS.</li>
-                  <li>Запустите muos-observer init -url http://192.168.1.50 (или скопируйте configs/quickstart.yaml), чтобы считать serial/MAC и создать готовый config.yaml.</li>
-                  <li>Проверьте доступность, identity, расхождение часов и единицы температуры командой muos-observer doctor -config config.yaml.</li>
+                <p class="card-summary">Дома muos-observer сам опрашивает встроенный Web Dashboard в muOS по локальной сети. На саму консоль ничего ставить не нужно, и на карту памяти ничего не пишется.</p>
+                <ul class="bullet-list">
+                  <li>Включите Web Dashboard в настройках muOS (Configuration -&gt; Services).</li>
+                  <li>История хранится на вашем компьютере. Синхронизация с RetroAchievements включается по желанию и требует ключ Web API этого сервиса.</li>
+                  <li>Проверить состояние сервиса можно командой muos-observer healthcheck или повторным запуском doctor.</li>
                 </ul>
-                <div class="security-callout" id="connect-security-note" hidden>
+              </div>
+              <div class="terminal-card">
+                <div class="terminal-header">
+                  <span class="terminal-title">Проверка живого сервиса и связи с консолью</span>
+                  <button type="button" class="btn-copy" data-copy-key="lanVerify">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
+                </div>
+                <pre class="terminal-code" tabindex="0"><code># Verify healthcheck endpoint once muos-observer is running
+muos-observer healthcheck -url http://127.0.0.1:9477/healthz
+
+# Or re-run full live diagnostics via Docker
+docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
+  -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
+  -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
+  ghcr.io/websanya/muos-observer:1.3.0 doctor \
+  -config /etc/muos-observer/config.yaml</code></pre>
+                <p class="terminal-note">Никакого SSH и фоновых скриптов на консоли. Работает с одной и двумя картами SD.</p>
+              </div>
+            </div>
+            <div class="start-panel-grid" id="connect-panel-push" role="tabpanel" aria-labelledby="tab-connect-push" data-connect-panel="push" hidden>
+              <div class="start-panel-copy">
+                <p class="card-summary">В поездках без VPN консоль сама шлет сжатые пакеты около 1 КБ по HTTPS (порт 443) через ваш Nginx или Caddy. Архив ставится один раз через Archive Manager.</p>
+                <ul class="bullet-list">
+                  <li>Включите push.enabled и sinks.http.ingest.enabled в config.yaml и задайте отдельный sinks.http.ingest.listen (например 127.0.0.1:9478), чтобы прокси не открывал наружу / и /api/v1/*.</li>
+                  <li>Скопируйте .muxzip в SD1/ARCHIVE/ или SD2/ARCHIVE/, установите через Archive Manager и сразу удалите архив с карты.</li>
+                  <li>Включите Web Dashboard и User Init Scripts в настройках muOS и перезагрузите консоль. Временные пакеты хранятся только в /tmp (в RAM).</li>
+                </ul>
+                <div class="security-callout">
                   <svg class="icon-16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
                     <rect x="3" y="7" width="10" height="7" rx="1"/>
                     <path d="M5 7V5a3 3 0 0 1 6 0v2"/>
                   </svg>
-                  <p data-i18n="start.step2.muxzipSecurityNote">Безопасность: внутри .muxzip лежит персональный Bearer-токен (FAT/exFAT на SD-карте не хранит права 0600). Удалите файл из ARCHIVE/ сразу после установки и никогда не прикладывайте к багрепортам.</p>
+                  <p>В архиве .muxzip лежит токен вашей консоли, а SD-карты с FAT/exFAT не хранят права 0600. Удалите архив из ARCHIVE/ сразу после установки и не прикладывайте его к отчету об ошибке. Если файл попал в чужие руки, обновите token_file, перезапустите сервис и установите новый архив.</p>
                 </div>
               </div>
-
               <div class="terminal-card">
                 <div class="terminal-header">
-                  <span class="terminal-title" id="connect-snippet-label">Генерация config.yaml по живому опросу консоли</span>
-                  <button type="button" class="btn-copy" id="connect-copy-btn" data-copy-key="lanProbe">
-                    <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
-                      <rect x="5" y="5" width="9" height="9" rx="1"/>
-                      <path d="M3 11H2V2h9v1"/>
-                    </svg>
-                    <span class="copy-label" data-i18n="hero.copyButton">Копировать</span>
-                  </button>
+                  <span class="terminal-title">Сборка приватного архива .muxzip (бинарник или Docker)</span>
+                  <button type="button" class="btn-copy" data-copy-key="packMuxzip">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
                 </div>
-                <pre class="terminal-code"><code id="connect-code">muos-observer init -url http://192.168.1.50 -out ./config/config.yaml</code></pre>
-                <p class="terminal-note" id="connect-note">Или через Docker: docker run --rm --user &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD/config:/out&quot; ghcr.io/websanya/muos-observer:1.3.0 init -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml.</p>
+                <pre class="terminal-code" tabindex="0"><code># Native binary
+muos-observer pack-muxzip \
+  -config ./config/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out ./out/muos-observer-rg40xxh.muxzip
+
+# Or via Docker
+mkdir -p ./out
+docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
+  -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
+  -v &quot;$PWD/out:/out&quot; \
+  ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip \
+  -config /etc/muos-observer/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out /out/muos-observer-rg40xxh.muxzip</code></pre>
+                <p class="terminal-note">Замените https://muos.example.com на адрес вашего обратного прокси. Не публикуйте и не коммитьте готовый .muxzip.</p>
               </div>
             </div>
           </div>
         </div>
 
-        <details class="advanced-drawer" id="stacks">
+        <details class="advanced-drawer" id="stacks" open>
           <summary>
             <span class="drawer-summary-copy">
-              <span class="drawer-title" data-i18n="stacks.drawerTitle">Уже используете Prometheus, Grafana, Zabbix или Loki?</span>
-              <span class="drawer-sub" data-i18n="stacks.drawerSub">Откройте готовые пресеты Docker Compose, дашборды и фрагменты конфига.</span>
+              <span class="drawer-title">Home Assistant, Prometheus, Grafana, Zabbix или Loki</span>
+              <span class="drawer-sub">Готовые фрагменты конфига и пресеты Docker Compose. Встроенный Web UI работает и без них.</span>
             </span>
             <span class="faq-toggle-icon" aria-hidden="true"></span>
           </summary>
           <div class="drawer-body">
-            <div class="stack-tabs" role="tablist" aria-label="Monitoring presets">
-              <button type="button" class="stack-tab" role="tab" id="tab-prometheus" aria-selected="true" aria-controls="stack-panel" data-stack-tab="prometheus">
-                <span class="tab-audience" data-i18n="stacks.tabs.0.audience">Домашняя лаборатория</span>
-                <span class="tab-label" data-i18n="stacks.tabs.0.label">Prometheus и Grafana</span>
+            <div class="stack-tabs" role="tablist" aria-label="Интеграции и мониторинг">
+              <button type="button" class="stack-tab" role="tab" id="tab-ha" aria-selected="true" aria-controls="stack-panel-ha" data-stack-tab="ha">
+                <span class="tab-audience">Умный дом</span>
+                <span class="tab-label">Home Assistant (MQTT)</span>
               </button>
-              <button type="button" class="stack-tab" role="tab" id="tab-zabbix" aria-selected="false" aria-controls="stack-panel" tabindex="-1" data-stack-tab="zabbix">
-                <span class="tab-audience" data-i18n="stacks.tabs.1.audience">Полный мониторинг</span>
-                <span class="tab-label" data-i18n="stacks.tabs.1.label">Zabbix и Loki</span>
+              <button type="button" class="stack-tab" role="tab" id="tab-prometheus" aria-selected="false" aria-controls="stack-panel-prometheus" tabindex="-1" data-stack-tab="prometheus">
+                <span class="tab-audience">Метрики</span>
+                <span class="tab-label">Prometheus и Grafana</span>
               </button>
-              <button type="button" class="stack-tab" role="tab" id="tab-pushloki" aria-selected="false" aria-controls="stack-panel" tabindex="-1" data-stack-tab="pushloki">
-                <span class="tab-audience" data-i18n="stacks.tabs.2.audience">Поездки и Docker</span>
-                <span class="tab-label" data-i18n="stacks.tabs.2.label">Прямой Loki и HTTPS-пуш</span>
+              <button type="button" class="stack-tab" role="tab" id="tab-zabbix" aria-selected="false" aria-controls="stack-panel-zabbix" tabindex="-1" data-stack-tab="zabbix">
+                <span class="tab-audience">Полный мониторинг</span>
+                <span class="tab-label">Zabbix и Loki</span>
+              </button>
+              <button type="button" class="stack-tab" role="tab" id="tab-pushloki" aria-selected="false" aria-controls="stack-panel-pushloki" tabindex="-1" data-stack-tab="pushloki">
+                <span class="tab-audience">Поездки за прокси</span>
+                <span class="tab-label">Раздельный ingest и Loki</span>
               </button>
             </div>
-
-            <div class="hw-card stack-panel" id="stack-panel" role="tabpanel" aria-labelledby="tab-prometheus">
+            <div class="hw-card stack-panel" id="stack-panel-ha" role="tabpanel" aria-labelledby="tab-ha" data-stack-panel="ha">
               <div class="hw-bar">
                 <div class="hw-bar-left">
                   <span class="hw-led led-cobalt" aria-hidden="true"></span>
-                  <span class="hw-bar-eyebrow" id="stack-audience">Домашняя лаборатория</span>
+                  <span class="hw-bar-eyebrow">Умный дом</span>
                 </div>
-                <span class="hw-bar-tag" id="stack-preset-note">presets/grafana-prometheus-docker/</span>
+                <span class="hw-bar-tag">configs/muos-observer.example.yaml</span>
               </div>
               <div class="hw-body stack-panel-grid">
                 <div class="stack-details">
-                  <h3 class="card-title" id="stack-title">Метрики Prometheus на /metrics и дашборд Grafana</h3>
-                  <p class="card-summary" id="stack-summary">Prometheus собирает метрики батареи, температуры, накопителей и времени в играх, а плагин Infinity берет топ игр из /api/v1/wrapped.</p>
-                  <ul class="bullet-list" id="stack-bullets">
-                    <li>Стек Docker Compose из трех контейнеров: Prometheus, Grafana OSS 12.4 и плагин Infinity.</li>
-                    <li>Шаблон grafana-prometheus-only.json импортируется без доработок.</li>
-                    <li>Названия игр, IP-адреса, имена хостов и Wi-Fi SSID не попадают в лейблы метрик.</li>
+                  <h3 class="card-title">Автообнаружение датчиков по MQTT 3.1.1 без зависимостей</h3>
+                  <p class="card-summary">Если у вас уже есть MQTT-брокер, включите sinks.mqtt. При активном MQTT Discovery датчики батареи, разряда во сне, температуры и присутствия появятся в Home Assistant автоматически.</p>
+                  <ul class="bullet-list">
+                    <li>Связка LWT и expire_after переводит текущие датчики в unavailable во время сна, но сохраняет последний измеренный ночной разряд.</li>
+                    <li>Опция publish_game_title по умолчанию выключена, чтобы названия запущенных ROM не уходили в брокер.</li>
+                    <li>Поддерживаются tcp:// и tls:// с чтением пароля из password_file или password_env.</li>
                   </ul>
                 </div>
-
-                <div class="terminal-card stack-terminal">
-                  <div class="terminal-header">
-                    <span class="terminal-title" id="stack-snippet-label">Конфиг и стек Docker Compose</span>
-                    <button type="button" class="btn-copy" id="stack-copy-btn" data-copy-key="stackPrometheus">
+                  <div class="terminal-card stack-terminal">
+                    <div class="terminal-header">
+                      <span class="terminal-title">Добавьте sinks.mqtt в config.yaml</span>
+                      <button type="button" class="btn-copy" data-copy-key="stackHa">
                       <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
                         <rect x="5" y="5" width="9" height="9" rx="1"/>
                         <path d="M3 11H2V2h9v1"/>
                       </svg>
-                      <span class="copy-label" data-i18n="hero.copyButton">Копировать</span>
+                      <span class="copy-label">Копировать</span>
                     </button>
+                    </div>
+                    <pre class="terminal-code" tabindex="0"><code>sinks:
+  mqtt:
+    enabled: true
+    broker: tcp://127.0.0.1:1883
+    client_id: muos-observer
+    discovery_prefix: homeassistant
+    topic_prefix: muos_observer
+    expire_after: 5m
+    publish_game_title: false</code></pre>
                   </div>
-                  <pre class="terminal-code"><code id="stack-code">sinks:
+              </div>
+            </div>
+            <div class="hw-card stack-panel" id="stack-panel-prometheus" role="tabpanel" aria-labelledby="tab-prometheus" data-stack-panel="prometheus" hidden>
+              <div class="hw-bar">
+                <div class="hw-bar-left">
+                  <span class="hw-led led-cobalt" aria-hidden="true"></span>
+                  <span class="hw-bar-eyebrow">Метрики</span>
+                </div>
+                <span class="hw-bar-tag">presets/grafana-prometheus-docker/</span>
+              </div>
+              <div class="hw-body stack-panel-grid">
+                <div class="stack-details">
+                  <h3 class="card-title">Метрики Prometheus на /metrics и дашборд Grafana</h3>
+                  <p class="card-summary">Prometheus собирает метрики батареи, температуры, накопителей и времени в играх, а плагин Infinity берет топ игр из /api/v1/wrapped.</p>
+                  <ul class="bullet-list">
+                    <li>Готовый стек Docker Compose с Prometheus и Grafana OSS 12.4 с предустановленным плагином Infinity.</li>
+                    <li>Шаблон grafana-prometheus-only.json импортируется без доработок. Держите порт 9477 на 127.0.0.1 или в домашней сети (во встроенном UI нет авторизации).</li>
+                    <li>Названия игр, IP-адреса, имена хостов и Wi-Fi SSID не попадают в лейблы метрик.</li>
+                  </ul>
+                </div>
+                <div class="dual-snippets">
+                  <div class="terminal-card stack-terminal">
+                    <div class="terminal-header">
+                      <span class="terminal-title">1. Включите /metrics в config.yaml</span>
+                      <button type="button" class="btn-copy" data-copy-key="stackPrometheusYaml">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
+                    </div>
+                    <pre class="terminal-code" tabindex="0"><code>sinks:
   http:
     enabled: true
-    listen: 0.0.0.0:9477
+    # Keep loopback on host; Docker sets MUOS_OBSERVER_LISTEN=0.0.0.0:9477.
+    listen: 127.0.0.1:9477
     api:
       enabled: true
     metrics:
-      enabled: true
-
-# Start full Compose stack:
-docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</code></pre>
+      enabled: true</code></pre>
+                  </div>
+                  <div class="terminal-card stack-terminal">
+                    <div class="terminal-header">
+                      <span class="terminal-title">2. Запустите стек Docker Compose</span>
+                      <button type="button" class="btn-copy" data-copy-key="stackPrometheusCompose">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
+                    </div>
+                    <pre class="terminal-code" tabindex="0"><code>docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</code></pre>
+                  </div>
                 </div>
+              </div>
+            </div>
+            <div class="hw-card stack-panel" id="stack-panel-zabbix" role="tabpanel" aria-labelledby="tab-zabbix" data-stack-panel="zabbix" hidden>
+              <div class="hw-bar">
+                <div class="hw-bar-left">
+                  <span class="hw-led led-cobalt" aria-hidden="true"></span>
+                  <span class="hw-bar-eyebrow">Полный мониторинг</span>
+                </div>
+                <span class="hw-bar-tag">presets/zabbix-alloy-systemd/</span>
+              </div>
+              <div class="hw-body stack-panel-grid">
+                <div class="stack-details">
+                  <h3 class="card-title">Обнаружение устройств в Zabbix Agent 2 и события через Alloy</h3>
+                  <p class="card-summary">Атомарный снимок muos.json для Zabbix 7 и 8 работает в паре с журналом JSONL (права 0640, с поддержкой logrotate), который Grafana Alloy передает в Loki.</p>
+                  <ul class="bullet-list">
+                    <li>Шаблон zabbix-template-muos-observer.yaml содержит правила отбрасывания пустых значений.</li>
+                    <li>Пишет структурированные события выхода в сеть, перехода в офлайн, смены локации, запуска игр и разряда во сне.</li>
+                    <li>Дашборд grafana-muos-observer.json объединяет данные из Zabbix, Loki и Infinity.</li>
+                  </ul>
+                </div>
+                  <div class="terminal-card stack-terminal">
+                    <div class="terminal-header">
+                      <span class="terminal-title">Файловые приемники в config.yaml</span>
+                      <button type="button" class="btn-copy" data-copy-key="stackZabbix">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
+                    </div>
+                    <pre class="terminal-code" tabindex="0"><code>sinks:
+  file_snapshot:
+    enabled: true
+    path: /var/lib/zabbix-fleet/muos.json
+    mode: &quot;0644&quot;
+  jsonl_events:
+    enabled: true
+    path: /var/log/muos-observer/events.jsonl
+    mode: &quot;0640&quot;</code></pre>
+                  </div>
+              </div>
+            </div>
+            <div class="hw-card stack-panel" id="stack-panel-pushloki" role="tabpanel" aria-labelledby="tab-pushloki" data-stack-panel="pushloki" hidden>
+              <div class="hw-bar">
+                <div class="hw-bar-left">
+                  <span class="hw-led led-cobalt" aria-hidden="true"></span>
+                  <span class="hw-bar-eyebrow">Поездки за прокси</span>
+                </div>
+                <span class="hw-bar-tag">docs/HTTPS-PUSH.ru.md</span>
+              </div>
+              <div class="hw-body stack-panel-grid">
+                <div class="stack-details">
+                  <h3 class="card-title">Отдельный порт приема пушей и прямая отправка в Loki</h3>
+                  <p class="card-summary">Вынесите sinks.http.ingest.listen на отдельный порт за Nginx или Caddy, чтобы наружу смотрел только POST /api/v1/ingest/{device_id}, а веб-интерфейс оставался только дома.</p>
+                  <ul class="bullet-list">
+                    <li>Изолирует /api/v1/ingest/* на отдельном адресе (например 127.0.0.1:9478; в Docker при необходимости пробросьте второй -p).</li>
+                    <li>Автоматически определяет дом, офис или мобильную точку по шлюзу site_by_gateway.</li>
+                    <li>Отправляет сжатые события напрямую в Loki без Grafana Alloy.</li>
+                  </ul>
+                </div>
+                  <div class="terminal-card stack-terminal">
+                    <div class="terminal-header">
+                      <span class="terminal-title">Раздельный ingest.listen и loki_http</span>
+                      <button type="button" class="btn-copy" data-copy-key="stackPushLoki">
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
+                    </div>
+                    <pre class="terminal-code" tabindex="0"><code>devices:
+  - id: rg40xxh
+    push:
+      enabled: true
+      token_file: /etc/muos-observer/rg40xxh.token
+      site_by_gateway:
+        &quot;192.168.1.1&quot;: home
+sinks:
+  http:
+    enabled: true
+    listen: 127.0.0.1:9477
+    ingest:
+      enabled: true
+      # Separate listener for reverse proxy (isolates /api/v1/ingest/* from / and /api/v1/*)
+      listen: 127.0.0.1:9478
+  loki_http:
+    enabled: true
+    url: http://127.0.0.1:3100/loki/api/v1/push</code></pre>
+                  </div>
               </div>
             </div>
           </div>
@@ -745,86 +1037,99 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
       </div>
     </section>
 
-    <!-- 7. Honest Comparison Table -->
+    <!-- 7. Comparison Table -->
     <section id="compare" class="section">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow" data-i18n="comparison.eyebrow">Сравнение</p>
-          <h2 class="section-title" data-i18n="comparison.title">Чем muos-observer отличается от аналогов</h2>
-          <p class="section-subhead" data-i18n="comparison.subhead">Где хранятся данные, какие метрики железа собираются и какие стеки мониторинга поддерживаются.</p>
+          <p class="eyebrow">Сравнение</p>
+          <h2 class="section-title">Чем muos-observer отличается от аналогов</h2>
+          <p class="section-subhead">Хранение истории, диагностика батареи и интеграции в трех способах учета игр на muOS (на декабрь 2026 года).</p>
         </div>
 
-        <div class="table-frame">
+        <div class="table-frame" role="region" aria-label="Таблица сравнения" tabindex="0">
           <table class="compare-table">
             <thead>
               <tr>
-                <th scope="col" class="col-criterion" data-i18n="comparison.columns.criterion">Параметр</th>
+                <th scope="col" class="col-criterion">Параметр</th>
                 <th scope="col" class="col-observer">
-                  <span class="th-name" data-i18n="comparison.columns.observer.name">muos-observer</span>
-                  <span class="mono-pill pill-jade" data-i18n="comparison.columns.observer.badge">На своем сервере</span>
+                  <span class="th-name">muos-observer</span>
+                  <span class="mono-pill pill-jade">На своем сервере</span>
                 </th>
                 <th scope="col">
-                  <span class="th-name" data-i18n="comparison.columns.retroshelf.name">RetroShelf</span>
-                  <span class="mono-pill" data-i18n="comparison.columns.retroshelf.badge">Облако</span>
+                  <span class="th-name">RetroShelf</span>
+                  <span class="mono-pill">Облако</span>
                 </th>
                 <th scope="col">
-                  <span class="th-name" data-i18n="comparison.columns.builtin.name">muOS Activity Tracker</span>
-                  <span class="mono-pill" data-i18n="comparison.columns.builtin.badge">В прошивке</span>
+                  <span class="th-name">muOS Activity Tracker</span>
+                  <span class="mono-pill">В прошивке</span>
                 </th>
               </tr>
             </thead>
             <tbody id="compare-tbody">
               <tr><th scope="row">Где хранятся данные и аккаунт</th><td class="col-observer">Локальный SQLite на сервере, без аккаунта</td><td>Облачный сервер, нужен аккаунт</td><td>JSON-файлы на microSD консоли</td></tr>
               <tr><th scope="row">Итоговые карточки и обложки</th><td class="col-observer">SVG/PNG 1080x1350, обложки, 3 темы</td><td>Веб-полка и итоги года</td><td>Нет</td></tr>
-              <tr><th scope="row">RetroAchievements</th><td class="col-observer">Встроенная синхронизация Web API v1 (открыто, пройдено, 100%)</td><td>Не интегрировано</td><td>Не отслеживается</td></tr>
-              <tr><th scope="row">Разряд батареи во сне и в игре</th><td class="col-observer">Замер в %/ч с фильтрами перезагрузок и зарядки</td><td>Не отслеживается</td><td>Не отслеживается</td></tr>
-              <tr><th scope="row">Телеметрия железа (SoC, RAM, Wi-Fi)</th><td class="col-observer">Живые метрики и история</td><td>Не отслеживается</td><td>Только текущий экран Web Dashboard</td></tr>
-              <tr><th scope="row">Запись на microSD консоли</th><td class="col-observer">Нет: чтение из RAM и буфер в /tmp</td><td>Зависит от клиента синхронизации</td><td>Пишет файлы сессий на карту SD</td></tr>
-              <tr><th scope="row">История сессий и парк консолей</th><td class="col-observer">Без лимита в SQLite по всем консолям</td><td>Хранение в облаке, общий профиль</td><td>До 50 сессий на игру, отдельно на каждом устройстве</td></tr>
-              <tr><th scope="row">Стеки мониторинга и прошивки</th><td class="col-observer">Prometheus, Grafana, Zabbix, Loki (muOS 2606.0+)</td><td>Только веб (muOS, OnionOS, Knulli, ROCKNIX, Android)</td><td>Сырой локальный JSON (штатный muOS)</td></tr>
+              <tr><th scope="row">RetroAchievements</th><td class="col-observer">Опциональная синхронизация Web API v1 (открыто, пройдено, 100%)</td><td>Не интегрировано</td><td>Не отслеживается</td></tr>
+              <tr><th scope="row">Разряд батареи во сне и в игре</th><td class="col-observer">Классы сна и границы в Battery Lab, расход в игре (%/ч)</td><td>Не отслеживается</td><td>Не отслеживается</td></tr>
+              <tr><th scope="row">Телеметрия железа (SoC, RAM, Wi-Fi)</th><td class="col-observer">Текущие метрики и история в SQLite</td><td>Не отслеживается</td><td>Только текущий экран Web Dashboard</td></tr>
+              <tr><th scope="row">Запись на microSD консоли</th><td class="col-observer">Нет при домашнем опросе; HTTPS-пуш буферизует в /tmp</td><td>Зависит от клиента синхронизации</td><td>Пишет файлы сессий на карту SD</td></tr>
+              <tr><th scope="row">История сессий и несколько консолей</th><td class="col-observer">Без лимита в SQLite по всем консолям</td><td>Хранение в облаке, общий профиль</td><td>Ограниченная история на игру, отдельно на каждом устройстве</td></tr>
+              <tr><th scope="row">Интеграции и прошивки</th><td class="col-observer">Home Assistant (MQTT), Prometheus, Grafana, Zabbix, Loki (muOS 2606.0+)</td><td>Только веб (muOS, OnionOS, Knulli, ROCKNIX, Android)</td><td>Сырой локальный JSON (штатный muOS)</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- 8. Tested Hardware, FAQ & Under the Hood -->
+    <!-- 8. Tested Hardware, Non-goals, FAQ & Under the Hood -->
     <section id="faq" class="section band-alt">
       <div class="container">
         <div class="faq-grid">
           <div class="panel-card hardware-card">
             <span class="mono-pill pill-jade">2606.0_ANDROMEDA</span>
-            <h2 class="card-title" data-i18n="hardwareAndFaq.hardwareTitle">Проверенное железо и совместимость</h2>
-            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareVerified">На реальном железе работа пока проверена только на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две SD-карты, установка .muxzip через Archive Manager).</p>
-            <p class="card-summary" data-i18n="hardwareAndFaq.hardwareSupported">Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели пока не проверялись.</p>
+            <h2 class="card-title">Проверенное железо и границы проекта</h2>
+            <p class="card-summary">Проверил на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две SD-карты, установка .muxzip через Archive Manager).</p>
+            <p class="card-summary">Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard отдают тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели я пока не проверял.</p>
+
+            <div class="non-goals-box">
+              <h3>Чего muos-observer не делает</h3>
+              <p>Это не облачный сервис, он не синхронизирует сохранения и ROM и не содержит встроенного входа по паролю для веб-интерфейса (держите порт 9477 на 127.0.0.1 или в домашней сети, а внешний прием пушей выносите на sinks.http.ingest.listen).</p>
+            </div>
 
             <div class="terminal-card probe-terminal">
               <div class="terminal-header">
-                <span class="terminal-title" data-i18n="hardwareAndFaq.probeTitle">Сбор обезличенных файлов для новых прошивок</span>
+                <span class="terminal-title">Сбор обезличенных файлов для другой консоли</span>
                 <button type="button" class="btn-copy" data-copy-key="probeDump">
-                  <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
-                    <rect x="5" y="5" width="9" height="9" rx="1"/>
-                    <path d="M3 11H2V2h9v1"/>
-                  </svg>
-                  <span class="copy-label" data-i18n="hero.copyButton">Копировать</span>
-                </button>
+                      <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+                        <rect x="5" y="5" width="9" height="9" rx="1"/>
+                        <path d="M3 11H2V2h9v1"/>
+                      </svg>
+                      <span class="copy-label">Копировать</span>
+                    </button>
               </div>
-              <pre class="terminal-code"><code id="code-probeDump">muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures</code></pre>
-              <p class="terminal-note" data-i18n="hardwareAndFaq.probeNote">Запускайте бинарником из GitHub Releases или через Docker (mkdir -p ./muos-fixtures &amp;&amp; docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD/muos-fixtures:/out&quot; ghcr.io/websanya/muos-observer:1.3.0 probe -url http://192.168.1.50 -dump-sanitized /out). Проверьте созданные файлы перед публикацией, так как в свежей версии muOS могут появиться новые приватные поля.</p>
+              <pre class="terminal-code" tabindex="0"><code># Native binary
+muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
+
+# Or via Docker
+mkdir -p ./muos-fixtures
+docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
+  -v &quot;$PWD/muos-fixtures:/out&quot; \
+  ghcr.io/websanya/muos-observer:1.3.0 probe \
+  -url http://192.168.1.50 -dump-sanitized /out</code></pre>
+              <p class="terminal-note">Строгий allowlist вырезает неизвестные поля, серийники, MAC, SSID, IP и названия ROM. Перед публикацией в issue все равно бегло просмотрите получившиеся файлы.</p>
             </div>
           </div>
 
           <div class="faq-col">
-            <h2 class="section-title faq-heading" data-i18n="hardwareAndFaq.faqTitle">Частые вопросы</h2>
+            <h2 class="section-title faq-heading">Частые вопросы</h2>
             <div class="faq-list" id="faq-list">
-            <details class="faq-item" open><summary><span>Чем muos-observer отличается от RetroShelf и встроенного muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker хранит до 50 сессий на игру в JSON на карте microSD. muos-observer держит неограниченную историю по парку консолей в локальном SQLite, добавляет синхронизацию RetroAchievements и итоговые карточки 1080x1350, а также измеряет ночной разряд во сне (%/ч) и температуру SoC с выгрузкой в Prometheus, Grafana, Zabbix и Loki.</p></details>
-            <details class="faq-item"><summary><span>Какие консоли и версии muOS поддерживаются?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">На реальном железе работа пока подтверждена только на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели пока не проверялись.</p></details>
-            <details class="faq-item"><summary><span>Почему обычные графики батареи падают в 0% во время сна и как muos-observer считает разряд во сне?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Во сне консоль отключает Wi-Fi, из-за чего обычные коллекторы рисуют обрыв до 0% и ложные алерты. muos-observer во время сна не отдает волатильные метрики Prometheus (и отбрасывает их в Zabbix), отфильтровывает перезагрузки, зарядку и офлайн-игру, опирается на монотонный uptime при отсутствии RTC и считает честный ночной разряд в %/ч.</p></details>
+            <details class="faq-item" open><summary><span>Чем muos-observer отличается от RetroShelf и встроенного muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker держит ограниченную историю по играм в JSON на карте microSD. muos-observer хранит неограниченную историю по всем консолям в локальном SQLite, добавляет диагностику сна Battery Lab, синхронизацию RetroAchievements, итоговые карточки 1080x1350 и выгрузку в Home Assistant (MQTT), Prometheus, Grafana, Zabbix и Loki.</p></details>
+            <details class="faq-item"><summary><span>Какие консоли и версии muOS работают?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">На живом железе я проверил работу на Anbernic RG 40XX H с muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на реальных устройствах они пока не тестировались.</p></details>
+            <details class="faq-item"><summary><span>Как Battery Lab отличает настоящий сон от пропавшего Wi-Fi или перезагрузки?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Пока консоль не отвечает, muos-observer не отдает текущие метрики батареи, поэтому график не падает в 0%, и не называет перерыв сном заранее. После возвращения в сеть Battery Lab сверяет монотонный uptime, часы, зарядку и игровые сессии без сети, а затем присваивает класс confirmed_sleep, probable_sleep, offline_unknown, reboot, charging_interrupted или insufficient_data с границами погрешности.</p></details>
+            <details class="faq-item"><summary><span>Можно ли подключить Home Assistant без Prometheus и Grafana?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Да. Включите sinks.mqtt в config.yaml и укажите адрес вашего MQTT-брокера. При включенном MQTT Discovery Home Assistant сам создаст датчики батареи, ночного разряда, температуры и присутствия без дополнительных экспортеров.</p></details>
             <details class="faq-item"><summary><span>Как работает синхронизация с RetroAchievements?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Укажите свой ник и ключ Web API в разделе integrations.retroachievements файла config.yaml. Сервер сам сопоставит сыгранные игры, сохранит открытые, пройденные и закрытые на 100% наборы в SQLite и покажет их в Web UI и на итоговых карточках без нагрузки на консоль.</p></details>
-            <details class="faq-item"><summary><span>Не изнашивает ли трекер карту памяти microSD?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. В режиме опроса по локальной сети на консоль ничего не ставится. Скрипт HTTPS-пуша читает /run/muos/state из оперативной памяти и держит временные буферы только в /tmp (tmpfs).</p></details>
-            <details class="faq-item"><summary><span>Нужно ли подключаться к консоли по SSH для настройки пуша?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Запустите muos-observer pack-muxzip на сервере (бинарником из GitHub Releases или через docker run --rm ghcr.io/websanya/muos-observer:1.3.0 pack-muxzip), скопируйте готовый файл .muxzip в папку SD1/ARCHIVE/ или SD2/ARCHIVE/ на карте памяти и установите архив через Archive Manager.</p></details>
-            <details class="faq-item"><summary><span>Будут ли приходить данные в поездках без VPN на консоли?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Да. HTTPS-пуш отправляет сжатые запросы по 1 КБ на порт 443 через Nginx или Caddy. Офлайн-сессии (до 50 на игру) подтянутся из tracker.json при следующем подключении к Wi-Fi.</p></details>
-            <details class="faq-item"><summary><span>Какие права нужны Docker-контейнеру на папку с базой?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Передавайте --user &quot;$(id -u):$(id -g)&quot; с локальным каталогом ./state и монтируйте весь каталог конфигурации (-v &quot;$PWD/config:/etc/muos-observer:ro&quot;). Храните SQLite state.db только на локальном диске (не на NFS/SMB), а для воспроизводимости фиксируйте образ по @sha256 из IMAGE_DIGEST.txt.</p></details>
+            <details class="faq-item"><summary><span>Изнашивает ли трекер карту памяти microSD?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">В режиме опроса по домашней сети на консоль ничего не ставится и на карту ничего не пишется. В режиме HTTPS-пуша один небольшой скрипт ставится разово через Archive Manager, читает /run/muos/state из RAM и держит временные буферы только в /tmp (tmpfs).</p></details>
+            <details class="faq-item"><summary><span>Нужен ли SSH на консоли для настройки пуша в поездках?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Соберите архив на сервере командой muos-observer pack-muxzip -config ./config/config.yaml -device rg40xxh -base-url https://muos.example.com -out ./out/muos-observer-rg40xxh.muxzip (или командой Docker из шага 2), скопируйте .muxzip в SD1/ARCHIVE/ или SD2/ARCHIVE/, установите через Archive Manager и сразу удалите файл, так как внутри лежит Bearer-токен.</p></details>
+            <details class="faq-item"><summary><span>Какие права и тома нужны Docker-контейнеру?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Заранее создайте каталоги ./config и ./state, передайте --user &quot;$(id -u):$(id -g)&quot;, смонтируйте ./state на локальный диск (не на NFS или SMB), а ./config подключите в режиме только чтения в /etc/muos-observer:ro. Для воспроизводимых обновлений фиксируйте образ по @sha256 из IMAGE_DIGEST.txt.</p></details>
             </div>
           </div>
         </div>
@@ -832,42 +1137,42 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
         <details class="advanced-drawer" id="engineering">
           <summary>
             <span class="drawer-summary-copy">
-              <span class="drawer-title" data-i18n="engineering.drawerTitle">Под капотом: особенности карманного железа</span>
-              <span class="drawer-sub" data-i18n="engineering.drawerSub">Как muos-observer обрабатывает обрывы Wi-Fi, старые названия папок, смену DHCP IP и лейблы метрик.</span>
+              <span class="drawer-title">Под капотом, как обработаны особенности портативок</span>
+              <span class="drawer-sub">Повторные сессии, старые названия папок, короткие обрывы Wi-Fi, смена DHCP-адресов и обезличенные дампы.</span>
             </span>
             <span class="faq-toggle-icon" aria-hidden="true"></span>
           </summary>
           <div class="drawer-body">
             <div class="eng-grid">
               <article class="panel-card eng-card">
-                <span class="mono-pill" data-i18n="engineering.cards.0.tag">SQLite</span>
-                <h3 data-i18n="engineering.cards.0.title">Идемпотентный импорт tracker.json</h3>
-                <p data-i18n="engineering.cards.0.body">Сессии сохраняются по естественному ключу (device_id, game_key, start_at). Повторные опросы и пуши не дублируют время в играх.</p>
+                <span class="mono-pill">SQLite</span>
+                <h3>Одна сессия не попадет в историю дважды</h3>
+                <p>Сессии из tracker.json сохраняются по ключу (device_id, game_key, start_at). Повторные опросы и пуши не дублируют игровое время.</p>
               </article>
               <article class="panel-card eng-card">
-                <span class="mono-pill" data-i18n="engineering.cards.1.tag">Системы</span>
-                <h3 data-i18n="engineering.cards.1.title">Приведение старых имен папок</h3>
-                <p data-i18n="engineering.cards.1.body">Устаревшие префиксы папок вроде FC и SFC автоматически приводятся к полным названиям систем Andromeda. При необходимости названия переопределяются через system_aliases.</p>
+                <span class="mono-pill">Папки</span>
+                <h3>Как учитываются игры из старых папок</h3>
+                <p>Старые префиксы вроде FC и SFC автоматически приводятся к полным названиям систем Andromeda. Любое правило можно переопределить в system_aliases.</p>
               </article>
               <article class="panel-card eng-card">
-                <span class="mono-pill" data-i18n="engineering.cards.2.tag">Буфер 150с</span>
-                <h3 data-i18n="engineering.cards.2.title">Удержание сессии при сбое Wi-Fi</h3>
-                <p data-i18n="engineering.cards.2.body">При потере сигнала флаг valid сразу падает в 0, но открытая сессия держится в SQLite 150 секунд. Короткий обрыв связи не делит одну сессию на две.</p>
+                <span class="mono-pill">Буфер 150 с</span>
+                <h3>Что будет, если на минуту пропадет Wi-Fi</h3>
+                <p>При обрыве связи статус в сети сразу падает в 0, но открытая игровая сессия держится в SQLite 150 секунд и не дробится на две.</p>
               </article>
               <article class="panel-card eng-card">
-                <span class="mono-pill" data-i18n="engineering.cards.3.tag">Защита данных</span>
-                <h3 data-i18n="engineering.cards.3.title">Проверка железа по detail.json</h3>
-                <p data-i18n="engineering.cards.3.body">При каждом запуске, перезапуске и смене локации сверяются поля serial, mac, hostname или device из detail.json. Другая консоль на том же DHCP-адресе не перезапишет состояние.</p>
+                <span class="mono-pill">Идентификация</span>
+                <h3>Другое устройство на том же IP не испортит базу</h3>
+                <p>При запуске, перезапуске и смене сети сверяются serial, mac, hostname или device из detail.json. Чужой хост на переиспользованном DHCP-адресе отклоняется.</p>
               </article>
               <article class="panel-card eng-card">
-                <span class="mono-pill" data-i18n="engineering.cards.4.tag">Кардинальность</span>
-                <h3 data-i18n="engineering.cards.4.title">Ограниченный набор лейблов</h3>
-                <p data-i18n="engineering.cards.4.body">Названия игр, SSID, IP-адреса и имена хостов не попадают в лейблы Prometheus, потоки Loki и ключи Zabbix. Подробная история лежит только в SQLite.</p>
+                <span class="mono-pill">Метрики</span>
+                <h3>Никаких лишних лейблов в таймсериях</h3>
+                <p>Названия игр, SSID, IP-адреса и имена хостов остаются только в SQLite и не раздувают метрики Prometheus, Loki и Zabbix.</p>
               </article>
               <article class="panel-card eng-card">
-                <span class="mono-pill" data-i18n="engineering.cards.5.tag">Отладка</span>
-                <h3 data-i18n="engineering.cards.5.title">Обезличенный дамп для багрепортов</h3>
-                <p data-i18n="engineering.cards.5.body">Команда probe с флагом -dump-sanitized сохраняет status.json, detail.json и tracker.json, предварительно очищая серийники, MAC-адреса, SSID, IP и названия ROM.</p>
+                <span class="mono-pill">Багрепорты</span>
+                <h3>Обезличенный дамп по строгому белому списку</h3>
+                <p>Команда probe -dump-sanitized пропускает status.json, detail.json и tracker.json через строгий allowlist, оставляя только безопасные поля телеметрии и убирая серийники, MAC, IP, SSID и названия ROM.</p>
               </article>
             </div>
           </div>
@@ -876,19 +1181,19 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
     </section>
   </main>
 
-  <!-- 9. Ecosystem Footer -->
+  <!-- 9. Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="hw-card companion-card">
         <div class="hw-body companion-inner">
           <div class="companion-copy">
-            <span class="mono-pill pill-cobalt" data-i18n="footer.ecosystemCard.kicker">Парный проект</span>
-            <h2 class="companion-title" data-i18n="footer.ecosystemCard.title">Тема NeoRetro для muOS</h2>
-            <p class="companion-body" data-i18n="footer.ecosystemCard.body">Оформите интерфейс консоли в тех же палитрах Daylight и Midnight, что и на этой странице.</p>
+            <span class="mono-pill pill-cobalt">Парный проект</span>
+            <h2 class="companion-title">Тема NeoRetro для muOS</h2>
+            <p class="companion-body">Темная и светлая темы под все 5 разрешений muOS в тех же палитрах Daylight paper и Midnight plum, что и этот дашборд.</p>
           </div>
           <div class="companion-cta">
-            <a class="btn btn-primary" data-eco-link="neoretroUrl" href="https://websanya.github.io/muos-neoretro/ru/" target="_blank" rel="noopener noreferrer">
-              <span data-i18n="footer.ecosystemCard.cta">Открыть NeoRetro для muOS</span>
+            <a class="btn btn-primary" href="https://websanya.github.io/muos-neoretro/ru/" target="_blank" rel="noopener">
+              <span>Открыть NeoRetro для muOS</span>
               <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
                 <path d="M5 11L11 5M6 5h5v5"/>
               </svg>
@@ -899,22 +1204,24 @@ docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d</co
 
       <div class="footer-grid">
         <div class="footer-about">
-          <h3 class="footer-brand" data-i18n="footer.repoTitle">muos-observer v1.3.0</h3>
-          <p class="footer-desc" data-i18n="footer.repoBody">Открытый код под лицензией MIT. Написан на Go со встроенным SQLite и без зависимостей CGO в рантайме.</p>
+          <h2 class="footer-brand">muos-observer v1.3.0</h2>
+          <p class="footer-desc">Открытый исходный код под лицензией MIT. Написан на Go со встроенным SQLite без зависимостей CGO.</p>
+          <p class="footer-author">Автор <a href="https://websanya.ru/" target="_blank" rel="noopener">Александр Гончаров (websanya)</a></p>
         </div>
 
-        <nav class="footer-links" aria-label="Documentation links">
-          <a data-eco-link="repoUrl" href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.github">Репозиторий GitHub</a>
-          <a data-eco-link="releaseUrl" href="https://github.com/websanya/muos-observer/releases/tag/v1.3.0" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.release">Релиз v1.3.0</a>
-          <a data-eco-link="docsArchUrl" href="https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.ru.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.architecture">Документация по архитектуре</a>
-          <a data-eco-link="docsPushUrl" href="https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.ru.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.httpsPush">Настройка HTTPS-пуша</a>
-          <a data-eco-link="docsDashboardsUrl" href="https://github.com/websanya/muos-observer/blob/main/dashboards/README.ru.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.dashboards">Дашборды и шаблоны</a>
-          <a data-eco-link="licenseUrl" href="https://github.com/websanya/muos-observer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="footer.links.license">Лицензия MIT</a>
+        <nav class="footer-links" aria-label="Документация">
+          <a href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener">Репозиторий на GitHub</a>
+          <a href="https://github.com/websanya/muos-observer/releases/tag/v1.3.0" target="_blank" rel="noopener">Релиз v1.3.0</a>
+          <a href="https://github.com/websanya/muos-observer/blob/main/CHANGELOG.ru.md" target="_blank" rel="noopener">Список изменений</a>
+          <a href="https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.ru.md" target="_blank" rel="noopener">Архитектура</a>
+          <a href="https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.ru.md" target="_blank" rel="noopener">Настройка HTTPS-пуша</a>
+          <a href="https://github.com/websanya/muos-observer/blob/main/dashboards/README.ru.md" target="_blank" rel="noopener">Дашборды и шаблоны</a>
+          <a href="https://github.com/websanya/muos-observer/blob/main/LICENSE" target="_blank" rel="noopener">Лицензия MIT</a>
         </nav>
       </div>
 
       <div class="footer-bottom">
-        <p data-i18n="footer.bottomNote">muos-observer для muOS Andromeda 2606.0+. Без облачных аккаунтов.</p>
+        <p>muos-observer v1.3.0 для muOS Andromeda 2606.0+. Локальное хранение без облака.</p>
       </div>
     </div>
   </footer>

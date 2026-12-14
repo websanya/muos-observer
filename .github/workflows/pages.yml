@@ -6,6 +6,7 @@ on:
     paths:
       - "site/**"
       - "scripts/build-site.py"
+      - "CHANGELOG.md"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -29,8 +30,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify generated site parity
-        run: python3 scripts/build-site.py --check
+      - name: Verify JS syntax, DOM sink policy, and generated site parity
+        run: |
+          node --check site/app.js
+          node --check site/theme-init.js
+          if grep -rnE "innerHTML|outerHTML|insertAdjacentHTML|document\.write" site/; then
+            echo "ERROR: Forbidden HTML injection sink found in site/" >&2
+            exit 1
+          fi
+          python3 scripts/build-site.py --check
+
+      - name: Validate generated HTML5 with Nu HTML Checker (vnu)
+        run: |
+          docker run --rm -v "${PWD}/site:/site:ro" \
+            ghcr.io/validator/validator@sha256:2dd4135ca29ec0ebf40d8cc34041214f43a516396384283ea92c98e67a3cd5e2 \
+            java -jar /vnu.jar --errors-only --skip-non-html /site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

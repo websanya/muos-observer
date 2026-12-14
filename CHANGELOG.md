@@ -7,14 +7,14 @@ This file documents all notable changes to `muos-observer`.
 ## [1.3.0], 2026-12-14
 
 ### Added
-- Battery Lab sleep-drain accuracy and honesty: classifies idle gaps into `confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, and `insufficient_data` with quantization confidence bounds, adds deterministic synthetic fixture replay tests, and exposes a Battery Lab panel in `/api/v1/status`, `/api/v1/battery`, and the embedded Web UI.
+- Battery Lab sleep-drain accuracy and honesty: classifies idle gaps into `confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, and `insufficient_data` with quantization confidence bounds, adds deterministic synthetic fixture replay tests, and exposes a Battery Lab panel in `/api/v1/status`, `/api/v1/battery-lab`, and the embedded Web UI.
 - Native zero-dependency MQTT 3.1.1 Home Assistant auto-discovery sink (`sinks.mqtt`) with two-tier LWT availability, `expire_after`, and a ready-to-edit `configs/quickstart.yaml`.
 - New CLI subcommands `init`, `doctor`, and `healthcheck` (used by the distroless `Dockerfile` `HEALTHCHECK`), plus a dedicated `sinks.http.ingest.listen` listener so LAN dashboards and external HTTPS push ingestion can bind separately.
 - Typed temperature bounds contract (`TempReading`) across `internal/muos` and strict allowlist redaction in `muos-observer probe -dump-sanitized`.
 
 ### Changed
-- Hardened the release workflow (`.github/workflows/ci.yml`) into a Zero-TOCTOU multi-arch pipeline testing Go 1.26 and 1.27 (`-race` and `CGO_ENABLED=0`), running end-to-end Docker persistence smoke tests, scanning both `linux/amd64` and `linux/arm64` digests with Trivy before publishing the OCI index, packaging `.tar.gz` archives with SLSA provenance and SBOM, and protecting `:latest` from SemVer downgrades.
-- Updated Docker onboarding docs (`README.md`, `README.ru.md`, `site/`) to directory bind mounts, added `.muxzip` token handling warnings, and passed Nu HTML5 (`vnu`) and `llms.txt` checks.
+- Hardened the release workflow (`.github/workflows/ci.yml`) into a Zero-TOCTOU multi-arch pipeline across Go 1.26 and 1.27 (`-race` and `CGO_ENABLED=0`), with Docker persistence smoke tests, per-arch Trivy digest scans before OCI index publish, `.tar.gz` archives with CycloneDX SBOM and SLSA provenance, and SemVer `:latest` downgrade protection.
+- Updated Docker onboarding docs (`README.md`, `README.ru.md`, `site/`) to directory bind mounts and added `.muxzip` token handling warnings.
 
 ## [1.2.2], 2026-12-09
 
