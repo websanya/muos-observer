@@ -4,6 +4,11 @@
 
 This file documents all notable changes to `muos-observer`.
 
+## [1.3.1], 2026-12-14
+
+### Added
+- Optional push `client_version` reporting from `scripts/muos-push.sh` through `POST /api/v1/ingest/{device_id}` to `DeviceSnapshot` (`/api/v1/status`), with soft validation (`json.RawMessage`, leading `v` normalization, and unconditional refresh on accepted pushes) so missing or malformed values never drop telemetry.
+
 ## [1.3.0], 2026-12-14
 
 ### Added
