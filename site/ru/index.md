@@ -171,7 +171,8 @@ sinks:
 ```
 
 ```bash
-docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d
+docker compose \
+  -f presets/grafana-prometheus-docker/docker-compose.yml up -d
 ```
 
 ### Zabbix и Loki

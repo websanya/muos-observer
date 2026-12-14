@@ -134,7 +134,7 @@
           { rank: 2, name: "Nintendo SNES - SFC", hours: "13h 0m", barW: 621 },
           { rank: 3, name: "Sony PlayStation", hours: "7h 0m", barW: 334 }
         ],
-        sleepDrain: "0.37%/h",
+        sleepDrain: "0.41%/h",
         suspends: 12,
         favoriteSite: "home",
         sessionHistoryOnly: false
@@ -482,7 +482,8 @@
       "    metrics:\n" +
       "      enabled: true",
     stackPrometheusCompose:
-      "docker compose -f presets/grafana-prometheus-docker/docker-compose.yml up -d",
+      "docker compose \\\n" +
+      "  -f presets/grafana-prometheus-docker/docker-compose.yml up -d",
     stackZabbix:
       "sinks:\n" +
       "  file_snapshot:\n" +
@@ -721,7 +722,7 @@
             woke: "Handheld reconnected at 81% after an 8h 12m verified sleep window. Drain 0.37%/h (bounds 0.24–0.49%/h)."
           },
           sparklineGapLabel: "OFFLINE GAP",
-          sparklineWokeLabel: "CONFIRMED SLEEP",
+          sparklineWokeLabel: "SLEEP (8h)",
           sparklineNeverZero: "0% never emitted",
           sparklineAxes: ["-12h", "-8h", "-3h", "now"],
           metricsSummary: "Inspect raw GET /metrics output",
@@ -1241,7 +1242,7 @@
             woke: "Консоль вернулась в\u00a0сеть с\u00a081% после подтвержденного сна на 8\u00a0ч 12\u00a0мин. Расход 0,37\u00a0%/ч (границы 0,24–0,49\u00a0%/ч)."
           },
           sparklineGapLabel: "НЕТ СВЯЗИ",
-          sparklineWokeLabel: "ПОДТВЕРЖДЕННЫЙ СОН",
+          sparklineWokeLabel: "СОН (8 Ч)",
           sparklineNeverZero: "0% не отдается",
           sparklineAxes: ["-12ч", "-8ч", "-3ч", "сейчас"],
           metricsSummary: "Показать сырой вывод GET /metrics",
@@ -1947,7 +1948,7 @@
         '<rect x="' + x3.toFixed(1) + '" y="14" width="' + sleepW + '" height="90" fill="' + wokeFill + '"/>' +
         '<line x1="' + x3.toFixed(1) + '" y1="14" x2="' + x3.toFixed(1) + '" y2="104" stroke="' + lineCol + '" stroke-width="1.5" stroke-dasharray="4 4"/>' +
         '<line x1="' + xWake.toFixed(1) + '" y1="14" x2="' + xWake.toFixed(1) + '" y2="104" stroke="' + lineCol + '" stroke-width="1.5" stroke-dasharray="4 4"/>' +
-        '<text x="' + midX + '" y="64" text-anchor="middle" fill="' + lineCol + '" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="700">' + escXml(wCopy.sparklineWokeLabel) + "</text>" +
+        '<text x="' + midX + '" y="64" text-anchor="middle" fill="' + lineCol + '" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9" font-weight="700">' + escXml(wCopy.sparklineWokeLabel) + "</text>" +
         '<polyline points="' + xWake.toFixed(1) + "," + yWake.toFixed(1) + " 504," + yWake.toFixed(1) + '" fill="none" stroke="' + lineCol + '" stroke-width="3" stroke-linecap="square"/>' +
         '<rect x="499" y="' + (yWake - 5).toFixed(1) + '" width="10" height="10" fill="' + lineCol + '"/>';
     }
