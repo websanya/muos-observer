@@ -1,0 +1,180 @@
+name: deploy-production
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to deploy (for example v1.3.1)'
+        required: true
+        type: string
+      arch:
+        description: 'Target architecture'
+        required: true
+        default: amd64
+        type: choice
+        options:
+          - amd64
+          - arm64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  verify-release:
+    name: Verify release artifacts
+    runs-on: ubuntu-latest
+    outputs:
+      tarball_sha256: ${{ steps.checksum.outputs.tarball_sha256 }}
+    env:
+      TAG: ${{ github.event.inputs.tag }}
+      ARCH: ${{ github.event.inputs.arch }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate tag format
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "invalid tag: $TAG (expected format vX.Y.Z)" >&2
+            exit 1
+          fi
+          echo "tag ok: $TAG"
+
+      - name: Download release artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "muos-observer-linux-${ARCH}.tar.gz" \
+            --pattern "SHA256SUMS.txt" \
+            --dir "$RUNNER_TEMP/release"
+
+      - name: Scan release artifacts with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: ${{ runner.temp }}/release
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+
+      - name: Verify SHA-256 checksums
+        id: checksum
+        run: |
+          cd "$RUNNER_TEMP/release"
+          sha256sum --ignore-missing -c SHA256SUMS.txt
+          tarball="muos-observer-linux-${ARCH}.tar.gz"
+          actual="$(sha256sum "$tarball" | awk '{print $1}')"
+          echo "tarball_sha256=${actual}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify SLSA provenance attestation
+        if: github.event.repository.private == false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          gh attestation verify "muos-observer-linux-${ARCH}.tar.gz" --repo "$GITHUB_REPOSITORY"
+
+  deploy:
+    name: Deploy to production
+    needs: verify-release
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      TAG: ${{ github.event.inputs.tag }}
+      ARCH: ${{ github.event.inputs.arch }}
+      DEPLOY_BIN_PATH: ${{ vars.DEPLOY_BIN_PATH || '/usr/local/bin/muos-observer' }}
+      DEPLOY_CONFIG_PATH: ${{ vars.DEPLOY_CONFIG_PATH || '/etc/muos-observer/config.yaml' }}
+      DEPLOY_SERVICE_NAME: ${{ vars.DEPLOY_SERVICE_NAME || 'muos-observer' }}
+      DEPLOY_HEALTH_URL: ${{ vars.DEPLOY_HEALTH_URL || 'http://127.0.0.1:8080/healthz' }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download release artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "muos-observer-linux-${ARCH}.tar.gz" \
+            --pattern "SHA256SUMS.txt" \
+            --dir "$RUNNER_TEMP/release"
+
+      - name: Re-verify SHA-256 against verified output
+        id: verify
+        env:
+          EXPECTED_SHA256: ${{ needs.verify-release.outputs.tarball_sha256 }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          sha256sum --ignore-missing -c SHA256SUMS.txt
+          actual="$(sha256sum "muos-observer-linux-${ARCH}.tar.gz" | awk '{print $1}')"
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "sha256 mismatch: expected $EXPECTED_SHA256, got $actual" >&2
+            exit 1
+          fi
+          echo "tarball_sha256=${actual}" >> "$GITHUB_OUTPUT"
+
+      - name: Extract binary and compute its SHA-256
+        id: extract
+        run: |
+          extract_dir="$RUNNER_TEMP/extract"
+          mkdir -p "$extract_dir"
+          tar -xzf "$RUNNER_TEMP/release/muos-observer-linux-${ARCH}.tar.gz" -C "$extract_dir"
+          binary="$(find "$extract_dir" -type f -name muos-observer | awk 'NR==1')"
+          if [ -z "$binary" ]; then
+            echo "muos-observer binary not found inside tarball" >&2
+            exit 1
+          fi
+          echo "binary=${binary}" >> "$GITHUB_OUTPUT"
+          echo "binary_sha256=$(sha256sum "$binary" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Write SSH credentials
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          ssh_dir="$RUNNER_TEMP/ssh"
+          mkdir -p "$ssh_dir"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/id_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+
+      - name: Run remote updater
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          BINARY_PATH: ${{ steps.extract.outputs.binary }}
+          EXPECTED_SHA256: ${{ steps.extract.outputs.binary_sha256 }}
+        run: |
+          bash presets/systemd-updater/update-muos-observer.sh \
+            --tag "$TAG" \
+            --arch "$ARCH" \
+            --host "$DEPLOY_HOST" \
+            --port "${DEPLOY_PORT:-22}" \
+            --user "$DEPLOY_USER" \
+            --key-file "$RUNNER_TEMP/ssh/id_deploy" \
+            --known-hosts "$RUNNER_TEMP/ssh/known_hosts" \
+            --binary "$BINARY_PATH" \
+            --sha256 "$EXPECTED_SHA256" \
+            --bin "$DEPLOY_BIN_PATH" \
+            --config "$DEPLOY_CONFIG_PATH" \
+            --service "$DEPLOY_SERVICE_NAME" \
+            --health-url "$DEPLOY_HEALTH_URL" \
+            --timeout 15
+
+      - name: Cleanup SSH credentials
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/ssh"
