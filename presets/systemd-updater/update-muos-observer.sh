@@ -167,7 +167,7 @@ main() {
   local CONFIG="$2"
   local SERVICE="$3"
   local HEALTH_URL="$4"
-  local STAGE="$5"
+  STAGE="$5"
   local TIMEOUT="$6"
   local EXPECTED_SHA256="$7"
   local TAG="$8"
@@ -191,13 +191,13 @@ main() {
 
   local BIN_DIR
   BIN_DIR="$(dirname "$BIN")"
-  local ROOT_STAGE="${BIN_DIR}/.muos-observer-stage.$$"
+  ROOT_STAGE="${BIN_DIR}/.muos-observer-stage.$$"
   local BACKUP="${BIN}.bak"
   local BACKED_UP=0
 
   cleanup() {
-    rm -f "$STAGE" >/dev/null 2>&1 || true
-    run_priv rm -f "$ROOT_STAGE" >/dev/null 2>&1 || true
+    if [ -n "${STAGE:-}" ]; then rm -f "$STAGE" >/dev/null 2>&1 || true; fi
+    if [ -n "${ROOT_STAGE:-}" ]; then run_priv rm -f "$ROOT_STAGE" >/dev/null 2>&1 || true; fi
   }
   trap cleanup EXIT
 
