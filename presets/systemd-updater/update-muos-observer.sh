@@ -198,8 +198,13 @@ else
   SUDO=(sudo -n)
 fi
 
+case "$STAGE" in
+  /*) STAGE_EXEC="$STAGE" ;;
+  *) STAGE_EXEC="./$STAGE" ;;
+esac
+
 log "validate preflight: staging binary against $CONFIG"
-"$STAGE" validate -config "$CONFIG"
+"${SUDO[@]}" "$STAGE_EXEC" validate -config "$CONFIG"
 
 BACKED_UP=0
 if [ -e "$BIN" ]; then
