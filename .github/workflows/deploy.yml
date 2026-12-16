@@ -95,7 +95,6 @@ jobs:
       DEPLOY_CONFIG_PATH: ${{ vars.DEPLOY_CONFIG_PATH || '/etc/muos-observer/config.yaml' }}
       DEPLOY_SERVICE_NAME: ${{ vars.DEPLOY_SERVICE_NAME || 'muos-observer' }}
       DEPLOY_HEALTH_URL: ${{ vars.DEPLOY_HEALTH_URL || 'http://127.0.0.1:8080/healthz' }}
-      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -153,6 +152,7 @@ jobs:
       - name: Run remote updater
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           BINARY_PATH: ${{ steps.extract.outputs.binary }}
           EXPECTED_SHA256: ${{ steps.extract.outputs.binary_sha256 }}
@@ -161,7 +161,7 @@ jobs:
             --tag "$TAG" \
             --arch "$ARCH" \
             --host "$DEPLOY_HOST" \
-            --port "$DEPLOY_PORT" \
+            --port "${DEPLOY_PORT:-22}" \
             --user "$DEPLOY_USER" \
             --key-file "$RUNNER_TEMP/ssh/id_deploy" \
             --known-hosts "$RUNNER_TEMP/ssh/known_hosts" \
