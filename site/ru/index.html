@@ -76,7 +76,7 @@
       "description": "Локальный трекер для консолей на muOS Andromeda. Проверьте ночной разряд в Battery Lab, соберите карточку 1080x1350 или передайте датчики в Home Assistant.",
       "inLanguage": "ru",
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-14",
+      "dateModified": "2026-12-17",
       "isPartOf": {
         "@id": "https://websanya.github.io/#website"
       },
@@ -130,13 +130,13 @@
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Телеметрия ретро-консолей, диагностика батареи, Home Assistant",
       "operatingSystem": "Linux, macOS, Docker (сбор данных с muOS Andromeda 2606.0+)",
-      "softwareVersion": "1.3.1",
+      "softwareVersion": "1.3.2",
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-14",
+      "dateModified": "2026-12-17",
       "license": "https://github.com/websanya/muos-observer/blob/main/LICENSE",
       "codeRepository": "https://github.com/websanya/muos-observer",
       "programmingLanguage": "Go",
-      "downloadUrl": "https://github.com/websanya/muos-observer/releases/tag/v1.3.1",
+      "downloadUrl": "https://github.com/websanya/muos-observer/releases/tag/v1.3.2",
       "installUrl": "https://websanya.github.io/muos-observer/ru/#start",
       "softwareRequirements": "Компьютер, Raspberry Pi или NAS на Linux или macOS (статический бинарник Go или Docker) и консоль на muOS Andromeda 2606.0+ с включенным Web Dashboard",
       "softwareHelp": {
@@ -277,7 +277,7 @@
         <span class="eco-kicker">muOS Andromeda 2606.0+</span>
       </div>
       <div class="ecosystem-badges" role="group" aria-label="Сведения о релизе">
-        <a class="mono-pill" href="https://github.com/websanya/muos-observer/releases/tag/v1.3.1" target="_blank" rel="noopener">v1.3.1</a>
+        <a class="mono-pill" href="https://github.com/websanya/muos-observer/releases/tag/v1.3.2" target="_blank" rel="noopener">v1.3.2</a>
         <span class="mono-pill">Лицензия MIT</span>
         <span class="mono-pill pill-jade">Локальный SQLite</span>
       </div>
@@ -447,7 +447,7 @@
             </div>
 
             <p class="caption-note" id="wrapped-period-note" hidden>За выбранный период считаются только сессии с датой. Старая суммарная статистика без истории сюда не попадает.</p>
-            <p class="caption-note muted">Тестовые данные 2026 года в формате muos-observer v1.3.1. На живом железе проверена только Anbernic RG 40XX H.</p>
+            <p class="caption-note muted">Тестовые данные 2026 года в формате muos-observer v1.3.2. На живом железе проверена только Anbernic RG 40XX H.</p>
           </div>
         </aside>
       </div>
@@ -572,7 +572,7 @@
               </summary>
               <div class="inline-details-body">
                 <pre class="metrics-code" tabindex="0"><code id="metrics-output"><span class="prom-line">muos_observer_up 1</span>
-<span class="prom-line">muos_observer_info{version=&quot;1.3.1&quot;} 1</span>
+<span class="prom-line">muos_observer_info{version=&quot;1.3.2&quot;} 1</span>
 <span class="prom-line">muos_device_online{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
 <span class="prom-line">muos_device_valid{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
 <span class="prom-line">muos_device_source_clock_valid{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
@@ -639,7 +639,7 @@
 # 1. Generate config.yaml from your handheld (Web Dashboard ON)
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/out&quot; \
-  ghcr.io/websanya/muos-observer:1.3.1 init \
+  ghcr.io/websanya/muos-observer:1.3.2 init \
   -url http://192.168.1.50 \
   -sqlite /var/lib/muos-observer/state.db \
   -out /out/config.yaml
@@ -648,7 +648,7 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
-  ghcr.io/websanya/muos-observer:1.3.1 doctor \
+  ghcr.io/websanya/muos-observer:1.3.2 doctor \
   -config /etc/muos-observer/config.yaml
 
 # 3. Start muos-observer with persistent SQLite
@@ -657,7 +657,7 @@ docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
-  ghcr.io/websanya/muos-observer:1.3.1</code></pre>
+  ghcr.io/websanya/muos-observer:1.3.2</code></pre>
                 <p class="terminal-note">После старта откройте http://127.0.0.1:9477/ (Web UI), /wrapped (карточки) и /api/v1/battery-lab (разбор сна). Как шаблон можно взять configs/quickstart.yaml.</p>
               </div>
             </div>
@@ -718,7 +718,7 @@ muos-observer run -config ./config/config.yaml</code></pre>
                     </button>
                 </div>
                 <pre class="terminal-code" tabindex="0"><code>docker run --rm -p 127.0.0.1:9477:9477 \
-  ghcr.io/websanya/muos-observer:1.3.1 demo</code></pre>
+  ghcr.io/websanya/muos-observer:1.3.2 demo</code></pre>
                 <p class="terminal-note">Откройте http://127.0.0.1:9477/ (дашборд), /wrapped (карточки) и /metrics (Prometheus).</p>
               </div>
             </div>
@@ -762,7 +762,7 @@ muos-observer healthcheck -url http://127.0.0.1:9477/healthz
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
-  ghcr.io/websanya/muos-observer:1.3.1 doctor \
+  ghcr.io/websanya/muos-observer:1.3.2 doctor \
   -config /etc/muos-observer/config.yaml</code></pre>
                 <p class="terminal-note">Никакого SSH и фоновых скриптов на консоли. Работает с одной и двумя картами SD.</p>
               </div>
@@ -806,7 +806,7 @@ mkdir -p ./out
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/out:/out&quot; \
-  ghcr.io/websanya/muos-observer:1.3.1 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.3.2 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
@@ -1114,7 +1114,7 @@ muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
 mkdir -p ./muos-fixtures
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/muos-fixtures:/out&quot; \
-  ghcr.io/websanya/muos-observer:1.3.1 probe \
+  ghcr.io/websanya/muos-observer:1.3.2 probe \
   -url http://192.168.1.50 -dump-sanitized /out</code></pre>
               <p class="terminal-note">Строгий allowlist вырезает неизвестные поля, серийники, MAC, SSID, IP и названия ROM. Перед публикацией в issue все равно бегло просмотрите получившиеся файлы.</p>
             </div>
@@ -1205,14 +1205,14 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
 
       <div class="footer-grid">
         <div class="footer-about">
-          <h2 class="footer-brand">muos-observer v1.3.1</h2>
+          <h2 class="footer-brand">muos-observer v1.3.2</h2>
           <p class="footer-desc">Открытый исходный код под лицензией MIT. Написан на Go со встроенным SQLite без зависимостей CGO.</p>
           <p class="footer-author">Автор <a href="https://websanya.ru/" target="_blank" rel="noopener">Александр Гончаров (websanya)</a></p>
         </div>
 
         <nav class="footer-links" aria-label="Документация">
           <a href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener">Репозиторий на GitHub</a>
-          <a href="https://github.com/websanya/muos-observer/releases/tag/v1.3.1" target="_blank" rel="noopener">Релиз v1.3.1</a>
+          <a href="https://github.com/websanya/muos-observer/releases/tag/v1.3.2" target="_blank" rel="noopener">Релиз v1.3.2</a>
           <a href="https://github.com/websanya/muos-observer/blob/main/CHANGELOG.ru.md" target="_blank" rel="noopener">Список изменений</a>
           <a href="https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.ru.md" target="_blank" rel="noopener">Архитектура</a>
           <a href="https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.ru.md" target="_blank" rel="noopener">Настройка HTTPS-пуша</a>
@@ -1222,7 +1222,7 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
       </div>
 
       <div class="footer-bottom">
-        <p>muos-observer v1.3.1 для muOS Andromeda 2606.0+. Локальное хранение без облака.</p>
+        <p>muos-observer v1.3.2 для muOS Andromeda 2606.0+. Локальное хранение без облака.</p>
       </div>
     </div>
   </footer>

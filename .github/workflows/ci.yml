@@ -360,6 +360,87 @@ jobs:
           done
           curl -fsS http://127.0.0.1:19478/api/v1/wrapped | grep -q '"session_count":2'
 
+      - name: Named-volume permission regression gate (default USER 65532:65532)
+        run: |
+          set -euo pipefail
+
+          RUN_SUFFIX="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}"
+          VOL="muos-namedvol-${RUN_SUFFIX}"
+          CNAME="muos-smoke-namedvol-${RUN_SUFFIX}"
+          TMP_DIR="$(mktemp -d)"
+
+          cleanup() {
+            docker rm -f "${CNAME}" >/dev/null 2>&1 || true
+            docker volume rm -f "${VOL}" >/dev/null 2>&1 || true
+            rm -rf "${TMP_DIR}"
+          }
+          trap cleanup EXIT
+
+          docker rm -f "${CNAME}" >/dev/null 2>&1 || true
+          docker volume rm -f "${VOL}" >/dev/null 2>&1 || true
+
+          mkdir -p "${TMP_DIR}/config"
+          cat > "${TMP_DIR}/config/config.yaml" <<'YAML'
+          log:
+            level: info
+            format: text
+          store:
+            sqlite_path: /var/lib/muos-observer/state.db
+          devices:
+            - id: namedvol-gate
+              name: "Named Volume Gate"
+              model: rg40xx-h
+              identity:
+                serial: "0000000000000000002"
+              web_dashboard:
+                enabled: true
+                online_interval: 2s
+                endpoints:
+                  - site: home
+                    url: http://127.0.0.1:18088
+          sinks:
+            http:
+              enabled: true
+              listen: 127.0.0.1:19479
+              api:
+                enabled: true
+          YAML
+
+          docker volume create "${VOL}" >/dev/null
+
+          # No --user override: image default USER 65532:65532 must be able to
+          # create state.db in a fresh named volume seeded from the image layer.
+          docker run -d --name "${CNAME}" \
+            --network host \
+            --read-only \
+            --tmpfs /tmp \
+            -v "${VOL}:/var/lib/muos-observer" \
+            -v "${TMP_DIR}/config:/etc/muos-observer:ro" \
+            -e MUOS_OBSERVER_LISTEN=127.0.0.1:19479 \
+            muos-observer:ci-verify
+
+          OK=""
+          for _ in $(seq 1 20); do
+            if curl -fsS --max-time 5 http://127.0.0.1:19479/healthz >/dev/null 2>&1; then
+              OK="1"
+              break
+            fi
+            sleep 0.5
+          done
+          if [[ -z "${OK}" ]]; then
+            echo "ERROR: named-volume run failed to start (permission denied on /var/lib/muos-observer?)" >&2
+            docker logs "${CNAME}" >&2 || true
+            exit 1
+          fi
+
+          HEALTH_BODY="$(curl -fsS --max-time 5 http://127.0.0.1:19479/healthz)"
+          grep -q '"ok":true' <<<"${HEALTH_BODY}"
+
+          # Verify seeded volume ownership and non-empty state.db using the cached builder base image.
+          docker run --rm -v "${VOL}:/v:ro" \
+            golang:1.27-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 \
+            sh -ec 'test "$(stat -c %u:%g /v)" = "65532:65532" && test -s /v/state.db'
+
       - name: Scan built distroless image with Trivy (fixable HIGH/CRITICAL gate)
         # Policy note: ignore-unfixed=true blocks all HIGH/CRITICAL vulnerabilities that have an
         # upstream fix while preventing unfixable upstream Debian/Go zero-days from stalling urgent patches.

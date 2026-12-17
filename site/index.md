@@ -4,7 +4,7 @@
 
 - Canonical page https://websanya.github.io/muos-observer/
 - GitHub https://github.com/websanya/muos-observer
-- Release `v1.3.1` (2026-12-14) https://github.com/websanya/muos-observer/releases/tag/v1.3.1
+- Release `v1.3.2` (2026-12-17) https://github.com/websanya/muos-observer/releases/tag/v1.3.2
 - `llms.txt` https://websanya.github.io/muos-observer/llms.txt
 
 ## Highlights
@@ -36,7 +36,7 @@ mkdir -p ./config ./state
 # 1. Generate config.yaml from your handheld (Web Dashboard ON)
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/out" \
-  ghcr.io/websanya/muos-observer:1.3.1 init \
+  ghcr.io/websanya/muos-observer:1.3.2 init \
   -url http://192.168.1.50 \
   -sqlite /var/lib/muos-observer/state.db \
   -out /out/config.yaml
@@ -45,7 +45,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.3.1 doctor \
+  ghcr.io/websanya/muos-observer:1.3.2 doctor \
   -config /etc/muos-observer/config.yaml
 
 # 3. Start muos-observer with persistent SQLite
@@ -54,7 +54,7 @@ docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.3.1
+  ghcr.io/websanya/muos-observer:1.3.2
 ```
 
 Open http://127.0.0.1:9477/ for the Web UI, /wrapped for cards, and /api/v1/battery-lab for sleep diagnostics. You can also copy configs/quickstart.yaml.
@@ -85,7 +85,7 @@ Starts a temporary in-memory server with sample handheld data, procedural cover 
 
 ```bash
 docker run --rm -p 127.0.0.1:9477:9477 \
-  ghcr.io/websanya/muos-observer:1.3.1 demo
+  ghcr.io/websanya/muos-observer:1.3.2 demo
 ```
 
 Visit http://127.0.0.1:9477/ (Web UI), /wrapped (summary cards), and /metrics (Prometheus).
@@ -103,7 +103,7 @@ muos-observer healthcheck -url http://127.0.0.1:9477/healthz
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.3.1 doctor \
+  ghcr.io/websanya/muos-observer:1.3.2 doctor \
   -config /etc/muos-observer/config.yaml
 ```
 
@@ -127,7 +127,7 @@ mkdir -p ./out
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/out:/out" \
-  ghcr.io/websanya/muos-observer:1.3.1 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.3.2 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \

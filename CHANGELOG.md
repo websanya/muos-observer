@@ -4,6 +4,16 @@
 
 This file documents all notable changes to `muos-observer`.
 
+## [1.3.2], 2026-12-17
+
+### Fixed
+- Pre-created `/var/lib/muos-observer` (`0750`, owned by `65532:65532`) in the distroless `Dockerfile` so Docker seeds fresh named volumes (`muos_state:/var/lib/muos-observer`) as writable by the default non-root user instead of failing with `permission denied` on `state.db`. Upgrading an existing root-owned named volume requires one `docker run --rm -v muos_state:/v busybox chown -R 65532:65532 /v`.
+- Added Grafana dashboard provisioning (`presets/grafana-prometheus-docker/grafana-dashboards.yaml`) and moved the dashboard mount to `/etc/grafana/provisioning/dashboards/files/muos.json` so `muOS Observer (Prometheus + Wrapped)` loads automatically on first `docker compose up`.
+
+### Changed
+- Updated `presets/grafana-prometheus-docker/docker-compose.yml` and `presets/zabbix-loki-docker/docker-compose.yml` to `ghcr.io/websanya/muos-observer:1.3.2`, directory bind mounts (`./config:/etc/muos-observer:ro`; place `config.yaml` inside `./config/`), and `tmpfs: [/tmp]` alongside `read_only: true`.
+- Added a named-volume permission regression gate (fresh volume, default `USER 65532:65532`, ownership and non-empty `state.db` assertion) to `.github/workflows/ci.yml` and aligned `README.md` / `README.ru.md` Docker tags to `1.3.2`.
+
 ## [1.3.1], 2026-12-14
 
 ### Added

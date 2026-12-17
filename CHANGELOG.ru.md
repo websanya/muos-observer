@@ -4,6 +4,16 @@
 
 Этот файл содержит историю всех заметных изменений в `muos-observer`.
 
+## [1.3.2], 2026-12-17
+
+### Исправлено
+- В distroless `Dockerfile` заранее создан каталог `/var/lib/muos-observer` (`0750`, владелец `65532:65532`), чтобы Docker инициализировал пустые именованные тома (`muos_state:/var/lib/muos-observer`) с правами не-root пользователя, а не падал с `permission denied` при создании `state.db`. При обновлении уже существующего тома от `root` достаточно один раз выполнить `docker run --rm -v muos_state:/v busybox chown -R 65532:65532 /v`.
+- Добавлен файл провижининга дашбордов Grafana (`presets/grafana-prometheus-docker/grafana-dashboards.yaml`), а монтирование `muos.json` перенесено в `/etc/grafana/provisioning/dashboards/files/muos.json`, чтобы дашборд `muOS Observer (Prometheus + Wrapped)` появлялся сразу после первого `docker compose up`.
+
+### Изменено
+- В `presets/grafana-prometheus-docker/docker-compose.yml` и `presets/zabbix-loki-docker/docker-compose.yml` тег образа обновлен до `ghcr.io/websanya/muos-observer:1.3.2`, монтирование переведено на каталог `./config:/etc/muos-observer:ro` (кладите `config.yaml` в `./config/`), добавлен `tmpfs: [/tmp]` для режима `read_only: true`.
+- В `.github/workflows/ci.yml` добавлена регрессионная проверка свежего named volume под дефолтным `USER 65532:65532` (проверка владельца и непустой `state.db`), а теги Docker в `README.md` и `README.ru.md` обновлены до `1.3.2`.
+
 ## [1.3.1], 2026-12-14
 
 ### Добавлено
