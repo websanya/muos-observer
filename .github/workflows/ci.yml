@@ -441,6 +441,52 @@ jobs:
             golang:1.27-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c \
             sh -ec 'test "$(stat -c %u:%g /v)" = "65532:65532" && test -s /v/state.db'
 
+      - name: Grafana preset provisioning regression gate
+        run: |
+          set -euo pipefail
+
+          RUN_SUFFIX="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}"
+          GNAME="muos-grafana-gate-${RUN_SUFFIX}"
+          cleanup() {
+            docker rm -f "${GNAME}" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker rm -f "${GNAME}" >/dev/null 2>&1 || true
+
+          docker run -d --name "${GNAME}" \
+            -p 127.0.0.1:13000:3000 \
+            -e GF_AUTH_ANONYMOUS_ENABLED=true \
+            -e GF_AUTH_ANONYMOUS_ORG_ROLE=Admin \
+            -v "${PWD}/presets/grafana-prometheus-docker/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/muos.yaml:ro" \
+            -v "${PWD}/presets/grafana-prometheus-docker/grafana-dashboards.yaml:/etc/grafana/provisioning/dashboards/muos-dashboards.yaml:ro" \
+            -v "${PWD}/dashboards/grafana-prometheus-only.json:/etc/grafana/provisioning/dashboards/files/muos.json:ro" \
+            grafana/grafana-oss:12.4.3
+
+          READY=""
+          for _ in $(seq 1 40); do
+            if curl -fsS --max-time 5 http://127.0.0.1:13000/api/health >/dev/null 2>&1; then
+              READY="1"
+              break
+            fi
+            sleep 1
+          done
+          if [[ -z "${READY}" ]]; then
+            echo "ERROR: Grafana preset container failed to become healthy" >&2
+            docker logs "${GNAME}" >&2 || true
+            exit 1
+          fi
+
+          SEARCH_JSON="$(curl -fsS --max-time 5 http://127.0.0.1:13000/api/search)"
+          grep -q 'muOS Observer' <<<"${SEARCH_JSON}" || {
+            echo "ERROR: Provisioned muOS Observer dashboard missing from /api/search: ${SEARCH_JSON}" >&2
+            exit 1
+          }
+          DS_JSON="$(curl -fsS --max-time 5 http://127.0.0.1:13000/api/datasources)"
+          grep -q 'Prometheus' <<<"${DS_JSON}" || {
+            echo "ERROR: Provisioned Prometheus datasource missing from /api/datasources: ${DS_JSON}" >&2
+            exit 1
+          }
+
       - name: Scan built distroless image with Trivy (fixable HIGH/CRITICAL gate)
         # Policy note: ignore-unfixed=true blocks all HIGH/CRITICAL vulnerabilities that have an
         # upstream fix while preventing unfixable upstream Debian/Go zero-days from stalling urgent patches.
