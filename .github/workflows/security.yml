@@ -16,10 +16,63 @@ concurrency:
   group: security-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  TRIVY_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-db
+  TRIVY_JAVA_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-java-db
+
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.detect.outputs.go }}
+      js: ${{ steps.detect.outputs.js }}
+      workflows: ${{ steps.detect.outputs.workflows }}
+      lock: ${{ steps.detect.outputs.lock }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+            echo "js=true" >> "$GITHUB_OUTPUT"
+            echo "workflows=true" >> "$GITHUB_OUTPUT"
+            echo "lock=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          FILES="$(git diff --name-only "$BASE_SHA" HEAD)"
+          if printf '%s\n' "$FILES" | grep -qE '^(cmd/|internal/|go\.(mod|sum))'; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+          if printf '%s\n' "$FILES" | grep -qE '\.(js|ts|mjs|cjs)$'; then
+            echo "js=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "js=false" >> "$GITHUB_OUTPUT"
+          fi
+          if printf '%s\n' "$FILES" | grep -qE '^\.github/'; then
+            echo "workflows=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "workflows=false" >> "$GITHUB_OUTPUT"
+          fi
+          if printf '%s\n' "$FILES" | grep -qE '^go\.(mod|sum)$'; then
+            echo "lock=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "lock=false" >> "$GITHUB_OUTPUT"
+          fi
+
   secrets:
     name: Secret Scanning (BetterLeaks)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       security-events: write
@@ -30,11 +83,17 @@ jobs:
           persist-credentials: false
 
       - name: Run BetterLeaks
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           IMAGE="ghcr.io/betterleaks/betterleaks@sha256:f345c1ac502abc51ec334c3d815ad18a79fb1509555fc4496b2cb88e760681b3"
           if [ "${{ github.event_name }}" = "pull_request" ] && git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
             docker run --rm -v "${{ github.workspace }}:/repo" -w /repo "$IMAGE" \
               git /repo --log-opts="HEAD^1..HEAD^2" --no-banner --redact=100 --exit-code 1 \
+              -f sarif -r /repo/betterleaks.sarif
+          elif [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            docker run --rm -v "${{ github.workspace }}:/repo" -w /repo "$IMAGE" \
+              git /repo --log-opts="${BEFORE_SHA}..${GITHUB_SHA}" --no-banner --redact=100 --exit-code 1 \
               -f sarif -r /repo/betterleaks.sarif
           else
             docker run --rm -v "${{ github.workspace }}:/repo" -w /repo "$IMAGE" \
@@ -51,7 +110,9 @@ jobs:
 
   gosec:
     name: Go SAST (gosec)
-    runs-on: ubuntu-latest
+    needs: [changes]
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       security-events: write
@@ -80,7 +141,8 @@ jobs:
 
   codeql:
     name: CodeQL (${{ matrix.language }})
-    runs-on: ubuntu-latest
+    needs: [changes]
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       security-events: write
@@ -101,19 +163,21 @@ jobs:
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: matrix.language == 'go'
+        if: matrix.language == 'go' && needs.changes.outputs.go == 'true'
         with:
           go-version: "1.27.x"
           check-latest: true
           cache: true
 
       - name: Initialize CodeQL
+        if: (matrix.language == 'go' && needs.changes.outputs.go == 'true') || (matrix.language == 'javascript-typescript' && needs.changes.outputs.js == 'true') || (matrix.language == 'actions' && needs.changes.outputs.workflows == 'true')
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
       - name: Perform CodeQL Analysis
+        if: (matrix.language == 'go' && needs.changes.outputs.go == 'true') || (matrix.language == 'javascript-typescript' && needs.changes.outputs.js == 'true') || (matrix.language == 'actions' && needs.changes.outputs.workflows == 'true')
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: "/language:${{ matrix.language }}"
@@ -121,7 +185,9 @@ jobs:
 
   osv-scanner:
     name: Dependency SCA (OSV-Scanner)
-    runs-on: ubuntu-latest
+    needs: [changes]
+    if: needs.changes.outputs.lock == 'true'
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       security-events: write
@@ -177,6 +243,7 @@ jobs:
       - name: Rescan published GHCR latest image (Trivy image)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          skip-setup-trivy: true
           scan-type: image
           image-ref: ghcr.io/${{ github.repository }}:latest
           format: sarif
