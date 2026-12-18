@@ -42,10 +42,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$EVENT_NAME" != "pull_request" ]; then
-            echo "go=true" >> "$GITHUB_OUTPUT"
-            echo "js=true" >> "$GITHUB_OUTPUT"
-            echo "workflows=true" >> "$GITHUB_OUTPUT"
-            echo "lock=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "go=true"
+              echo "js=true"
+              echo "workflows=true"
+              echo "lock=true"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           FILES="$(git diff --name-only "$BASE_SHA" HEAD)"
