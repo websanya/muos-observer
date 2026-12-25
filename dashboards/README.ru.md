@@ -8,12 +8,13 @@
 
 ![Дашборд muOS Observer для Prometheus и Grafana](../docs/assets/grafana-dashboard.png)
 
-Источники данных:
+Источники данных и плагины визуализации:
 
 1. Prometheus опрашивает `GET /metrics` у `muos-observer` при включенном `sinks.http.metrics.enabled: true`.
 2. Infinity, плагин `yesoreyeram-infinity-datasource`, читает `GET /api/v1/wrapped` для таблицы популярных игр.
+3. Business Text (`marcusolsson-dynamictext-panel`) и Business Charts (`volkovlabs-echarts-panel`) рисуют карточки `v6.1`, графики ECharts и таблицу игр.
 
-Запустите готовый стек Docker Compose из [presets/grafana-prometheus-docker/docker-compose.yml](../presets/grafana-prometheus-docker/docker-compose.yml). При ручном импорте `grafana-prometheus-only.json` вне этого стека задайте переменные `device` и `api_base`.
+Запустите готовый стек Docker Compose из [presets/grafana-prometheus-docker/docker-compose.yml](../presets/grafana-prometheus-docker/docker-compose.yml), он сам ставит все три плагина. При ручном импорте `grafana-prometheus-only.json` вне этого стека поставьте эти плагины и задайте переменные `device` и `api_base`.
 
 ## 2. Шаблон Zabbix `zabbix-template-muos-observer.yaml`
 
@@ -39,6 +40,7 @@
 1. Zabbix, плагин `alexanderzobnin-zabbix-datasource`, показывает текущую телеметрию, заряд батареи, температуру SoC, RAM и разряд во сне.
 2. Loki, плагин `loki`, отображает операционные события `device_online`, `device_offline`, `site_changed`, `game_started`, `game_stopped`, `sleep_drain_measured` и `session_recorded`.
 3. Infinity, плагин `yesoreyeram-infinity-datasource`, запрашивает данные SQLite Gaming Wrapped с маршрутов `/api/v1/wrapped`, `/api/v1/games` и `/api/v1/sessions`.
+4. Плагины визуализации `marcusolsson-dynamictext-panel` (Business Text) и `volkovlabs-echarts-panel` (Business Charts) рисуют карточки `v6.1` и графики ECharts.
 
 ### Шаги импорта
 

@@ -1,10 +1,18 @@
 {
   "uid": "muos-observer-overview",
-  "title": "muOS Observer: Handheld Telemetry & Gaming Wrapped",
+  "title": "muOS Observer - Handheld Telemetry & Gaming Wrapped",
   "description": "Zero-install observability dashboard for muOS Andromeda handhelds combining Zabbix live/historical metrics, Loki operational events, and Grafana Infinity long-term SQLite Wrapped.",
-  "tags": ["muos", "handheld", "anbernic", "zabbix", "loki", "infinity"],
+  "tags": [
+    "muos",
+    "handheld",
+    "anbernic",
+    "zabbix",
+    "loki",
+    "infinity",
+    "v6.1"
+  ],
   "timezone": "browser",
-  "schemaVersion": 39,
+  "schemaVersion": 40,
   "version": 1,
   "editable": true,
   "refresh": "30s",
@@ -12,6 +20,7 @@
     "from": "now-24h",
     "to": "now"
   },
+  "graphTooltip": 1,
   "templating": {
     "list": [
       {
@@ -43,326 +52,711 @@
         "label": "Zabbix Host",
         "type": "textbox",
         "query": "monitoring-host",
-        "current": { "text": "monitoring-host", "value": "monitoring-host" }
+        "current": {
+          "text": "monitoring-host",
+          "value": "monitoring-host"
+        }
       },
       {
         "name": "device",
         "label": "Device ID",
         "type": "textbox",
         "query": "rg40xxh",
-        "current": { "text": "rg40xxh", "value": "rg40xxh" }
+        "current": {
+          "text": "rg40xxh",
+          "value": "rg40xxh"
+        }
       },
       {
         "name": "device_name",
         "label": "Device Name",
         "type": "textbox",
         "query": "Anbernic RG40XX H",
-        "current": { "text": "Anbernic RG40XX H", "value": "Anbernic RG40XX H" }
+        "current": {
+          "text": "Anbernic RG40XX H",
+          "value": "Anbernic RG40XX H"
+        }
       },
       {
         "name": "api_base",
         "label": "Observer API URL",
         "type": "textbox",
         "query": "http://127.0.0.1:9477",
-        "current": { "text": "http://127.0.0.1:9477", "value": "http://127.0.0.1:9477" }
+        "current": {
+          "text": "http://127.0.0.1:9477",
+          "value": "http://127.0.0.1:9477"
+        }
       }
     ]
   },
   "panels": [
     {
       "id": 1,
-      "type": "row",
-      "title": "Live Status & Presence (Zabbix)",
-      "collapsed": false,
-      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }
-    },
-    {
-      "id": 2,
-      "type": "stat",
-      "title": "Device State",
-      "gridPos": { "x": 0, "y": 1, "w": 3, "h": 4 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
-      "targets": [
-        {
-          "refId": "A",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Online" }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": { "text": "Offline / Sleep", "color": "text" },
-                "1": { "text": "Online", "color": "green" }
-              }
-            }
-          ]
-        }
+      "type": "marcusolsson-dynamictext-panel",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
       },
-      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Current / Last Site",
-      "gridPos": { "x": 3, "y": 1, "w": 4, "h": 4 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
-      "targets": [
-        {
-          "refId": "A",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Last site" }
-        }
-      ],
-      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
-    },
-    {
-      "id": 4,
-      "type": "gauge",
-      "title": "Battery",
-      "gridPos": { "x": 7, "y": 1, "w": 4, "h": 4 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
-      "targets": [
-        {
-          "refId": "A",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Battery percent" }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "red", "value": null },
-              { "color": "orange", "value": 15 },
-              { "color": "green", "value": 35 }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "id": 5,
-      "type": "stat",
-      "title": "Charging",
-      "gridPos": { "x": 11, "y": 1, "w": 3, "h": 4 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
-      "targets": [
-        {
-          "refId": "A",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Battery charging" }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": { "text": "Battery", "color": "blue" },
-                "1": { "text": "Charging", "color": "yellow" }
-              }
-            }
-          ]
-        }
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
       },
-      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
-    },
-    {
-      "id": 6,
-      "type": "stat",
-      "title": "SoC Temp",
-      "gridPos": { "x": 14, "y": 1, "w": 3, "h": 4 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "transparent": true,
       "targets": [
         {
           "refId": "A",
           "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: SoC temperature" }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 65 },
-              { "color": "red", "value": 78 }
-            ]
-          }
-        }
-      },
-      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
-    },
-    {
-      "id": 7,
-      "type": "stat",
-      "title": "Currently Playing",
-      "gridPos": { "x": 17, "y": 1, "w": 7, "h": 4 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
-      "targets": [
-        {
-          "refId": "A",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Active game" }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "Idle (Menu)"
-        }
-      },
-      "options": { "colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["lastNotNull"] } }
-    },
-    {
-      "id": 10,
-      "type": "row",
-      "title": "Power, Sleep Drain, Thermals & Hardware (Zabbix)",
-      "collapsed": false,
-      "gridPos": { "x": 0, "y": 5, "w": 24, "h": 1 }
-    },
-    {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Battery % & Charging History",
-      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
-      "targets": [
-        {
-          "refId": "A",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Battery percent" }
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Online"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
         },
         {
           "refId": "B",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Battery voltage" }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": { "spanNulls": false }
-        }
-      }
-    },
-    {
-      "id": 12,
-      "type": "timeseries",
-      "title": "SoC Temperature (°C) & CPU Frequency",
-      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
-      "targets": [
-        {
-          "refId": "A",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: SoC temperature" }
-        },
-        {
-          "refId": "B",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: CPU frequency" }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": { "spanNulls": false }
-        }
-      }
-    },
-    {
-      "id": 13,
-      "type": "stat",
-      "title": "Drain & Wi-Fi Diagnostics",
-      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 6 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
-      "targets": [
-        {
-          "refId": "A",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Power off delta" }
-        },
-        {
-          "refId": "B",
-          "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Sleep drain rate" }
+          "queryType": "2",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Last site"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
         },
         {
           "refId": "C",
           "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Play drain rate" }
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Battery percent"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
         },
         {
           "refId": "D",
           "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Wi-Fi signal" }
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Battery voltage"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "E",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Battery charging"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "G",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Sleep drain rate"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "J",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: SoC temperature"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "K",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: CPU frequency"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "N",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Wi-Fi signal"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "P",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Playing"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "Q",
+          "queryType": "2",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Active game"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
         }
       ],
-      "options": { "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"] } }
+      "options": {
+        "renderMode": "data",
+        "content": "",
+        "defaultContent": "<div style=\"color:#8B93A3;padding:12px;font-size:12px\">Waiting for data</div>",
+        "styles": "",
+        "helpers": "",
+        "editors": [],
+        "externalStyles": [],
+        "contentPartials": [],
+        "wrap": false,
+        "afterRender": "\nconst DASH='-';\nconst esc=(s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst readVal=(v,i)=>(typeof v?.get==='function'?v.get(i):v?.[i]);\nconst hms=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+'h '+m+'m':m+'m';};\nconst dur=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'d '+h+'h':(h>0?h+'h '+m+'m':m+'m');};\nconst toNum=(v)=>(v===null||v===undefined||v==='')?null:(Number.isFinite(Number(v))?Number(v):null);\nconst tableData=(S)=>{const f=(S||[])[0];if(!f||!(f.fields||[]).length)return null;const fl=f.fields;let n=0;for(const x of fl)n=Math.max(n,(x.values&&x.values.length)||0);if(!n)return null;const rows=[];for(let i=0;i<n;i++){const row=[];for(const x of fl)row.push(readVal(x.values,i));rows.push(row);}return{headers:fl.map(x=>String(x.config?.displayNameFromDS||x.config?.displayName||x.name||'').toLowerCase()),rows};};\nconst colIdx=(tbl,...names)=>{const h=tbl.headers||[];for(const n of names){const k=n.toLowerCase();const i=h.findIndex(x=>x===k||x.includes(k));if(i>=0)return i;}return -1;};\nconst colVal=(tbl,r,i)=>{return (i>=0&&i<r.length)?r[i]:null;};\nconst parseSeries=(seriesList)=>{\n  const byKey=new Map(),byRef=new Map();\n  for(const frame of seriesList??[]){\n    const timeF=(frame.fields||[]).find(f=>f.type==='time');\n    const valFs=(frame.fields||[]).filter(f=>f.type==='number'||f.type==='boolean'||f.type==='string');\n    const refId=frame.refId||'';\n    for(const vf of valFs){\n      const len=(vf.values&&vf.values.length)||0;\n      let sum=0,cnt=0,lastVal=null,lastTs=null;const pts=[];\n      for(let i=0;i<len;i++){\n        const raw=readVal(vf.values,i);\n        const ts=timeF?Number(readVal(timeF.values,i)):null;\n        const tsOk=(ts!==null&&Number.isFinite(ts));\n        if(raw===null||raw===undefined||raw==='')continue;\n        let val;\n        if(vf.type==='string'){val=raw;}\n        else{const num=Number(raw);val=(typeof num==='number'&&Number.isFinite(num))?num:raw;}\n        lastVal=val;lastTs=ts;\n        if(typeof val==='number'&&Number.isFinite(val)){sum+=val;cnt+=1;if(tsOk)pts.push([ts,val]);}\n      }\n      const fname=vf.config?.displayNameFromDS||vf.config?.displayName||vf.name||frame.name||'';\n      const entry={val:lastVal,last:lastVal,ts:lastTs,sum,mean:cnt>0?sum/cnt:null,cnt,pts,refId,name:fname};\n      const keys=[vf.config?.displayNameFromDS,vf.config?.displayName,vf.name,frame.name].filter(Boolean);\n      if(valFs.length===1&&refId)keys.push(refId);\n      for(const k of keys)if(!byKey.has(k))byKey.set(k,entry);\n      if(refId){\n        if(!byRef.has(refId))byRef.set(refId,{sum:0,cnt:0,lastSum:0,frames:0,mean:null,pts:[],fields:[]});\n        const agg=byRef.get(refId);agg.frames+=1;agg.sum+=sum;agg.cnt+=cnt;\n        if(typeof lastVal==='number'&&Number.isFinite(lastVal))agg.lastSum+=lastVal;\n        for(const p of pts)agg.pts.push(p);\n        agg.fields.push(entry);\n      }\n    }\n  }\n  const empty={val:null,last:null,ts:null,sum:0,mean:null,cnt:0,pts:[]};\n  const get=(...keys)=>{\n    for(const k of keys)if(byKey.has(k))return byKey.get(k);\n    for(const[k,v]of byKey.entries()){for(const q of keys){if(typeof q==='string'&&q.length>2&&k.toLowerCase().includes(q.toLowerCase()))return v;}}\n    for(const k of keys){\n      if(byRef.has(k)){\n        const agg=byRef.get(k);\n        const flds=agg.fields||[];\n        if(flds.length===1)return flds[0];\n        const rest=keys.filter(x=>x!==k);\n        for(const o of rest){\n          if(typeof o==='string'&&o.length>0){\n            for(const f of flds){if(f.name&&f.name.toLowerCase().includes(o.toLowerCase()))return f;}\n          }\n        }\n      }\n    }\n    for(const q of keys){\n      if(typeof q==='string'&&q.length>2){\n        for(const[,agg]of byRef){for(const f of(agg.fields||[])){if(f.name&&f.name.toLowerCase().includes(q.toLowerCase()))return f;}}\n      }\n    }\n    return empty;\n  };\n  return {byKey,byRef,get};\n};\n\nconst fitPanel=(el,allowScroll)=>{\n  if(!el)return;\n  el.style.height='100%';el.style.minHeight='0';el.style.margin='0';el.style.padding='0';\n  let node=el.parentElement;\n  for(let i=0;i<8&&node;i++){\n    const cls=typeof node.className==='string'?node.className:'';\n    const testId=node.getAttribute?.('data-testid')||'';\n    if(node.tagName==='SECTION'||cls.includes('panel-container')||testId.includes('Panel container'))break;\n    node.classList?.add('fds-anc');node.style.height='100%';node.style.minHeight='0';node.style.padding='0';node.style.overflow=allowScroll?'auto':'hidden';\n    node=node.parentElement;\n  }\n};\n\nconst CSS=`\n.fds-anc { height: 100%; min-height: 0; padding: 0 !important; margin: 0 !important; }\n.fds-root {\n  --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;\n  --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-pill: 999px;\n  --bg-card: #181B1F; --bg-stage: #22262D; --bg-chip: #22262D; --bg-sub: #22262D;\n  --bd-base: #3A414D; --bd-strong: #4B5565; --bd-sub: #464E5B;\n  --shadow-card: 0 2px 6px rgba(0,0,0,0.40);\n  --tx-hi: #F7F8FA; --tx-mid: #CCCCDC; --tx-lo: #B8B9C8;\n  --c-ok: #2A8F78; --c-info: #4A7FD6; --c-warn: #A97A1E; --c-err: #C94A5E; --c-unk: #6B7584;\n  --p-ok-bg: #11302A; --p-ok-bd: #2A8F78; --p-ok-tx: #9EF0D6;\n  --p-warn-bg: #36270B; --p-warn-bd: #A97A1E; --p-warn-tx: #FFE08A;\n  --p-err-bg: #3D151E; --p-err-bd: #C94A5E; --p-err-tx: #FFC2CA;\n  --p-info-bg: #142747; --p-info-bd: #4A7FD6; --p-info-tx: #C7DFFF;\n  --p-unk-bg: #262B33; --p-unk-bd: #6B7584; --p-unk-tx: #D8DEE9;\n  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;\n  box-sizing: border-box;\n  container-type: inline-size;\n  width: 100%; height: 100%; min-height: 0;\n  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;\n  color: var(--tx-mid);\n}\n.fds-root *, .fds-root *::before, .fds-root *::after { box-sizing: border-box; }\nbody.theme-light .fds-root {\n  --bg-card: #FFFFFF; --bg-stage: #EBEEF3; --bg-chip: #EBEEF3; --bg-sub: #EBEEF3;\n  --bd-base: #B8C0CC; --bd-strong: #8C95A2; --bd-sub: #C2C9D4;\n  --shadow-card: 0 1px 3px rgba(36,41,46,0.09), 0 1px 2px rgba(36,41,46,0.05);\n  --tx-hi: #24292E; --tx-mid: #384049; --tx-lo: #505862;\n  --c-ok: #268976; --c-info: #3F7AD0; --c-warn: #B87518; --c-err: #C94A5A; --c-unk: #6E7781;\n  --p-ok-bg: #DFF5EE; --p-ok-bd: #268976; --p-ok-tx: #054A3B;\n  --p-warn-bg: #FEF0C7; --p-warn-bd: #B87518; --p-warn-tx: #5C2800;\n  --p-err-bg: #FEE2E5; --p-err-bd: #C94A5A; --p-err-tx: #7A0D1C;\n  --p-info-bg: #E0ECFF; --p-info-bd: #3F7AD0; --p-info-tx: #10377A;\n  --p-unk-bg: #E6E9EE; --p-unk-bd: #6E7781; --p-unk-tx: #24292E;\n}\n.ov-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }\n.ov-card {\n  display:flex; flex-direction:column; justify-content:space-between; gap:8px;\n  padding:12px 14px; border-radius:var(--r-lg); text-decoration:none; min-width:0;\n  background:var(--bg-card); border:1px solid var(--bd-base); border-top:3px solid var(--ac, var(--c-ok));\n  box-shadow:var(--shadow-card); transition:border-color .15s ease;\n}\n.ov-card:hover { border-color:var(--bd-strong); }\n.ov-card.ok { --ac:var(--c-ok); } .ov-card.warn { --ac:var(--c-warn); } .ov-card.err { --ac:var(--c-err); } .ov-card.unk { --ac:var(--c-unk); } .ov-card.info { --ac:var(--c-info); }\n.ov-ctop { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }\n.ov-cname { font-size:13.5px; font-weight:700; color:var(--tx-hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.ov-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:var(--r-pill); font-size:11px; font-weight:600; white-space:nowrap; border:1px solid var(--p-ok-bd); background:var(--p-ok-bg); color:var(--p-ok-tx); flex:none; }\n.ov-badge.warn { border-color:var(--p-warn-bd); background:var(--p-warn-bg); color:var(--p-warn-tx); }\n.ov-badge.err { border-color:var(--p-err-bd); background:var(--p-err-bg); color:var(--p-err-tx); }\n.ov-badge.unk { border-color:var(--p-unk-bd); background:var(--p-unk-bg); color:var(--p-unk-tx); }\n.ov-badge.info { border-color:var(--p-info-bd); background:var(--p-info-bg); color:var(--p-info-tx); }\n.ov-kpi { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }\n.ov-val { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:21px; font-weight:700; color:var(--tx-hi); font-variant-numeric:tabular-nums; white-space:nowrap; }\n.ov-hint { font-size:11px; color:var(--tx-lo); }\n.ov-pills { display:flex; gap:5px; flex-wrap:wrap; }\n.ov-pill { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:var(--r-pill); font-size:10.5px; font-weight:600; border:1px solid var(--bd-sub); background:var(--bg-sub); color:var(--tx-mid); white-space:nowrap; }\n.ov-pill.ok { background:var(--p-ok-bg); border-color:var(--p-ok-bd); color:var(--p-ok-tx); }\n.ov-pill.warn { background:var(--p-warn-bg); border-color:var(--p-warn-bd); color:var(--p-warn-tx); }\n.ov-pill.err { background:var(--p-err-bg); border-color:var(--p-err-bd); color:var(--p-err-tx); }\n@container (max-width:1120px) {\n  .ov-card { padding:9px 10px; gap:5px; }\n  .ov-cname { font-size:12.5px; }\n  .ov-val { font-size:17px; }\n  .ov-hint { display:none; }\n}\n@container (max-width:740px) {\n  .ov-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }\n  .ov-val { font-size:15px; }\n}\n\n.bat-track { height:6px; border-radius:3px; background:var(--bg-sub); border:1px solid var(--bd-sub); overflow:hidden; flex:none; }\n.bat-fill { height:100%; border-radius:3px; background:var(--c-ok); }\n.bat-fill.err { background:var(--c-err); }\n.bat-fill.warn { background:var(--c-warn); }\n.mu-wrap { height:100%; display:flex; flex-direction:column; gap:6px; padding:2px 6px 4px; }\n.mu-head { font-size:13px; font-weight:700; color:var(--tx-hi); margin:0; }\n.mu-empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--tx-lo); font-size:12.5px; }\n.mu-tbl { width:100%; border-collapse:collapse; font-size:11.5px; }\n.mu-tbl th { text-align:left; padding:3px 8px 5px; color:var(--tx-lo); font-weight:600; font-size:10.5px; border-bottom:1px solid var(--bd-base); }\n.mu-tbl td { padding:3.5px 8px; border-bottom:1px solid var(--bd-sub); color:var(--tx-mid); vertical-align:middle; }\n.mu-tbl tr:last-child td { border-bottom:none; }\n.mu-tbl tr:hover td { background:var(--bg-stage); }\n.mu-num { font-family:'JetBrains Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }\n.mu-sub { font-size:10px; color:var(--tx-lo); margin-top:1px; }\n.mu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }\n.mu-item { background:var(--bg-card); border:1px solid var(--bd-base); border-radius:var(--r-md); padding:8px 10px; min-width:0; }\n.mu-k { font-size:10.5px; color:var(--tx-lo); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.mu-v { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:15px; font-weight:700; color:var(--tx-hi); font-variant-numeric:tabular-nums; margin-top:2px; }\n`;\nconst {element}=context;\nconst S=(context.panel?.data?.series||context.panelData?.series||[]);\nconst P=parseSeries(S);\n\nconst g=(k)=>P.get(k).val;\nconst badge=(t,c)=>'<span class=\"ov-badge '+c+'\">'+esc(t)+'</span>';\nconst pill=(t,c)=>'<span class=\"ov-pill '+c+'\">'+esc(t)+'</span>';\nconst A=g('A'),site=g('B'),game=g('Q'),Pl=g('P');\nconst playing=(Pl===true||Pl===1)?true:(Pl===0||Pl===false)?false:null;\nconst bat=g('C'),volt=g('D'),Chg=g('E');\nconst chgBadge=(Chg===1||Chg===true)?['Charging','ok']:(Chg===0||Chg===false)?['On battery','info']:['No data','unk'];\nconst temp=g('J'),freq=g('K');\nconst drainS=g('G'),wifi=g('N');\nconst stCard=(A===1)?'ok':'unk';\nconst stBadge=(A===1)?['Online','ok']:(A===0)?['Sleeping','unk']:['No data','unk'];\nconst gameVal=(playing===true)?((typeof game==='string'&&game)?game:'Running'):(playing===false)?'Idle (Menu)':DASH;\nconst playPill=(playing===true)?pill('Playing: yes','ok'):(playing===false)?pill('Playing: no',''):pill('No data','');\nconst tempB=temp===null?['No data','unk']:temp<65?['Cool','ok']:temp<78?['Warm','warn']:['Hot','err'];\nconst wifiB=wifi===null?['No data','unk']:wifi>=-60?['Good Wi-Fi','ok']:wifi>=-75?['Fair Wi-Fi','warn']:['Weak Wi-Fi','warn'];\nconst batW=(typeof bat==='number'&&Number.isFinite(bat))?Math.max(0,Math.min(100,bat)):0;\nconst batC=(bat===null||!Number.isFinite(bat))?'unk':(bat<20?'err':bat<40?'warn':'ok');\nconst drainC=(drainS===null||!Number.isFinite(drainS))?'unk':(drainS>1?'warn':'ok');\nconst drainTxt=(typeof drainS==='number'&&Number.isFinite(drainS))?drainS.toFixed(2)+' %/h':DASH;\nconst voltTxt=(typeof volt==='number'&&Number.isFinite(volt))?volt.toFixed(2)+' V':DASH;\nelement.innerHTML='<style>'+CSS+'</style><div class=\"fds-root\"><div class=\"ov-grid\">'\n+'<div class=\"ov-card '+stCard+'\"><div class=\"ov-ctop\"><div class=\"ov-cname\">State & Game</div>'+badge(stBadge[0],stBadge[1])+'</div><div class=\"ov-kpi\"><span class=\"ov-val\">'+esc(gameVal)+'</span></div><div class=\"ov-pills\">'+playPill+(typeof site==='string'&&site?pill('Site: '+site,''):'')+'</div></div>'\n+'<div class=\"ov-card '+batC+'\"><div class=\"ov-ctop\"><div class=\"ov-cname\">Battery</div>'+badge(chgBadge[0],chgBadge[1])+'</div><div class=\"ov-kpi\"><span class=\"ov-val\">'+(bat!==null&&Number.isFinite(bat)?Math.round(bat)+'%':DASH)+'</span>'+(voltTxt!==DASH?'<span class=\"ov-hint\">'+esc(voltTxt)+'</span>':'')+'</div><div class=\"bat-track\"><div class=\"bat-fill '+batC+'\" style=\"width:'+batW+'%\"></div></div></div>'\n+'<div class=\"ov-card '+tempB[1]+'\"><div class=\"ov-ctop\"><div class=\"ov-cname\">Thermals & CPU</div>'+badge(tempB[0],tempB[1])+'</div><div class=\"ov-kpi\"><span class=\"ov-val\">'+(temp!==null&&Number.isFinite(temp)?temp.toFixed(1)+' °C':DASH)+'</span></div><div class=\"ov-pills\">'+(typeof freq==='number'&&Number.isFinite(freq)?pill('CPU '+Math.round(freq)+' MHz',''):'')+'</div></div>'\n+'<div class=\"ov-card '+drainC+'\"><div class=\"ov-ctop\"><div class=\"ov-cname\">Drain & Radio</div>'+badge(wifiB[0],wifiB[1])+'</div><div class=\"ov-kpi\"><span class=\"ov-val\">'+esc(drainTxt)+'</span><span class=\"ov-hint\">sleep drain</span></div><div class=\"ov-pills\">'+(wifi!==null&&Number.isFinite(wifi)?pill(Math.round(wifi)+' dBm',''):'')+'</div></div>'\n+'</div></div>';\n\nfitPanel(element,true);"
+      }
     },
     {
-      "id": 14,
-      "type": "timeseries",
-      "title": "Memory Used % & Load Average (1m)",
-      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 6 },
-      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "id": 2,
+      "type": "volkovlabs-echarts-panel",
+      "title": "Battery % & Voltage History",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
       "targets": [
         {
           "refId": "A",
           "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Memory used" }
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Battery percent"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
         },
         {
           "refId": "B",
           "queryType": "0",
-          "group": { "filter": "/.*/" },
-          "host": { "filter": "$host" },
-          "item": { "filter": "$device_name: Load average (1m)" }
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Battery voltage"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
         }
       ],
-      "fieldConfig": {
-        "defaults": {
-          "custom": { "spanNulls": false }
+      "options": {
+        "renderer": "svg",
+        "editorMode": "code",
+        "map": "none",
+        "getOption": "\nconst isDark=Boolean(context.grafana?.theme?.isDark??true);\nconst hexToRgba=(hex,a)=>{try{const m=/^#?([0-9a-fA-F]{6})$/.exec(String(hex).trim());if(!m)return'rgba(138,141,151,'+a+')';const n=parseInt(m[1],16);return'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}catch(e){return'rgba(138,141,151,'+a+')';}};\nconst T=isDark?{\n  tx:'#CCCCDC',txHi:'#F7F8FA',txLo:'#B8B9C8',\n  split:'rgba(204,204,220,0.12)',axis:'#4E5058',\n  tipBg:'#22252B',tipBd:'#5A5D66',tipTx:'#CCCCDC',tipShadow:'0 4px 12px rgba(0,0,0,0.45)',\n  ok:'#1AD1C5',info:'#589BF7',warn:'#F0B43A',err:'#E05A72',violet:'#B37FEB',unk:'#6B7584',\n  areaTop:0.28\n}:{\n  tx:'#24292E',txHi:'#24292E',txLo:'#5A6169',\n  split:'rgba(36,41,46,0.10)',axis:'#BDBFC0',\n  tipBg:'#FFFFFF',tipBd:'#BFC6CE',tipTx:'#24292E',tipShadow:'0 4px 12px rgba(36,41,46,0.14)',\n  ok:'#168B91',info:'#1F60C4',warn:'#B88E2E',err:'#B03E51',violet:'#7C2EA3',unk:'#6E7781',\n  areaTop:0.14\n};\n\nconst DASH='-';\nconst esc=(s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst readVal=(v,i)=>(typeof v?.get==='function'?v.get(i):v?.[i]);\nconst hms=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+'h '+m+'m':m+'m';};\nconst dur=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'d '+h+'h':(h>0?h+'h '+m+'m':m+'m');};\nconst toNum=(v)=>(v===null||v===undefined||v==='')?null:(Number.isFinite(Number(v))?Number(v):null);\nconst tableData=(S)=>{const f=(S||[])[0];if(!f||!(f.fields||[]).length)return null;const fl=f.fields;let n=0;for(const x of fl)n=Math.max(n,(x.values&&x.values.length)||0);if(!n)return null;const rows=[];for(let i=0;i<n;i++){const row=[];for(const x of fl)row.push(readVal(x.values,i));rows.push(row);}return{headers:fl.map(x=>String(x.config?.displayNameFromDS||x.config?.displayName||x.name||'').toLowerCase()),rows};};\nconst colIdx=(tbl,...names)=>{const h=tbl.headers||[];for(const n of names){const k=n.toLowerCase();const i=h.findIndex(x=>x===k||x.includes(k));if(i>=0)return i;}return -1;};\nconst colVal=(tbl,r,i)=>{return (i>=0&&i<r.length)?r[i]:null;};\nconst parseSeries=(seriesList)=>{\n  const byKey=new Map(),byRef=new Map();\n  for(const frame of seriesList??[]){\n    const timeF=(frame.fields||[]).find(f=>f.type==='time');\n    const valFs=(frame.fields||[]).filter(f=>f.type==='number'||f.type==='boolean'||f.type==='string');\n    const refId=frame.refId||'';\n    for(const vf of valFs){\n      const len=(vf.values&&vf.values.length)||0;\n      let sum=0,cnt=0,lastVal=null,lastTs=null;const pts=[];\n      for(let i=0;i<len;i++){\n        const raw=readVal(vf.values,i);\n        const ts=timeF?Number(readVal(timeF.values,i)):null;\n        const tsOk=(ts!==null&&Number.isFinite(ts));\n        if(raw===null||raw===undefined||raw==='')continue;\n        let val;\n        if(vf.type==='string'){val=raw;}\n        else{const num=Number(raw);val=(typeof num==='number'&&Number.isFinite(num))?num:raw;}\n        lastVal=val;lastTs=ts;\n        if(typeof val==='number'&&Number.isFinite(val)){sum+=val;cnt+=1;if(tsOk)pts.push([ts,val]);}\n      }\n      const fname=vf.config?.displayNameFromDS||vf.config?.displayName||vf.name||frame.name||'';\n      const entry={val:lastVal,last:lastVal,ts:lastTs,sum,mean:cnt>0?sum/cnt:null,cnt,pts,refId,name:fname};\n      const keys=[vf.config?.displayNameFromDS,vf.config?.displayName,vf.name,frame.name].filter(Boolean);\n      if(valFs.length===1&&refId)keys.push(refId);\n      for(const k of keys)if(!byKey.has(k))byKey.set(k,entry);\n      if(refId){\n        if(!byRef.has(refId))byRef.set(refId,{sum:0,cnt:0,lastSum:0,frames:0,mean:null,pts:[],fields:[]});\n        const agg=byRef.get(refId);agg.frames+=1;agg.sum+=sum;agg.cnt+=cnt;\n        if(typeof lastVal==='number'&&Number.isFinite(lastVal))agg.lastSum+=lastVal;\n        for(const p of pts)agg.pts.push(p);\n        agg.fields.push(entry);\n      }\n    }\n  }\n  const empty={val:null,last:null,ts:null,sum:0,mean:null,cnt:0,pts:[]};\n  const get=(...keys)=>{\n    for(const k of keys)if(byKey.has(k))return byKey.get(k);\n    for(const[k,v]of byKey.entries()){for(const q of keys){if(typeof q==='string'&&q.length>2&&k.toLowerCase().includes(q.toLowerCase()))return v;}}\n    for(const k of keys){\n      if(byRef.has(k)){\n        const agg=byRef.get(k);\n        const flds=agg.fields||[];\n        if(flds.length===1)return flds[0];\n        const rest=keys.filter(x=>x!==k);\n        for(const o of rest){\n          if(typeof o==='string'&&o.length>0){\n            for(const f of flds){if(f.name&&f.name.toLowerCase().includes(o.toLowerCase()))return f;}\n          }\n        }\n      }\n    }\n    for(const q of keys){\n      if(typeof q==='string'&&q.length>2){\n        for(const[,agg]of byRef){for(const f of(agg.fields||[])){if(f.name&&f.name.toLowerCase().includes(q.toLowerCase()))return f;}}\n      }\n    }\n    return empty;\n  };\n  return {byKey,byRef,get};\n};\n\nconst gapBreak=(pts)=>(pts||[]).slice().sort((a,b)=>a[0]-b[0]);\nconst decorate=(arr)=>arr.map((pt,i)=>{\n  if(!Array.isArray(pt)||pt[1]===null||pt[1]===undefined)return pt;\n  const prev=i>0?arr[i-1]:null,next=i<arr.length-1?arr[i+1]:null;\n  if(prev&&next&&prev[1]===null&&next[1]===null)return{value:[pt[0],pt[1]],symbol:'circle',symbolSize:5};\n  return pt;\n});\nconst trXR=(()=>{const tr=context.panel?.data?.timeRange||context.grafana?.timeRange;\n  if(tr&&tr.from&&tr.to&&typeof tr.from.valueOf==='function'&&typeof tr.to.valueOf==='function'){\n    const mn=tr.from.valueOf(),mx=tr.to.valueOf();\n    if(Number.isFinite(mn)&&Number.isFinite(mx)&&mx>mn)return{min:mn,max:mx};}\n  return null;})();\nconst fmtT=(()=>{const tr=context.panel?.data?.timeRange||context.grafana?.timeRange;const span=tr&&tr.from&&tr.to?tr.to.valueOf()-tr.from.valueOf():86400000;return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',...(span>1.5*86400000?{day:'2-digit',month:'2-digit'}:{})});})();\nconst hasData=(P)=>{for(const e of P.byRef.values())if(e.pts&&e.pts.length)return true;return false;};\nconst EMPTY={version:2,notMerge:true,option:{backgroundColor:'transparent',graphic:{type:'text',left:'center',top:'middle',style:{text:'Waiting for data',fill:'#8A8D97',fontSize:14,fontFamily:'Inter,sans-serif'}}}};\n\nconst S=(context.panel?.data?.series||context.panelData?.series||[]);\nconst P=parseSeries(S);\n\nconst mk=(r,nm,col,yi,dash,al)=>{const e=P.byRef.get(r);const pts=e?decorate(gapBreak(e.pts||[])):[];let area;try{area=new context.echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:hexToRgba(col,al)},{offset:1,color:hexToRgba(col,0.01)}]);}catch(e2){area=hexToRgba(col,0.08);}return{name:nm,type:'line',smooth:0.25,showSymbol:false,connectNulls:true,lineStyle:{width:dash?1.8:2.5,color:col,type:dash?'dashed':'solid'},itemStyle:{color:col},areaStyle:{color:area},yAxisIndex:yi,data:pts};};\nif(!hasData(P))return EMPTY;\nreturn{version:2,notMerge:true,option:{backgroundColor:'transparent',animation:false,\ntooltip:{trigger:'axis',confine:true,backgroundColor:T.tipBg,borderColor:T.tipBd,textStyle:{color:T.tipTx,fontSize:12},extraCssText:'box-shadow:'+T.tipShadow+';'},\nlegend:{type:'scroll',bottom:0,left:8,right:8,itemWidth:14,itemHeight:8,textStyle:{color:T.tx,fontSize:11.5}},\ngrid:{top:26,right:14,bottom:30,left:10,containLabel:true},\nxAxis:{type:'time',...(trXR||{}),axisLine:{lineStyle:{color:T.axis}},axisLabel:{color:T.txLo,fontSize:11,hideOverlap:true,formatter:(v)=>fmtT.format(v)},splitLine:{show:false}},\nyAxis:[\n{type:'value',name:'%',nameGap:8,nameTextStyle:{color:T.txLo,fontSize:10,align:'left'},min:0,axisLabel:{color:T.txLo,fontSize:11,formatter:(v)=>v+'%'},splitLine:{lineStyle:{color:T.split}}},\n{type:'value',name:'V',nameGap:8,nameTextStyle:{color:T.txLo,fontSize:10,align:'right'},axisLabel:{color:T.txLo,fontSize:11,formatter:(v)=>v+' V'},splitLine:{show:false}}\n],\nseries:[mk('A','Battery %',T.ok,0,false,0.22),mk('B','Voltage (V)',T.info,1,false,0.14)]}};\n"
+      }
+    },
+    {
+      "id": 3,
+      "type": "volkovlabs-echarts-panel",
+      "title": "SoC Temperature & CPU Frequency",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: SoC temperature"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "B",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: CPU frequency"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
         }
+      ],
+      "options": {
+        "renderer": "svg",
+        "editorMode": "code",
+        "map": "none",
+        "getOption": "\nconst isDark=Boolean(context.grafana?.theme?.isDark??true);\nconst hexToRgba=(hex,a)=>{try{const m=/^#?([0-9a-fA-F]{6})$/.exec(String(hex).trim());if(!m)return'rgba(138,141,151,'+a+')';const n=parseInt(m[1],16);return'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}catch(e){return'rgba(138,141,151,'+a+')';}};\nconst T=isDark?{\n  tx:'#CCCCDC',txHi:'#F7F8FA',txLo:'#B8B9C8',\n  split:'rgba(204,204,220,0.12)',axis:'#4E5058',\n  tipBg:'#22252B',tipBd:'#5A5D66',tipTx:'#CCCCDC',tipShadow:'0 4px 12px rgba(0,0,0,0.45)',\n  ok:'#1AD1C5',info:'#589BF7',warn:'#F0B43A',err:'#E05A72',violet:'#B37FEB',unk:'#6B7584',\n  areaTop:0.28\n}:{\n  tx:'#24292E',txHi:'#24292E',txLo:'#5A6169',\n  split:'rgba(36,41,46,0.10)',axis:'#BDBFC0',\n  tipBg:'#FFFFFF',tipBd:'#BFC6CE',tipTx:'#24292E',tipShadow:'0 4px 12px rgba(36,41,46,0.14)',\n  ok:'#168B91',info:'#1F60C4',warn:'#B88E2E',err:'#B03E51',violet:'#7C2EA3',unk:'#6E7781',\n  areaTop:0.14\n};\n\nconst DASH='-';\nconst esc=(s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst readVal=(v,i)=>(typeof v?.get==='function'?v.get(i):v?.[i]);\nconst hms=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+'h '+m+'m':m+'m';};\nconst dur=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'d '+h+'h':(h>0?h+'h '+m+'m':m+'m');};\nconst toNum=(v)=>(v===null||v===undefined||v==='')?null:(Number.isFinite(Number(v))?Number(v):null);\nconst tableData=(S)=>{const f=(S||[])[0];if(!f||!(f.fields||[]).length)return null;const fl=f.fields;let n=0;for(const x of fl)n=Math.max(n,(x.values&&x.values.length)||0);if(!n)return null;const rows=[];for(let i=0;i<n;i++){const row=[];for(const x of fl)row.push(readVal(x.values,i));rows.push(row);}return{headers:fl.map(x=>String(x.config?.displayNameFromDS||x.config?.displayName||x.name||'').toLowerCase()),rows};};\nconst colIdx=(tbl,...names)=>{const h=tbl.headers||[];for(const n of names){const k=n.toLowerCase();const i=h.findIndex(x=>x===k||x.includes(k));if(i>=0)return i;}return -1;};\nconst colVal=(tbl,r,i)=>{return (i>=0&&i<r.length)?r[i]:null;};\nconst parseSeries=(seriesList)=>{\n  const byKey=new Map(),byRef=new Map();\n  for(const frame of seriesList??[]){\n    const timeF=(frame.fields||[]).find(f=>f.type==='time');\n    const valFs=(frame.fields||[]).filter(f=>f.type==='number'||f.type==='boolean'||f.type==='string');\n    const refId=frame.refId||'';\n    for(const vf of valFs){\n      const len=(vf.values&&vf.values.length)||0;\n      let sum=0,cnt=0,lastVal=null,lastTs=null;const pts=[];\n      for(let i=0;i<len;i++){\n        const raw=readVal(vf.values,i);\n        const ts=timeF?Number(readVal(timeF.values,i)):null;\n        const tsOk=(ts!==null&&Number.isFinite(ts));\n        if(raw===null||raw===undefined||raw==='')continue;\n        let val;\n        if(vf.type==='string'){val=raw;}\n        else{const num=Number(raw);val=(typeof num==='number'&&Number.isFinite(num))?num:raw;}\n        lastVal=val;lastTs=ts;\n        if(typeof val==='number'&&Number.isFinite(val)){sum+=val;cnt+=1;if(tsOk)pts.push([ts,val]);}\n      }\n      const fname=vf.config?.displayNameFromDS||vf.config?.displayName||vf.name||frame.name||'';\n      const entry={val:lastVal,last:lastVal,ts:lastTs,sum,mean:cnt>0?sum/cnt:null,cnt,pts,refId,name:fname};\n      const keys=[vf.config?.displayNameFromDS,vf.config?.displayName,vf.name,frame.name].filter(Boolean);\n      if(valFs.length===1&&refId)keys.push(refId);\n      for(const k of keys)if(!byKey.has(k))byKey.set(k,entry);\n      if(refId){\n        if(!byRef.has(refId))byRef.set(refId,{sum:0,cnt:0,lastSum:0,frames:0,mean:null,pts:[],fields:[]});\n        const agg=byRef.get(refId);agg.frames+=1;agg.sum+=sum;agg.cnt+=cnt;\n        if(typeof lastVal==='number'&&Number.isFinite(lastVal))agg.lastSum+=lastVal;\n        for(const p of pts)agg.pts.push(p);\n        agg.fields.push(entry);\n      }\n    }\n  }\n  const empty={val:null,last:null,ts:null,sum:0,mean:null,cnt:0,pts:[]};\n  const get=(...keys)=>{\n    for(const k of keys)if(byKey.has(k))return byKey.get(k);\n    for(const[k,v]of byKey.entries()){for(const q of keys){if(typeof q==='string'&&q.length>2&&k.toLowerCase().includes(q.toLowerCase()))return v;}}\n    for(const k of keys){\n      if(byRef.has(k)){\n        const agg=byRef.get(k);\n        const flds=agg.fields||[];\n        if(flds.length===1)return flds[0];\n        const rest=keys.filter(x=>x!==k);\n        for(const o of rest){\n          if(typeof o==='string'&&o.length>0){\n            for(const f of flds){if(f.name&&f.name.toLowerCase().includes(o.toLowerCase()))return f;}\n          }\n        }\n      }\n    }\n    for(const q of keys){\n      if(typeof q==='string'&&q.length>2){\n        for(const[,agg]of byRef){for(const f of(agg.fields||[])){if(f.name&&f.name.toLowerCase().includes(q.toLowerCase()))return f;}}\n      }\n    }\n    return empty;\n  };\n  return {byKey,byRef,get};\n};\n\nconst gapBreak=(pts)=>(pts||[]).slice().sort((a,b)=>a[0]-b[0]);\nconst decorate=(arr)=>arr.map((pt,i)=>{\n  if(!Array.isArray(pt)||pt[1]===null||pt[1]===undefined)return pt;\n  const prev=i>0?arr[i-1]:null,next=i<arr.length-1?arr[i+1]:null;\n  if(prev&&next&&prev[1]===null&&next[1]===null)return{value:[pt[0],pt[1]],symbol:'circle',symbolSize:5};\n  return pt;\n});\nconst trXR=(()=>{const tr=context.panel?.data?.timeRange||context.grafana?.timeRange;\n  if(tr&&tr.from&&tr.to&&typeof tr.from.valueOf==='function'&&typeof tr.to.valueOf==='function'){\n    const mn=tr.from.valueOf(),mx=tr.to.valueOf();\n    if(Number.isFinite(mn)&&Number.isFinite(mx)&&mx>mn)return{min:mn,max:mx};}\n  return null;})();\nconst fmtT=(()=>{const tr=context.panel?.data?.timeRange||context.grafana?.timeRange;const span=tr&&tr.from&&tr.to?tr.to.valueOf()-tr.from.valueOf():86400000;return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',...(span>1.5*86400000?{day:'2-digit',month:'2-digit'}:{})});})();\nconst hasData=(P)=>{for(const e of P.byRef.values())if(e.pts&&e.pts.length)return true;return false;};\nconst EMPTY={version:2,notMerge:true,option:{backgroundColor:'transparent',graphic:{type:'text',left:'center',top:'middle',style:{text:'Waiting for data',fill:'#8A8D97',fontSize:14,fontFamily:'Inter,sans-serif'}}}};\n\nconst S=(context.panel?.data?.series||context.panelData?.series||[]);\nconst P=parseSeries(S);\n\nconst mk=(r,nm,col,yi,dash,al)=>{const e=P.byRef.get(r);const pts=e?decorate(gapBreak(e.pts||[])):[];let area;try{area=new context.echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:hexToRgba(col,al)},{offset:1,color:hexToRgba(col,0.01)}]);}catch(e2){area=hexToRgba(col,0.08);}return{name:nm,type:'line',smooth:0.25,showSymbol:false,connectNulls:true,lineStyle:{width:dash?1.8:2.5,color:col,type:dash?'dashed':'solid'},itemStyle:{color:col},areaStyle:{color:area},yAxisIndex:yi,data:pts};};\nif(!hasData(P))return EMPTY;\nreturn{version:2,notMerge:true,option:{backgroundColor:'transparent',animation:false,\ntooltip:{trigger:'axis',confine:true,backgroundColor:T.tipBg,borderColor:T.tipBd,textStyle:{color:T.tipTx,fontSize:12},extraCssText:'box-shadow:'+T.tipShadow+';'},\nlegend:{type:'scroll',bottom:0,left:8,right:8,itemWidth:14,itemHeight:8,textStyle:{color:T.tx,fontSize:11.5}},\ngrid:{top:26,right:14,bottom:30,left:10,containLabel:true},\nxAxis:{type:'time',...(trXR||{}),axisLine:{lineStyle:{color:T.axis}},axisLabel:{color:T.txLo,fontSize:11,hideOverlap:true,formatter:(v)=>fmtT.format(v)},splitLine:{show:false}},\nyAxis:[\n{type:'value',name:'°C',nameGap:8,nameTextStyle:{color:T.txLo,fontSize:10,align:'left'},min:0,axisLabel:{color:T.txLo,fontSize:11,formatter:(v)=>v+' °C'},splitLine:{lineStyle:{color:T.split}}},\n{type:'value',name:'MHz',nameGap:8,nameTextStyle:{color:T.txLo,fontSize:10,align:'right'},axisLabel:{color:T.txLo,fontSize:11,formatter:(v)=>v+' MHz'},splitLine:{show:false}}\n],\nseries:[mk('A','SoC Temp',T.info,0,false,0.22),mk('B','CPU Frequency',T.violet,1,false,0.14)]}};\n"
+      }
+    },
+    {
+      "id": 4,
+      "type": "volkovlabs-echarts-panel",
+      "title": "Memory Used % & Load Average (1m)",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Memory used"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "B",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Load average (1m)"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        }
+      ],
+      "options": {
+        "renderer": "svg",
+        "editorMode": "code",
+        "map": "none",
+        "getOption": "\nconst isDark=Boolean(context.grafana?.theme?.isDark??true);\nconst hexToRgba=(hex,a)=>{try{const m=/^#?([0-9a-fA-F]{6})$/.exec(String(hex).trim());if(!m)return'rgba(138,141,151,'+a+')';const n=parseInt(m[1],16);return'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}catch(e){return'rgba(138,141,151,'+a+')';}};\nconst T=isDark?{\n  tx:'#CCCCDC',txHi:'#F7F8FA',txLo:'#B8B9C8',\n  split:'rgba(204,204,220,0.12)',axis:'#4E5058',\n  tipBg:'#22252B',tipBd:'#5A5D66',tipTx:'#CCCCDC',tipShadow:'0 4px 12px rgba(0,0,0,0.45)',\n  ok:'#1AD1C5',info:'#589BF7',warn:'#F0B43A',err:'#E05A72',violet:'#B37FEB',unk:'#6B7584',\n  areaTop:0.28\n}:{\n  tx:'#24292E',txHi:'#24292E',txLo:'#5A6169',\n  split:'rgba(36,41,46,0.10)',axis:'#BDBFC0',\n  tipBg:'#FFFFFF',tipBd:'#BFC6CE',tipTx:'#24292E',tipShadow:'0 4px 12px rgba(36,41,46,0.14)',\n  ok:'#168B91',info:'#1F60C4',warn:'#B88E2E',err:'#B03E51',violet:'#7C2EA3',unk:'#6E7781',\n  areaTop:0.14\n};\n\nconst DASH='-';\nconst esc=(s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst readVal=(v,i)=>(typeof v?.get==='function'?v.get(i):v?.[i]);\nconst hms=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+'h '+m+'m':m+'m';};\nconst dur=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'d '+h+'h':(h>0?h+'h '+m+'m':m+'m');};\nconst toNum=(v)=>(v===null||v===undefined||v==='')?null:(Number.isFinite(Number(v))?Number(v):null);\nconst tableData=(S)=>{const f=(S||[])[0];if(!f||!(f.fields||[]).length)return null;const fl=f.fields;let n=0;for(const x of fl)n=Math.max(n,(x.values&&x.values.length)||0);if(!n)return null;const rows=[];for(let i=0;i<n;i++){const row=[];for(const x of fl)row.push(readVal(x.values,i));rows.push(row);}return{headers:fl.map(x=>String(x.config?.displayNameFromDS||x.config?.displayName||x.name||'').toLowerCase()),rows};};\nconst colIdx=(tbl,...names)=>{const h=tbl.headers||[];for(const n of names){const k=n.toLowerCase();const i=h.findIndex(x=>x===k||x.includes(k));if(i>=0)return i;}return -1;};\nconst colVal=(tbl,r,i)=>{return (i>=0&&i<r.length)?r[i]:null;};\nconst parseSeries=(seriesList)=>{\n  const byKey=new Map(),byRef=new Map();\n  for(const frame of seriesList??[]){\n    const timeF=(frame.fields||[]).find(f=>f.type==='time');\n    const valFs=(frame.fields||[]).filter(f=>f.type==='number'||f.type==='boolean'||f.type==='string');\n    const refId=frame.refId||'';\n    for(const vf of valFs){\n      const len=(vf.values&&vf.values.length)||0;\n      let sum=0,cnt=0,lastVal=null,lastTs=null;const pts=[];\n      for(let i=0;i<len;i++){\n        const raw=readVal(vf.values,i);\n        const ts=timeF?Number(readVal(timeF.values,i)):null;\n        const tsOk=(ts!==null&&Number.isFinite(ts));\n        if(raw===null||raw===undefined||raw==='')continue;\n        let val;\n        if(vf.type==='string'){val=raw;}\n        else{const num=Number(raw);val=(typeof num==='number'&&Number.isFinite(num))?num:raw;}\n        lastVal=val;lastTs=ts;\n        if(typeof val==='number'&&Number.isFinite(val)){sum+=val;cnt+=1;if(tsOk)pts.push([ts,val]);}\n      }\n      const fname=vf.config?.displayNameFromDS||vf.config?.displayName||vf.name||frame.name||'';\n      const entry={val:lastVal,last:lastVal,ts:lastTs,sum,mean:cnt>0?sum/cnt:null,cnt,pts,refId,name:fname};\n      const keys=[vf.config?.displayNameFromDS,vf.config?.displayName,vf.name,frame.name].filter(Boolean);\n      if(valFs.length===1&&refId)keys.push(refId);\n      for(const k of keys)if(!byKey.has(k))byKey.set(k,entry);\n      if(refId){\n        if(!byRef.has(refId))byRef.set(refId,{sum:0,cnt:0,lastSum:0,frames:0,mean:null,pts:[],fields:[]});\n        const agg=byRef.get(refId);agg.frames+=1;agg.sum+=sum;agg.cnt+=cnt;\n        if(typeof lastVal==='number'&&Number.isFinite(lastVal))agg.lastSum+=lastVal;\n        for(const p of pts)agg.pts.push(p);\n        agg.fields.push(entry);\n      }\n    }\n  }\n  const empty={val:null,last:null,ts:null,sum:0,mean:null,cnt:0,pts:[]};\n  const get=(...keys)=>{\n    for(const k of keys)if(byKey.has(k))return byKey.get(k);\n    for(const[k,v]of byKey.entries()){for(const q of keys){if(typeof q==='string'&&q.length>2&&k.toLowerCase().includes(q.toLowerCase()))return v;}}\n    for(const k of keys){\n      if(byRef.has(k)){\n        const agg=byRef.get(k);\n        const flds=agg.fields||[];\n        if(flds.length===1)return flds[0];\n        const rest=keys.filter(x=>x!==k);\n        for(const o of rest){\n          if(typeof o==='string'&&o.length>0){\n            for(const f of flds){if(f.name&&f.name.toLowerCase().includes(o.toLowerCase()))return f;}\n          }\n        }\n      }\n    }\n    for(const q of keys){\n      if(typeof q==='string'&&q.length>2){\n        for(const[,agg]of byRef){for(const f of(agg.fields||[])){if(f.name&&f.name.toLowerCase().includes(q.toLowerCase()))return f;}}\n      }\n    }\n    return empty;\n  };\n  return {byKey,byRef,get};\n};\n\nconst gapBreak=(pts)=>(pts||[]).slice().sort((a,b)=>a[0]-b[0]);\nconst decorate=(arr)=>arr.map((pt,i)=>{\n  if(!Array.isArray(pt)||pt[1]===null||pt[1]===undefined)return pt;\n  const prev=i>0?arr[i-1]:null,next=i<arr.length-1?arr[i+1]:null;\n  if(prev&&next&&prev[1]===null&&next[1]===null)return{value:[pt[0],pt[1]],symbol:'circle',symbolSize:5};\n  return pt;\n});\nconst trXR=(()=>{const tr=context.panel?.data?.timeRange||context.grafana?.timeRange;\n  if(tr&&tr.from&&tr.to&&typeof tr.from.valueOf==='function'&&typeof tr.to.valueOf==='function'){\n    const mn=tr.from.valueOf(),mx=tr.to.valueOf();\n    if(Number.isFinite(mn)&&Number.isFinite(mx)&&mx>mn)return{min:mn,max:mx};}\n  return null;})();\nconst fmtT=(()=>{const tr=context.panel?.data?.timeRange||context.grafana?.timeRange;const span=tr&&tr.from&&tr.to?tr.to.valueOf()-tr.from.valueOf():86400000;return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',...(span>1.5*86400000?{day:'2-digit',month:'2-digit'}:{})});})();\nconst hasData=(P)=>{for(const e of P.byRef.values())if(e.pts&&e.pts.length)return true;return false;};\nconst EMPTY={version:2,notMerge:true,option:{backgroundColor:'transparent',graphic:{type:'text',left:'center',top:'middle',style:{text:'Waiting for data',fill:'#8A8D97',fontSize:14,fontFamily:'Inter,sans-serif'}}}};\n\nconst S=(context.panel?.data?.series||context.panelData?.series||[]);\nconst P=parseSeries(S);\n\nconst mk=(r,nm,col,yi,dash,al)=>{const e=P.byRef.get(r);const pts=e?decorate(gapBreak(e.pts||[])):[];let area;try{area=new context.echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:hexToRgba(col,al)},{offset:1,color:hexToRgba(col,0.01)}]);}catch(e2){area=hexToRgba(col,0.08);}return{name:nm,type:'line',smooth:0.25,showSymbol:false,connectNulls:true,lineStyle:{width:dash?1.8:2.5,color:col,type:dash?'dashed':'solid'},itemStyle:{color:col},areaStyle:{color:area},yAxisIndex:yi,data:pts};};\nif(!hasData(P))return EMPTY;\nreturn{version:2,notMerge:true,option:{backgroundColor:'transparent',animation:false,\ntooltip:{trigger:'axis',confine:true,backgroundColor:T.tipBg,borderColor:T.tipBd,textStyle:{color:T.tipTx,fontSize:12},extraCssText:'box-shadow:'+T.tipShadow+';'},\nlegend:{type:'scroll',bottom:0,left:8,right:8,itemWidth:14,itemHeight:8,textStyle:{color:T.tx,fontSize:11.5}},\ngrid:{top:26,right:14,bottom:30,left:10,containLabel:true},\nxAxis:{type:'time',...(trXR||{}),axisLine:{lineStyle:{color:T.axis}},axisLabel:{color:T.txLo,fontSize:11,hideOverlap:true,formatter:(v)=>fmtT.format(v)},splitLine:{show:false}},\nyAxis:[\n{type:'value',name:'%',nameGap:8,nameTextStyle:{color:T.txLo,fontSize:10,align:'left'},min:0,axisLabel:{color:T.txLo,fontSize:11,formatter:(v)=>v+'%'},splitLine:{lineStyle:{color:T.split}}},\n{type:'value',name:'',nameGap:8,nameTextStyle:{color:T.txLo,fontSize:10,align:'right'},axisLabel:{color:T.txLo,fontSize:11,formatter:(v)=>v+''},splitLine:{show:false}}\n],\nseries:[mk('A','Memory Used %',T.violet,0,false,0.22),mk('B','Load Average (1m)',T.info,1,false,0.14)]}};\n"
+      }
+    },
+    {
+      "id": 5,
+      "type": "marcusolsson-dynamictext-panel",
+      "title": "Drain, Wi-Fi & System Diagnostics",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "${DS_ZABBIX}"
+      },
+      "transparent": true,
+      "targets": [
+        {
+          "refId": "F",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Power off delta"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "G",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Sleep drain rate"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "H",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Play drain rate"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "I",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Uptime"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "K",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: CPU frequency"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "N",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Wi-Fi signal"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "O",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Wi-Fi frequency"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "R",
+          "queryType": "2",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: OS version"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "S",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Total playtime"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "T",
+          "queryType": "0",
+          "group": {
+            "filter": "/.*/"
+          },
+          "host": {
+            "filter": "$host"
+          },
+          "item": {
+            "filter": "$device_name: Total launches"
+          },
+          "options": {
+            "disableDataAlignment": false,
+            "showDisabledItems": false,
+            "skipEmptyValues": false,
+            "useZabbixValueMapping": false
+          },
+          "resultFormat": "time_series"
+        }
+      ],
+      "options": {
+        "renderMode": "data",
+        "content": "",
+        "defaultContent": "<div style=\"color:#8B93A3;padding:12px;font-size:12px\">Waiting for data</div>",
+        "styles": "",
+        "helpers": "",
+        "editors": [],
+        "externalStyles": [],
+        "contentPartials": [],
+        "wrap": false,
+        "afterRender": "\nconst DASH='-';\nconst esc=(s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst readVal=(v,i)=>(typeof v?.get==='function'?v.get(i):v?.[i]);\nconst hms=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+'h '+m+'m':m+'m';};\nconst dur=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'d '+h+'h':(h>0?h+'h '+m+'m':m+'m');};\nconst toNum=(v)=>(v===null||v===undefined||v==='')?null:(Number.isFinite(Number(v))?Number(v):null);\nconst tableData=(S)=>{const f=(S||[])[0];if(!f||!(f.fields||[]).length)return null;const fl=f.fields;let n=0;for(const x of fl)n=Math.max(n,(x.values&&x.values.length)||0);if(!n)return null;const rows=[];for(let i=0;i<n;i++){const row=[];for(const x of fl)row.push(readVal(x.values,i));rows.push(row);}return{headers:fl.map(x=>String(x.config?.displayNameFromDS||x.config?.displayName||x.name||'').toLowerCase()),rows};};\nconst colIdx=(tbl,...names)=>{const h=tbl.headers||[];for(const n of names){const k=n.toLowerCase();const i=h.findIndex(x=>x===k||x.includes(k));if(i>=0)return i;}return -1;};\nconst colVal=(tbl,r,i)=>{return (i>=0&&i<r.length)?r[i]:null;};\nconst parseSeries=(seriesList)=>{\n  const byKey=new Map(),byRef=new Map();\n  for(const frame of seriesList??[]){\n    const timeF=(frame.fields||[]).find(f=>f.type==='time');\n    const valFs=(frame.fields||[]).filter(f=>f.type==='number'||f.type==='boolean'||f.type==='string');\n    const refId=frame.refId||'';\n    for(const vf of valFs){\n      const len=(vf.values&&vf.values.length)||0;\n      let sum=0,cnt=0,lastVal=null,lastTs=null;const pts=[];\n      for(let i=0;i<len;i++){\n        const raw=readVal(vf.values,i);\n        const ts=timeF?Number(readVal(timeF.values,i)):null;\n        const tsOk=(ts!==null&&Number.isFinite(ts));\n        if(raw===null||raw===undefined||raw==='')continue;\n        let val;\n        if(vf.type==='string'){val=raw;}\n        else{const num=Number(raw);val=(typeof num==='number'&&Number.isFinite(num))?num:raw;}\n        lastVal=val;lastTs=ts;\n        if(typeof val==='number'&&Number.isFinite(val)){sum+=val;cnt+=1;if(tsOk)pts.push([ts,val]);}\n      }\n      const fname=vf.config?.displayNameFromDS||vf.config?.displayName||vf.name||frame.name||'';\n      const entry={val:lastVal,last:lastVal,ts:lastTs,sum,mean:cnt>0?sum/cnt:null,cnt,pts,refId,name:fname};\n      const keys=[vf.config?.displayNameFromDS,vf.config?.displayName,vf.name,frame.name].filter(Boolean);\n      if(valFs.length===1&&refId)keys.push(refId);\n      for(const k of keys)if(!byKey.has(k))byKey.set(k,entry);\n      if(refId){\n        if(!byRef.has(refId))byRef.set(refId,{sum:0,cnt:0,lastSum:0,frames:0,mean:null,pts:[],fields:[]});\n        const agg=byRef.get(refId);agg.frames+=1;agg.sum+=sum;agg.cnt+=cnt;\n        if(typeof lastVal==='number'&&Number.isFinite(lastVal))agg.lastSum+=lastVal;\n        for(const p of pts)agg.pts.push(p);\n        agg.fields.push(entry);\n      }\n    }\n  }\n  const empty={val:null,last:null,ts:null,sum:0,mean:null,cnt:0,pts:[]};\n  const get=(...keys)=>{\n    for(const k of keys)if(byKey.has(k))return byKey.get(k);\n    for(const[k,v]of byKey.entries()){for(const q of keys){if(typeof q==='string'&&q.length>2&&k.toLowerCase().includes(q.toLowerCase()))return v;}}\n    for(const k of keys){\n      if(byRef.has(k)){\n        const agg=byRef.get(k);\n        const flds=agg.fields||[];\n        if(flds.length===1)return flds[0];\n        const rest=keys.filter(x=>x!==k);\n        for(const o of rest){\n          if(typeof o==='string'&&o.length>0){\n            for(const f of flds){if(f.name&&f.name.toLowerCase().includes(o.toLowerCase()))return f;}\n          }\n        }\n      }\n    }\n    for(const q of keys){\n      if(typeof q==='string'&&q.length>2){\n        for(const[,agg]of byRef){for(const f of(agg.fields||[])){if(f.name&&f.name.toLowerCase().includes(q.toLowerCase()))return f;}}\n      }\n    }\n    return empty;\n  };\n  return {byKey,byRef,get};\n};\n\nconst fitPanel=(el,allowScroll)=>{\n  if(!el)return;\n  el.style.height='100%';el.style.minHeight='0';el.style.margin='0';el.style.padding='0';\n  let node=el.parentElement;\n  for(let i=0;i<8&&node;i++){\n    const cls=typeof node.className==='string'?node.className:'';\n    const testId=node.getAttribute?.('data-testid')||'';\n    if(node.tagName==='SECTION'||cls.includes('panel-container')||testId.includes('Panel container'))break;\n    node.classList?.add('fds-anc');node.style.height='100%';node.style.minHeight='0';node.style.padding='0';node.style.overflow=allowScroll?'auto':'hidden';\n    node=node.parentElement;\n  }\n};\n\nconst CSS=`\n.fds-anc { height: 100%; min-height: 0; padding: 0 !important; margin: 0 !important; }\n.fds-root {\n  --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;\n  --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-pill: 999px;\n  --bg-card: #181B1F; --bg-stage: #22262D; --bg-chip: #22262D; --bg-sub: #22262D;\n  --bd-base: #3A414D; --bd-strong: #4B5565; --bd-sub: #464E5B;\n  --shadow-card: 0 2px 6px rgba(0,0,0,0.40);\n  --tx-hi: #F7F8FA; --tx-mid: #CCCCDC; --tx-lo: #B8B9C8;\n  --c-ok: #2A8F78; --c-info: #4A7FD6; --c-warn: #A97A1E; --c-err: #C94A5E; --c-unk: #6B7584;\n  --p-ok-bg: #11302A; --p-ok-bd: #2A8F78; --p-ok-tx: #9EF0D6;\n  --p-warn-bg: #36270B; --p-warn-bd: #A97A1E; --p-warn-tx: #FFE08A;\n  --p-err-bg: #3D151E; --p-err-bd: #C94A5E; --p-err-tx: #FFC2CA;\n  --p-info-bg: #142747; --p-info-bd: #4A7FD6; --p-info-tx: #C7DFFF;\n  --p-unk-bg: #262B33; --p-unk-bd: #6B7584; --p-unk-tx: #D8DEE9;\n  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;\n  box-sizing: border-box;\n  container-type: inline-size;\n  width: 100%; height: 100%; min-height: 0;\n  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;\n  color: var(--tx-mid);\n}\n.fds-root *, .fds-root *::before, .fds-root *::after { box-sizing: border-box; }\nbody.theme-light .fds-root {\n  --bg-card: #FFFFFF; --bg-stage: #EBEEF3; --bg-chip: #EBEEF3; --bg-sub: #EBEEF3;\n  --bd-base: #B8C0CC; --bd-strong: #8C95A2; --bd-sub: #C2C9D4;\n  --shadow-card: 0 1px 3px rgba(36,41,46,0.09), 0 1px 2px rgba(36,41,46,0.05);\n  --tx-hi: #24292E; --tx-mid: #384049; --tx-lo: #505862;\n  --c-ok: #268976; --c-info: #3F7AD0; --c-warn: #B87518; --c-err: #C94A5A; --c-unk: #6E7781;\n  --p-ok-bg: #DFF5EE; --p-ok-bd: #268976; --p-ok-tx: #054A3B;\n  --p-warn-bg: #FEF0C7; --p-warn-bd: #B87518; --p-warn-tx: #5C2800;\n  --p-err-bg: #FEE2E5; --p-err-bd: #C94A5A; --p-err-tx: #7A0D1C;\n  --p-info-bg: #E0ECFF; --p-info-bd: #3F7AD0; --p-info-tx: #10377A;\n  --p-unk-bg: #E6E9EE; --p-unk-bd: #6E7781; --p-unk-tx: #24292E;\n}\n.ov-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }\n.ov-card {\n  display:flex; flex-direction:column; justify-content:space-between; gap:8px;\n  padding:12px 14px; border-radius:var(--r-lg); text-decoration:none; min-width:0;\n  background:var(--bg-card); border:1px solid var(--bd-base); border-top:3px solid var(--ac, var(--c-ok));\n  box-shadow:var(--shadow-card); transition:border-color .15s ease;\n}\n.ov-card:hover { border-color:var(--bd-strong); }\n.ov-card.ok { --ac:var(--c-ok); } .ov-card.warn { --ac:var(--c-warn); } .ov-card.err { --ac:var(--c-err); } .ov-card.unk { --ac:var(--c-unk); } .ov-card.info { --ac:var(--c-info); }\n.ov-ctop { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }\n.ov-cname { font-size:13.5px; font-weight:700; color:var(--tx-hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.ov-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:var(--r-pill); font-size:11px; font-weight:600; white-space:nowrap; border:1px solid var(--p-ok-bd); background:var(--p-ok-bg); color:var(--p-ok-tx); flex:none; }\n.ov-badge.warn { border-color:var(--p-warn-bd); background:var(--p-warn-bg); color:var(--p-warn-tx); }\n.ov-badge.err { border-color:var(--p-err-bd); background:var(--p-err-bg); color:var(--p-err-tx); }\n.ov-badge.unk { border-color:var(--p-unk-bd); background:var(--p-unk-bg); color:var(--p-unk-tx); }\n.ov-badge.info { border-color:var(--p-info-bd); background:var(--p-info-bg); color:var(--p-info-tx); }\n.ov-kpi { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }\n.ov-val { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:21px; font-weight:700; color:var(--tx-hi); font-variant-numeric:tabular-nums; white-space:nowrap; }\n.ov-hint { font-size:11px; color:var(--tx-lo); }\n.ov-pills { display:flex; gap:5px; flex-wrap:wrap; }\n.ov-pill { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:var(--r-pill); font-size:10.5px; font-weight:600; border:1px solid var(--bd-sub); background:var(--bg-sub); color:var(--tx-mid); white-space:nowrap; }\n.ov-pill.ok { background:var(--p-ok-bg); border-color:var(--p-ok-bd); color:var(--p-ok-tx); }\n.ov-pill.warn { background:var(--p-warn-bg); border-color:var(--p-warn-bd); color:var(--p-warn-tx); }\n.ov-pill.err { background:var(--p-err-bg); border-color:var(--p-err-bd); color:var(--p-err-tx); }\n@container (max-width:1120px) {\n  .ov-card { padding:9px 10px; gap:5px; }\n  .ov-cname { font-size:12.5px; }\n  .ov-val { font-size:17px; }\n  .ov-hint { display:none; }\n}\n@container (max-width:740px) {\n  .ov-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }\n  .ov-val { font-size:15px; }\n}\n\n.bat-track { height:6px; border-radius:3px; background:var(--bg-sub); border:1px solid var(--bd-sub); overflow:hidden; flex:none; }\n.bat-fill { height:100%; border-radius:3px; background:var(--c-ok); }\n.bat-fill.err { background:var(--c-err); }\n.bat-fill.warn { background:var(--c-warn); }\n.mu-wrap { height:100%; display:flex; flex-direction:column; gap:6px; padding:2px 6px 4px; }\n.mu-head { font-size:13px; font-weight:700; color:var(--tx-hi); margin:0; }\n.mu-empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--tx-lo); font-size:12.5px; }\n.mu-tbl { width:100%; border-collapse:collapse; font-size:11.5px; }\n.mu-tbl th { text-align:left; padding:3px 8px 5px; color:var(--tx-lo); font-weight:600; font-size:10.5px; border-bottom:1px solid var(--bd-base); }\n.mu-tbl td { padding:3.5px 8px; border-bottom:1px solid var(--bd-sub); color:var(--tx-mid); vertical-align:middle; }\n.mu-tbl tr:last-child td { border-bottom:none; }\n.mu-tbl tr:hover td { background:var(--bg-stage); }\n.mu-num { font-family:'JetBrains Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }\n.mu-sub { font-size:10px; color:var(--tx-lo); margin-top:1px; }\n.mu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }\n.mu-item { background:var(--bg-card); border:1px solid var(--bd-base); border-radius:var(--r-md); padding:8px 10px; min-width:0; }\n.mu-k { font-size:10.5px; color:var(--tx-lo); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.mu-v { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:15px; font-weight:700; color:var(--tx-hi); font-variant-numeric:tabular-nums; margin-top:2px; }\n`;\nconst {element}=context;\nconst S=(context.panel?.data?.series||context.panelData?.series||[]);\nconst P=parseSeries(S);\n\nconst g=(k)=>P.get(k).val;\nconst powOff=(v)=>(typeof v==='number'&&Number.isFinite(v))?((v>0?'+':'')+v+'%'):DASH;\nconst items=[\n['Power off delta',powOff(g('F'))],\n['Sleep drain rate',(typeof g('G')==='number')?g('G').toFixed(2)+' %/h':DASH],\n['Play drain rate',(typeof g('H')==='number')?g('H').toFixed(2)+' %/h':DASH],\n['Uptime',dur(g('I'))],\n['CPU frequency',(typeof g('K')==='number')?Math.round(g('K'))+' MHz':DASH],\n['Wi-Fi frequency',(typeof g('O')==='number')?Math.round(g('O'))+' MHz':DASH],\n['OS version',(typeof g('R')==='string')?g('R'):DASH],\n['Wi-Fi signal',(typeof g('N')==='number')?g('N')+' dBm':DASH],\n['Total playtime',dur(g('S'))],\n['Total launches',(typeof g('T')==='number')?String(g('T')):DASH]\n];\nelement.innerHTML='<style>'+CSS+'</style><div class=\"fds-root\"><div class=\"mu-wrap\"><div class=\"mu-grid\">'\n+items.map(([k,v])=>'<div class=\"mu-item\"><div class=\"mu-k\">'+esc(k)+'</div><div class=\"mu-v\">'+esc(v)+'</div></div>').join('')\n+'</div></div></div>';\n\nfitPanel(element,true);"
       }
     },
     {
@@ -370,14 +764,28 @@
       "type": "row",
       "title": "Operational Event Feed (Loki)",
       "collapsed": false,
-      "gridPos": { "x": 0, "y": 20, "w": 24, "h": 1 }
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 21,
       "type": "logs",
       "title": "muOS Events (Online/Offline, Site Changes, Game Starts/Stops, Sleep Drain, Recorded Sessions)",
-      "gridPos": { "x": 0, "y": 21, "w": 24, "h": 9 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "${DS_LOKI}"
+      },
       "targets": [
         {
           "refId": "A",
@@ -395,138 +803,316 @@
     {
       "id": 30,
       "type": "row",
-      "title": "Long-Term Gaming Wrapped (Grafana Infinity / SQLite API)",
+      "title": "Long-Term Gaming Wrapped (SQLite API)",
       "collapsed": false,
-      "gridPos": { "x": 0, "y": 30, "w": 24, "h": 1 }
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 31,
-      "type": "stat",
+      "type": "marcusolsson-dynamictext-panel",
       "title": "All-Time Gaming Wrapped Totals",
-      "gridPos": { "x": 0, "y": 31, "w": 24, "h": 4 },
-      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}" },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_INFINITY}"
+      },
+      "transparent": true,
       "targets": [
         {
           "refId": "A",
           "type": "json",
           "source": "url",
           "parser": "backend",
-          "url": "$api_base/api/v1/wrapped?device=$device",
-          "url_options": { "method": "GET", "data": "" },
+          "url": "$api_base/api/v1/wrapped?device=${device:percentencode}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
           "format": "table",
           "columns": [
-            { "selector": "total_titles", "text": "Titles", "type": "number" },
-            { "selector": "total_launches", "text": "Launches", "type": "number" },
-            { "selector": "total_playtime_s", "text": "Total Playtime (s)", "type": "number" },
-            { "selector": "session_count", "text": "Detailed Sessions", "type": "number" }
+            {
+              "selector": "total_titles",
+              "text": "Titles",
+              "type": "number"
+            },
+            {
+              "selector": "total_launches",
+              "text": "Launches",
+              "type": "number"
+            },
+            {
+              "selector": "total_playtime_s",
+              "text": "Total Playtime (s)",
+              "type": "number"
+            },
+            {
+              "selector": "session_count",
+              "text": "Detailed Sessions",
+              "type": "number"
+            }
           ]
         }
       ],
-      "options": { "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/.*/" } }
+      "options": {
+        "renderMode": "data",
+        "content": "",
+        "defaultContent": "<div style=\"color:#8B93A3;padding:12px;font-size:12px\">Waiting for data</div>",
+        "styles": "",
+        "helpers": "",
+        "editors": [],
+        "externalStyles": [],
+        "contentPartials": [],
+        "wrap": false,
+        "afterRender": "\nconst DASH='-';\nconst esc=(s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst readVal=(v,i)=>(typeof v?.get==='function'?v.get(i):v?.[i]);\nconst hms=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+'h '+m+'m':m+'m';};\nconst dur=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'d '+h+'h':(h>0?h+'h '+m+'m':m+'m');};\nconst toNum=(v)=>(v===null||v===undefined||v==='')?null:(Number.isFinite(Number(v))?Number(v):null);\nconst tableData=(S)=>{const f=(S||[])[0];if(!f||!(f.fields||[]).length)return null;const fl=f.fields;let n=0;for(const x of fl)n=Math.max(n,(x.values&&x.values.length)||0);if(!n)return null;const rows=[];for(let i=0;i<n;i++){const row=[];for(const x of fl)row.push(readVal(x.values,i));rows.push(row);}return{headers:fl.map(x=>String(x.config?.displayNameFromDS||x.config?.displayName||x.name||'').toLowerCase()),rows};};\nconst colIdx=(tbl,...names)=>{const h=tbl.headers||[];for(const n of names){const k=n.toLowerCase();const i=h.findIndex(x=>x===k||x.includes(k));if(i>=0)return i;}return -1;};\nconst colVal=(tbl,r,i)=>{return (i>=0&&i<r.length)?r[i]:null;};\nconst parseSeries=(seriesList)=>{\n  const byKey=new Map(),byRef=new Map();\n  for(const frame of seriesList??[]){\n    const timeF=(frame.fields||[]).find(f=>f.type==='time');\n    const valFs=(frame.fields||[]).filter(f=>f.type==='number'||f.type==='boolean'||f.type==='string');\n    const refId=frame.refId||'';\n    for(const vf of valFs){\n      const len=(vf.values&&vf.values.length)||0;\n      let sum=0,cnt=0,lastVal=null,lastTs=null;const pts=[];\n      for(let i=0;i<len;i++){\n        const raw=readVal(vf.values,i);\n        const ts=timeF?Number(readVal(timeF.values,i)):null;\n        const tsOk=(ts!==null&&Number.isFinite(ts));\n        if(raw===null||raw===undefined||raw==='')continue;\n        let val;\n        if(vf.type==='string'){val=raw;}\n        else{const num=Number(raw);val=(typeof num==='number'&&Number.isFinite(num))?num:raw;}\n        lastVal=val;lastTs=ts;\n        if(typeof val==='number'&&Number.isFinite(val)){sum+=val;cnt+=1;if(tsOk)pts.push([ts,val]);}\n      }\n      const fname=vf.config?.displayNameFromDS||vf.config?.displayName||vf.name||frame.name||'';\n      const entry={val:lastVal,last:lastVal,ts:lastTs,sum,mean:cnt>0?sum/cnt:null,cnt,pts,refId,name:fname};\n      const keys=[vf.config?.displayNameFromDS,vf.config?.displayName,vf.name,frame.name].filter(Boolean);\n      if(valFs.length===1&&refId)keys.push(refId);\n      for(const k of keys)if(!byKey.has(k))byKey.set(k,entry);\n      if(refId){\n        if(!byRef.has(refId))byRef.set(refId,{sum:0,cnt:0,lastSum:0,frames:0,mean:null,pts:[],fields:[]});\n        const agg=byRef.get(refId);agg.frames+=1;agg.sum+=sum;agg.cnt+=cnt;\n        if(typeof lastVal==='number'&&Number.isFinite(lastVal))agg.lastSum+=lastVal;\n        for(const p of pts)agg.pts.push(p);\n        agg.fields.push(entry);\n      }\n    }\n  }\n  const empty={val:null,last:null,ts:null,sum:0,mean:null,cnt:0,pts:[]};\n  const get=(...keys)=>{\n    for(const k of keys)if(byKey.has(k))return byKey.get(k);\n    for(const[k,v]of byKey.entries()){for(const q of keys){if(typeof q==='string'&&q.length>2&&k.toLowerCase().includes(q.toLowerCase()))return v;}}\n    for(const k of keys){\n      if(byRef.has(k)){\n        const agg=byRef.get(k);\n        const flds=agg.fields||[];\n        if(flds.length===1)return flds[0];\n        const rest=keys.filter(x=>x!==k);\n        for(const o of rest){\n          if(typeof o==='string'&&o.length>0){\n            for(const f of flds){if(f.name&&f.name.toLowerCase().includes(o.toLowerCase()))return f;}\n          }\n        }\n      }\n    }\n    for(const q of keys){\n      if(typeof q==='string'&&q.length>2){\n        for(const[,agg]of byRef){for(const f of(agg.fields||[])){if(f.name&&f.name.toLowerCase().includes(q.toLowerCase()))return f;}}\n      }\n    }\n    return empty;\n  };\n  return {byKey,byRef,get};\n};\n\nconst fitPanel=(el,allowScroll)=>{\n  if(!el)return;\n  el.style.height='100%';el.style.minHeight='0';el.style.margin='0';el.style.padding='0';\n  let node=el.parentElement;\n  for(let i=0;i<8&&node;i++){\n    const cls=typeof node.className==='string'?node.className:'';\n    const testId=node.getAttribute?.('data-testid')||'';\n    if(node.tagName==='SECTION'||cls.includes('panel-container')||testId.includes('Panel container'))break;\n    node.classList?.add('fds-anc');node.style.height='100%';node.style.minHeight='0';node.style.padding='0';node.style.overflow=allowScroll?'auto':'hidden';\n    node=node.parentElement;\n  }\n};\n\nconst CSS=`\n.fds-anc { height: 100%; min-height: 0; padding: 0 !important; margin: 0 !important; }\n.fds-root {\n  --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;\n  --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-pill: 999px;\n  --bg-card: #181B1F; --bg-stage: #22262D; --bg-chip: #22262D; --bg-sub: #22262D;\n  --bd-base: #3A414D; --bd-strong: #4B5565; --bd-sub: #464E5B;\n  --shadow-card: 0 2px 6px rgba(0,0,0,0.40);\n  --tx-hi: #F7F8FA; --tx-mid: #CCCCDC; --tx-lo: #B8B9C8;\n  --c-ok: #2A8F78; --c-info: #4A7FD6; --c-warn: #A97A1E; --c-err: #C94A5E; --c-unk: #6B7584;\n  --p-ok-bg: #11302A; --p-ok-bd: #2A8F78; --p-ok-tx: #9EF0D6;\n  --p-warn-bg: #36270B; --p-warn-bd: #A97A1E; --p-warn-tx: #FFE08A;\n  --p-err-bg: #3D151E; --p-err-bd: #C94A5E; --p-err-tx: #FFC2CA;\n  --p-info-bg: #142747; --p-info-bd: #4A7FD6; --p-info-tx: #C7DFFF;\n  --p-unk-bg: #262B33; --p-unk-bd: #6B7584; --p-unk-tx: #D8DEE9;\n  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;\n  box-sizing: border-box;\n  container-type: inline-size;\n  width: 100%; height: 100%; min-height: 0;\n  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;\n  color: var(--tx-mid);\n}\n.fds-root *, .fds-root *::before, .fds-root *::after { box-sizing: border-box; }\nbody.theme-light .fds-root {\n  --bg-card: #FFFFFF; --bg-stage: #EBEEF3; --bg-chip: #EBEEF3; --bg-sub: #EBEEF3;\n  --bd-base: #B8C0CC; --bd-strong: #8C95A2; --bd-sub: #C2C9D4;\n  --shadow-card: 0 1px 3px rgba(36,41,46,0.09), 0 1px 2px rgba(36,41,46,0.05);\n  --tx-hi: #24292E; --tx-mid: #384049; --tx-lo: #505862;\n  --c-ok: #268976; --c-info: #3F7AD0; --c-warn: #B87518; --c-err: #C94A5A; --c-unk: #6E7781;\n  --p-ok-bg: #DFF5EE; --p-ok-bd: #268976; --p-ok-tx: #054A3B;\n  --p-warn-bg: #FEF0C7; --p-warn-bd: #B87518; --p-warn-tx: #5C2800;\n  --p-err-bg: #FEE2E5; --p-err-bd: #C94A5A; --p-err-tx: #7A0D1C;\n  --p-info-bg: #E0ECFF; --p-info-bd: #3F7AD0; --p-info-tx: #10377A;\n  --p-unk-bg: #E6E9EE; --p-unk-bd: #6E7781; --p-unk-tx: #24292E;\n}\n.ov-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }\n.ov-card {\n  display:flex; flex-direction:column; justify-content:space-between; gap:8px;\n  padding:12px 14px; border-radius:var(--r-lg); text-decoration:none; min-width:0;\n  background:var(--bg-card); border:1px solid var(--bd-base); border-top:3px solid var(--ac, var(--c-ok));\n  box-shadow:var(--shadow-card); transition:border-color .15s ease;\n}\n.ov-card:hover { border-color:var(--bd-strong); }\n.ov-card.ok { --ac:var(--c-ok); } .ov-card.warn { --ac:var(--c-warn); } .ov-card.err { --ac:var(--c-err); } .ov-card.unk { --ac:var(--c-unk); } .ov-card.info { --ac:var(--c-info); }\n.ov-ctop { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }\n.ov-cname { font-size:13.5px; font-weight:700; color:var(--tx-hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.ov-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:var(--r-pill); font-size:11px; font-weight:600; white-space:nowrap; border:1px solid var(--p-ok-bd); background:var(--p-ok-bg); color:var(--p-ok-tx); flex:none; }\n.ov-badge.warn { border-color:var(--p-warn-bd); background:var(--p-warn-bg); color:var(--p-warn-tx); }\n.ov-badge.err { border-color:var(--p-err-bd); background:var(--p-err-bg); color:var(--p-err-tx); }\n.ov-badge.unk { border-color:var(--p-unk-bd); background:var(--p-unk-bg); color:var(--p-unk-tx); }\n.ov-badge.info { border-color:var(--p-info-bd); background:var(--p-info-bg); color:var(--p-info-tx); }\n.ov-kpi { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }\n.ov-val { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:21px; font-weight:700; color:var(--tx-hi); font-variant-numeric:tabular-nums; white-space:nowrap; }\n.ov-hint { font-size:11px; color:var(--tx-lo); }\n.ov-pills { display:flex; gap:5px; flex-wrap:wrap; }\n.ov-pill { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:var(--r-pill); font-size:10.5px; font-weight:600; border:1px solid var(--bd-sub); background:var(--bg-sub); color:var(--tx-mid); white-space:nowrap; }\n.ov-pill.ok { background:var(--p-ok-bg); border-color:var(--p-ok-bd); color:var(--p-ok-tx); }\n.ov-pill.warn { background:var(--p-warn-bg); border-color:var(--p-warn-bd); color:var(--p-warn-tx); }\n.ov-pill.err { background:var(--p-err-bg); border-color:var(--p-err-bd); color:var(--p-err-tx); }\n@container (max-width:1120px) {\n  .ov-card { padding:9px 10px; gap:5px; }\n  .ov-cname { font-size:12.5px; }\n  .ov-val { font-size:17px; }\n  .ov-hint { display:none; }\n}\n@container (max-width:740px) {\n  .ov-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }\n  .ov-val { font-size:15px; }\n}\n\n.bat-track { height:6px; border-radius:3px; background:var(--bg-sub); border:1px solid var(--bd-sub); overflow:hidden; flex:none; }\n.bat-fill { height:100%; border-radius:3px; background:var(--c-ok); }\n.bat-fill.err { background:var(--c-err); }\n.bat-fill.warn { background:var(--c-warn); }\n.mu-wrap { height:100%; display:flex; flex-direction:column; gap:6px; padding:2px 6px 4px; }\n.mu-head { font-size:13px; font-weight:700; color:var(--tx-hi); margin:0; }\n.mu-empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--tx-lo); font-size:12.5px; }\n.mu-tbl { width:100%; border-collapse:collapse; font-size:11.5px; }\n.mu-tbl th { text-align:left; padding:3px 8px 5px; color:var(--tx-lo); font-weight:600; font-size:10.5px; border-bottom:1px solid var(--bd-base); }\n.mu-tbl td { padding:3.5px 8px; border-bottom:1px solid var(--bd-sub); color:var(--tx-mid); vertical-align:middle; }\n.mu-tbl tr:last-child td { border-bottom:none; }\n.mu-tbl tr:hover td { background:var(--bg-stage); }\n.mu-num { font-family:'JetBrains Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }\n.mu-sub { font-size:10px; color:var(--tx-lo); margin-top:1px; }\n.mu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }\n.mu-item { background:var(--bg-card); border:1px solid var(--bd-base); border-radius:var(--r-md); padding:8px 10px; min-width:0; }\n.mu-k { font-size:10.5px; color:var(--tx-lo); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.mu-v { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:15px; font-weight:700; color:var(--tx-hi); font-variant-numeric:tabular-nums; margin-top:2px; }\n`;\nconst {element}=context;\nconst S=(context.panel?.data?.series||context.panelData?.series||[]);\nconst P=parseSeries(S);\n\nconst g=(k)=>P.get(k).val;\nconst tiles=[\n['Titles',(typeof g('Titles')==='number')?String(Math.round(g('Titles'))):DASH],\n['Launches',(typeof g('Launches')==='number')?String(Math.round(g('Launches'))):DASH],\n['Total playtime',dur(g('Playtime'))],\n['Detailed sessions',(typeof g('Sessions')==='number')?String(Math.round(g('Sessions'))):DASH]\n];\nelement.innerHTML='<style>'+CSS+'</style><div class=\"fds-root\"><div class=\"mu-wrap\"><div class=\"mu-grid\" style=\"grid-template-columns:repeat(4,minmax(0,1fr))\">'\n+tiles.map(([k,v])=>'<div class=\"mu-item\"><div class=\"mu-k\">'+esc(k)+'</div><div class=\"mu-v\">'+esc(v)+'</div></div>').join('')\n+'</div></div></div>';\n\nfitPanel(element,true);"
+      }
     },
     {
       "id": 32,
-      "type": "table",
+      "type": "marcusolsson-dynamictext-panel",
       "title": "Top Games (All Time)",
-      "gridPos": { "x": 0, "y": 35, "w": 14, "h": 10 },
-      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}" },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_INFINITY}"
+      },
+      "transparent": true,
       "targets": [
         {
           "refId": "A",
           "type": "json",
           "source": "url",
           "parser": "backend",
-          "url": "$api_base/api/v1/games?device=$device&limit=50",
-          "url_options": { "method": "GET", "data": "" },
+          "url": "$api_base/api/v1/games?device=${device:percentencode}&limit=50",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
           "format": "table",
           "columns": [
-            { "selector": "name", "text": "Game", "type": "string" },
-            { "selector": "system", "text": "System", "type": "string" },
-            { "selector": "total_time_s", "text": "Playtime", "type": "number" },
-            { "selector": "launches", "text": "Launches", "type": "number" },
-            { "selector": "last_core", "text": "Core", "type": "string" },
-            { "selector": "last_runtime", "text": "Runtime", "type": "string" }
+            {
+              "selector": "name",
+              "text": "Game",
+              "type": "string"
+            },
+            {
+              "selector": "system",
+              "text": "System",
+              "type": "string"
+            },
+            {
+              "selector": "total_time_s",
+              "text": "Playtime",
+              "type": "number"
+            },
+            {
+              "selector": "launches",
+              "text": "Launches",
+              "type": "number"
+            },
+            {
+              "selector": "last_core",
+              "text": "Core",
+              "type": "string"
+            },
+            {
+              "selector": "last_runtime",
+              "text": "Runtime",
+              "type": "string"
+            }
           ]
         }
       ],
-      "fieldConfig": {
-        "overrides": [
-          {
-            "matcher": { "id": "byName", "options": "Playtime" },
-            "properties": [{ "id": "unit", "value": "s" }]
-          }
-        ]
+      "options": {
+        "renderMode": "data",
+        "content": "",
+        "defaultContent": "<div style=\"color:#8B93A3;padding:12px;font-size:12px\">Waiting for data</div>",
+        "styles": "",
+        "helpers": "",
+        "editors": [],
+        "externalStyles": [],
+        "contentPartials": [],
+        "wrap": false,
+        "afterRender": "\nconst DASH='-';\nconst esc=(s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst readVal=(v,i)=>(typeof v?.get==='function'?v.get(i):v?.[i]);\nconst hms=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+'h '+m+'m':m+'m';};\nconst dur=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'d '+h+'h':(h>0?h+'h '+m+'m':m+'m');};\nconst toNum=(v)=>(v===null||v===undefined||v==='')?null:(Number.isFinite(Number(v))?Number(v):null);\nconst tableData=(S)=>{const f=(S||[])[0];if(!f||!(f.fields||[]).length)return null;const fl=f.fields;let n=0;for(const x of fl)n=Math.max(n,(x.values&&x.values.length)||0);if(!n)return null;const rows=[];for(let i=0;i<n;i++){const row=[];for(const x of fl)row.push(readVal(x.values,i));rows.push(row);}return{headers:fl.map(x=>String(x.config?.displayNameFromDS||x.config?.displayName||x.name||'').toLowerCase()),rows};};\nconst colIdx=(tbl,...names)=>{const h=tbl.headers||[];for(const n of names){const k=n.toLowerCase();const i=h.findIndex(x=>x===k||x.includes(k));if(i>=0)return i;}return -1;};\nconst colVal=(tbl,r,i)=>{return (i>=0&&i<r.length)?r[i]:null;};\nconst parseSeries=(seriesList)=>{\n  const byKey=new Map(),byRef=new Map();\n  for(const frame of seriesList??[]){\n    const timeF=(frame.fields||[]).find(f=>f.type==='time');\n    const valFs=(frame.fields||[]).filter(f=>f.type==='number'||f.type==='boolean'||f.type==='string');\n    const refId=frame.refId||'';\n    for(const vf of valFs){\n      const len=(vf.values&&vf.values.length)||0;\n      let sum=0,cnt=0,lastVal=null,lastTs=null;const pts=[];\n      for(let i=0;i<len;i++){\n        const raw=readVal(vf.values,i);\n        const ts=timeF?Number(readVal(timeF.values,i)):null;\n        const tsOk=(ts!==null&&Number.isFinite(ts));\n        if(raw===null||raw===undefined||raw==='')continue;\n        let val;\n        if(vf.type==='string'){val=raw;}\n        else{const num=Number(raw);val=(typeof num==='number'&&Number.isFinite(num))?num:raw;}\n        lastVal=val;lastTs=ts;\n        if(typeof val==='number'&&Number.isFinite(val)){sum+=val;cnt+=1;if(tsOk)pts.push([ts,val]);}\n      }\n      const fname=vf.config?.displayNameFromDS||vf.config?.displayName||vf.name||frame.name||'';\n      const entry={val:lastVal,last:lastVal,ts:lastTs,sum,mean:cnt>0?sum/cnt:null,cnt,pts,refId,name:fname};\n      const keys=[vf.config?.displayNameFromDS,vf.config?.displayName,vf.name,frame.name].filter(Boolean);\n      if(valFs.length===1&&refId)keys.push(refId);\n      for(const k of keys)if(!byKey.has(k))byKey.set(k,entry);\n      if(refId){\n        if(!byRef.has(refId))byRef.set(refId,{sum:0,cnt:0,lastSum:0,frames:0,mean:null,pts:[],fields:[]});\n        const agg=byRef.get(refId);agg.frames+=1;agg.sum+=sum;agg.cnt+=cnt;\n        if(typeof lastVal==='number'&&Number.isFinite(lastVal))agg.lastSum+=lastVal;\n        for(const p of pts)agg.pts.push(p);\n        agg.fields.push(entry);\n      }\n    }\n  }\n  const empty={val:null,last:null,ts:null,sum:0,mean:null,cnt:0,pts:[]};\n  const get=(...keys)=>{\n    for(const k of keys)if(byKey.has(k))return byKey.get(k);\n    for(const[k,v]of byKey.entries()){for(const q of keys){if(typeof q==='string'&&q.length>2&&k.toLowerCase().includes(q.toLowerCase()))return v;}}\n    for(const k of keys){\n      if(byRef.has(k)){\n        const agg=byRef.get(k);\n        const flds=agg.fields||[];\n        if(flds.length===1)return flds[0];\n        const rest=keys.filter(x=>x!==k);\n        for(const o of rest){\n          if(typeof o==='string'&&o.length>0){\n            for(const f of flds){if(f.name&&f.name.toLowerCase().includes(o.toLowerCase()))return f;}\n          }\n        }\n      }\n    }\n    for(const q of keys){\n      if(typeof q==='string'&&q.length>2){\n        for(const[,agg]of byRef){for(const f of(agg.fields||[])){if(f.name&&f.name.toLowerCase().includes(q.toLowerCase()))return f;}}\n      }\n    }\n    return empty;\n  };\n  return {byKey,byRef,get};\n};\n\nconst fitPanel=(el,allowScroll)=>{\n  if(!el)return;\n  el.style.height='100%';el.style.minHeight='0';el.style.margin='0';el.style.padding='0';\n  let node=el.parentElement;\n  for(let i=0;i<8&&node;i++){\n    const cls=typeof node.className==='string'?node.className:'';\n    const testId=node.getAttribute?.('data-testid')||'';\n    if(node.tagName==='SECTION'||cls.includes('panel-container')||testId.includes('Panel container'))break;\n    node.classList?.add('fds-anc');node.style.height='100%';node.style.minHeight='0';node.style.padding='0';node.style.overflow=allowScroll?'auto':'hidden';\n    node=node.parentElement;\n  }\n};\n\nconst CSS=`\n.fds-anc { height: 100%; min-height: 0; padding: 0 !important; margin: 0 !important; }\n.fds-root {\n  --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;\n  --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-pill: 999px;\n  --bg-card: #181B1F; --bg-stage: #22262D; --bg-chip: #22262D; --bg-sub: #22262D;\n  --bd-base: #3A414D; --bd-strong: #4B5565; --bd-sub: #464E5B;\n  --shadow-card: 0 2px 6px rgba(0,0,0,0.40);\n  --tx-hi: #F7F8FA; --tx-mid: #CCCCDC; --tx-lo: #B8B9C8;\n  --c-ok: #2A8F78; --c-info: #4A7FD6; --c-warn: #A97A1E; --c-err: #C94A5E; --c-unk: #6B7584;\n  --p-ok-bg: #11302A; --p-ok-bd: #2A8F78; --p-ok-tx: #9EF0D6;\n  --p-warn-bg: #36270B; --p-warn-bd: #A97A1E; --p-warn-tx: #FFE08A;\n  --p-err-bg: #3D151E; --p-err-bd: #C94A5E; --p-err-tx: #FFC2CA;\n  --p-info-bg: #142747; --p-info-bd: #4A7FD6; --p-info-tx: #C7DFFF;\n  --p-unk-bg: #262B33; --p-unk-bd: #6B7584; --p-unk-tx: #D8DEE9;\n  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;\n  box-sizing: border-box;\n  container-type: inline-size;\n  width: 100%; height: 100%; min-height: 0;\n  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;\n  color: var(--tx-mid);\n}\n.fds-root *, .fds-root *::before, .fds-root *::after { box-sizing: border-box; }\nbody.theme-light .fds-root {\n  --bg-card: #FFFFFF; --bg-stage: #EBEEF3; --bg-chip: #EBEEF3; --bg-sub: #EBEEF3;\n  --bd-base: #B8C0CC; --bd-strong: #8C95A2; --bd-sub: #C2C9D4;\n  --shadow-card: 0 1px 3px rgba(36,41,46,0.09), 0 1px 2px rgba(36,41,46,0.05);\n  --tx-hi: #24292E; --tx-mid: #384049; --tx-lo: #505862;\n  --c-ok: #268976; --c-info: #3F7AD0; --c-warn: #B87518; --c-err: #C94A5A; --c-unk: #6E7781;\n  --p-ok-bg: #DFF5EE; --p-ok-bd: #268976; --p-ok-tx: #054A3B;\n  --p-warn-bg: #FEF0C7; --p-warn-bd: #B87518; --p-warn-tx: #5C2800;\n  --p-err-bg: #FEE2E5; --p-err-bd: #C94A5A; --p-err-tx: #7A0D1C;\n  --p-info-bg: #E0ECFF; --p-info-bd: #3F7AD0; --p-info-tx: #10377A;\n  --p-unk-bg: #E6E9EE; --p-unk-bd: #6E7781; --p-unk-tx: #24292E;\n}\n.ov-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }\n.ov-card {\n  display:flex; flex-direction:column; justify-content:space-between; gap:8px;\n  padding:12px 14px; border-radius:var(--r-lg); text-decoration:none; min-width:0;\n  background:var(--bg-card); border:1px solid var(--bd-base); border-top:3px solid var(--ac, var(--c-ok));\n  box-shadow:var(--shadow-card); transition:border-color .15s ease;\n}\n.ov-card:hover { border-color:var(--bd-strong); }\n.ov-card.ok { --ac:var(--c-ok); } .ov-card.warn { --ac:var(--c-warn); } .ov-card.err { --ac:var(--c-err); } .ov-card.unk { --ac:var(--c-unk); } .ov-card.info { --ac:var(--c-info); }\n.ov-ctop { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }\n.ov-cname { font-size:13.5px; font-weight:700; color:var(--tx-hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.ov-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:var(--r-pill); font-size:11px; font-weight:600; white-space:nowrap; border:1px solid var(--p-ok-bd); background:var(--p-ok-bg); color:var(--p-ok-tx); flex:none; }\n.ov-badge.warn { border-color:var(--p-warn-bd); background:var(--p-warn-bg); color:var(--p-warn-tx); }\n.ov-badge.err { border-color:var(--p-err-bd); background:var(--p-err-bg); color:var(--p-err-tx); }\n.ov-badge.unk { border-color:var(--p-unk-bd); background:var(--p-unk-bg); color:var(--p-unk-tx); }\n.ov-badge.info { border-color:var(--p-info-bd); background:var(--p-info-bg); color:var(--p-info-tx); }\n.ov-kpi { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }\n.ov-val { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:21px; font-weight:700; color:var(--tx-hi); font-variant-numeric:tabular-nums; white-space:nowrap; }\n.ov-hint { font-size:11px; color:var(--tx-lo); }\n.ov-pills { display:flex; gap:5px; flex-wrap:wrap; }\n.ov-pill { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:var(--r-pill); font-size:10.5px; font-weight:600; border:1px solid var(--bd-sub); background:var(--bg-sub); color:var(--tx-mid); white-space:nowrap; }\n.ov-pill.ok { background:var(--p-ok-bg); border-color:var(--p-ok-bd); color:var(--p-ok-tx); }\n.ov-pill.warn { background:var(--p-warn-bg); border-color:var(--p-warn-bd); color:var(--p-warn-tx); }\n.ov-pill.err { background:var(--p-err-bg); border-color:var(--p-err-bd); color:var(--p-err-tx); }\n@container (max-width:1120px) {\n  .ov-card { padding:9px 10px; gap:5px; }\n  .ov-cname { font-size:12.5px; }\n  .ov-val { font-size:17px; }\n  .ov-hint { display:none; }\n}\n@container (max-width:740px) {\n  .ov-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }\n  .ov-val { font-size:15px; }\n}\n\n.bat-track { height:6px; border-radius:3px; background:var(--bg-sub); border:1px solid var(--bd-sub); overflow:hidden; flex:none; }\n.bat-fill { height:100%; border-radius:3px; background:var(--c-ok); }\n.bat-fill.err { background:var(--c-err); }\n.bat-fill.warn { background:var(--c-warn); }\n.mu-wrap { height:100%; display:flex; flex-direction:column; gap:6px; padding:2px 6px 4px; }\n.mu-head { font-size:13px; font-weight:700; color:var(--tx-hi); margin:0; }\n.mu-empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--tx-lo); font-size:12.5px; }\n.mu-tbl { width:100%; border-collapse:collapse; font-size:11.5px; }\n.mu-tbl th { text-align:left; padding:3px 8px 5px; color:var(--tx-lo); font-weight:600; font-size:10.5px; border-bottom:1px solid var(--bd-base); }\n.mu-tbl td { padding:3.5px 8px; border-bottom:1px solid var(--bd-sub); color:var(--tx-mid); vertical-align:middle; }\n.mu-tbl tr:last-child td { border-bottom:none; }\n.mu-tbl tr:hover td { background:var(--bg-stage); }\n.mu-num { font-family:'JetBrains Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }\n.mu-sub { font-size:10px; color:var(--tx-lo); margin-top:1px; }\n.mu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }\n.mu-item { background:var(--bg-card); border:1px solid var(--bd-base); border-radius:var(--r-md); padding:8px 10px; min-width:0; }\n.mu-k { font-size:10.5px; color:var(--tx-lo); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.mu-v { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:15px; font-weight:700; color:var(--tx-hi); font-variant-numeric:tabular-nums; margin-top:2px; }\n`;\nconst {element}=context;\nconst S=(context.panel?.data?.series||context.panelData?.series||[]);\nconst P=parseSeries(S);\n\nconst TBL=tableData(S);\nif(!TBL||!TBL.rows.length){element.innerHTML='<style>'+CSS+'</style><div class=\"fds-root\"><div class=\"mu-empty\">Waiting for data</div></div>';}else{\nconst iName=colIdx(TBL,'game','name'),iSys=colIdx(TBL,'system'),iLn=colIdx(TBL,'launches'),iTt=colIdx(TBL,'playtime','total_time_s');\nconst iCore=colIdx(TBL,'last_core','core'),iRt=colIdx(TBL,'last_runtime','runtime');\nlet html='<div class=\"fds-root\"><div class=\"mu-wrap\"><table class=\"mu-tbl\"><thead><tr><th>Game</th><th>Core</th><th>Runtime</th><th style=\"text-align:center\">Launches</th><th style=\"text-align:right\">Playtime</th></tr></thead><tbody>';\nfor(const r of TBL.rows){\n  const name=String(colVal(TBL,r,iName)??'n/a');const sys=String(colVal(TBL,r,iSys)??'');\n  const core=String(colVal(TBL,r,iCore)??'');const rt=colVal(TBL,r,iRt);const rtn=toNum(rt);\n  const rtTxt=(rtn!==null)?hms(rtn):((typeof rt==='string'&&rt)?esc(rt):DASH);\n  const ln=toNum(colVal(TBL,r,iLn));const tt=toNum(colVal(TBL,r,iTt));\n  html+='<tr><td><div style=\"font-weight:600;color:var(--tx-hi)\">'+esc(name)+'</div>'+(sys?'<div class=\"mu-sub\">'+esc(sys)+'</div>':'')+'</td><td><span class=\"ov-pill\">'+(core?esc(core):DASH)+'</span></td><td class=\"mu-num\">'+rtTxt+'</td><td style=\"text-align:center\"><span class=\"ov-pill\">'+(ln!==null?ln:DASH)+'</span></td><td class=\"mu-num\">'+(tt!==null?hms(tt):DASH)+'</td></tr>';\n}\nhtml+='</tbody></table></div></div>';\nelement.innerHTML='<style>'+CSS+'</style>'+html;}\n\nfitPanel(element,true);"
       }
     },
     {
       "id": 33,
-      "type": "table",
+      "type": "volkovlabs-echarts-panel",
       "title": "Playtime by System",
-      "gridPos": { "x": 14, "y": 35, "w": 10, "h": 10 },
-      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}" },
+      "gridPos": {
+        "x": 14,
+        "y": 34,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_INFINITY}"
+      },
       "targets": [
         {
           "refId": "A",
           "type": "json",
           "source": "url",
           "parser": "backend",
-          "url": "$api_base/api/v1/wrapped?device=$device",
-          "url_options": { "method": "GET", "data": "" },
-          "root_selector": "by_system",
+          "url": "$api_base/api/v1/wrapped?device=${device:percentencode}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
           "format": "table",
+          "root_selector": "by_system",
           "columns": [
-            { "selector": "name", "text": "System", "type": "string" },
-            { "selector": "time_s", "text": "Playtime", "type": "number" },
-            { "selector": "launches", "text": "Launches", "type": "number" },
-            { "selector": "titles", "text": "Titles", "type": "number" }
+            {
+              "selector": "name",
+              "text": "System",
+              "type": "string"
+            },
+            {
+              "selector": "time_s",
+              "text": "Playtime",
+              "type": "number"
+            },
+            {
+              "selector": "launches",
+              "text": "Launches",
+              "type": "number"
+            },
+            {
+              "selector": "titles",
+              "text": "Titles",
+              "type": "number"
+            }
           ]
         }
       ],
-      "fieldConfig": {
-        "overrides": [
-          {
-            "matcher": { "id": "byName", "options": "Playtime" },
-            "properties": [{ "id": "unit", "value": "s" }]
-          }
-        ]
+      "options": {
+        "renderer": "svg",
+        "editorMode": "code",
+        "map": "none",
+        "getOption": "\nconst isDark=Boolean(context.grafana?.theme?.isDark??true);\nconst hexToRgba=(hex,a)=>{try{const m=/^#?([0-9a-fA-F]{6})$/.exec(String(hex).trim());if(!m)return'rgba(138,141,151,'+a+')';const n=parseInt(m[1],16);return'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}catch(e){return'rgba(138,141,151,'+a+')';}};\nconst T=isDark?{\n  tx:'#CCCCDC',txHi:'#F7F8FA',txLo:'#B8B9C8',\n  split:'rgba(204,204,220,0.12)',axis:'#4E5058',\n  tipBg:'#22252B',tipBd:'#5A5D66',tipTx:'#CCCCDC',tipShadow:'0 4px 12px rgba(0,0,0,0.45)',\n  ok:'#1AD1C5',info:'#589BF7',warn:'#F0B43A',err:'#E05A72',violet:'#B37FEB',unk:'#6B7584',\n  areaTop:0.28\n}:{\n  tx:'#24292E',txHi:'#24292E',txLo:'#5A6169',\n  split:'rgba(36,41,46,0.10)',axis:'#BDBFC0',\n  tipBg:'#FFFFFF',tipBd:'#BFC6CE',tipTx:'#24292E',tipShadow:'0 4px 12px rgba(36,41,46,0.14)',\n  ok:'#168B91',info:'#1F60C4',warn:'#B88E2E',err:'#B03E51',violet:'#7C2EA3',unk:'#6E7781',\n  areaTop:0.14\n};\n\nconst DASH='-';\nconst esc=(s)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\nconst readVal=(v,i)=>(typeof v?.get==='function'?v.get(i):v?.[i]);\nconst hms=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+'h '+m+'m':m+'m';};\nconst dur=(s)=>{if(s===null||s===undefined||!Number.isFinite(s)||s<0)return DASH;const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d>0?d+'d '+h+'h':(h>0?h+'h '+m+'m':m+'m');};\nconst toNum=(v)=>(v===null||v===undefined||v==='')?null:(Number.isFinite(Number(v))?Number(v):null);\nconst tableData=(S)=>{const f=(S||[])[0];if(!f||!(f.fields||[]).length)return null;const fl=f.fields;let n=0;for(const x of fl)n=Math.max(n,(x.values&&x.values.length)||0);if(!n)return null;const rows=[];for(let i=0;i<n;i++){const row=[];for(const x of fl)row.push(readVal(x.values,i));rows.push(row);}return{headers:fl.map(x=>String(x.config?.displayNameFromDS||x.config?.displayName||x.name||'').toLowerCase()),rows};};\nconst colIdx=(tbl,...names)=>{const h=tbl.headers||[];for(const n of names){const k=n.toLowerCase();const i=h.findIndex(x=>x===k||x.includes(k));if(i>=0)return i;}return -1;};\nconst colVal=(tbl,r,i)=>{return (i>=0&&i<r.length)?r[i]:null;};\nconst parseSeries=(seriesList)=>{\n  const byKey=new Map(),byRef=new Map();\n  for(const frame of seriesList??[]){\n    const timeF=(frame.fields||[]).find(f=>f.type==='time');\n    const valFs=(frame.fields||[]).filter(f=>f.type==='number'||f.type==='boolean'||f.type==='string');\n    const refId=frame.refId||'';\n    for(const vf of valFs){\n      const len=(vf.values&&vf.values.length)||0;\n      let sum=0,cnt=0,lastVal=null,lastTs=null;const pts=[];\n      for(let i=0;i<len;i++){\n        const raw=readVal(vf.values,i);\n        const ts=timeF?Number(readVal(timeF.values,i)):null;\n        const tsOk=(ts!==null&&Number.isFinite(ts));\n        if(raw===null||raw===undefined||raw==='')continue;\n        let val;\n        if(vf.type==='string'){val=raw;}\n        else{const num=Number(raw);val=(typeof num==='number'&&Number.isFinite(num))?num:raw;}\n        lastVal=val;lastTs=ts;\n        if(typeof val==='number'&&Number.isFinite(val)){sum+=val;cnt+=1;if(tsOk)pts.push([ts,val]);}\n      }\n      const fname=vf.config?.displayNameFromDS||vf.config?.displayName||vf.name||frame.name||'';\n      const entry={val:lastVal,last:lastVal,ts:lastTs,sum,mean:cnt>0?sum/cnt:null,cnt,pts,refId,name:fname};\n      const keys=[vf.config?.displayNameFromDS,vf.config?.displayName,vf.name,frame.name].filter(Boolean);\n      if(valFs.length===1&&refId)keys.push(refId);\n      for(const k of keys)if(!byKey.has(k))byKey.set(k,entry);\n      if(refId){\n        if(!byRef.has(refId))byRef.set(refId,{sum:0,cnt:0,lastSum:0,frames:0,mean:null,pts:[],fields:[]});\n        const agg=byRef.get(refId);agg.frames+=1;agg.sum+=sum;agg.cnt+=cnt;\n        if(typeof lastVal==='number'&&Number.isFinite(lastVal))agg.lastSum+=lastVal;\n        for(const p of pts)agg.pts.push(p);\n        agg.fields.push(entry);\n      }\n    }\n  }\n  const empty={val:null,last:null,ts:null,sum:0,mean:null,cnt:0,pts:[]};\n  const get=(...keys)=>{\n    for(const k of keys)if(byKey.has(k))return byKey.get(k);\n    for(const[k,v]of byKey.entries()){for(const q of keys){if(typeof q==='string'&&q.length>2&&k.toLowerCase().includes(q.toLowerCase()))return v;}}\n    for(const k of keys){\n      if(byRef.has(k)){\n        const agg=byRef.get(k);\n        const flds=agg.fields||[];\n        if(flds.length===1)return flds[0];\n        const rest=keys.filter(x=>x!==k);\n        for(const o of rest){\n          if(typeof o==='string'&&o.length>0){\n            for(const f of flds){if(f.name&&f.name.toLowerCase().includes(o.toLowerCase()))return f;}\n          }\n        }\n      }\n    }\n    for(const q of keys){\n      if(typeof q==='string'&&q.length>2){\n        for(const[,agg]of byRef){for(const f of(agg.fields||[])){if(f.name&&f.name.toLowerCase().includes(q.toLowerCase()))return f;}}\n      }\n    }\n    return empty;\n  };\n  return {byKey,byRef,get};\n};\n\nconst gapBreak=(pts)=>(pts||[]).slice().sort((a,b)=>a[0]-b[0]);\nconst decorate=(arr)=>arr.map((pt,i)=>{\n  if(!Array.isArray(pt)||pt[1]===null||pt[1]===undefined)return pt;\n  const prev=i>0?arr[i-1]:null,next=i<arr.length-1?arr[i+1]:null;\n  if(prev&&next&&prev[1]===null&&next[1]===null)return{value:[pt[0],pt[1]],symbol:'circle',symbolSize:5};\n  return pt;\n});\nconst trXR=(()=>{const tr=context.panel?.data?.timeRange||context.grafana?.timeRange;\n  if(tr&&tr.from&&tr.to&&typeof tr.from.valueOf==='function'&&typeof tr.to.valueOf==='function'){\n    const mn=tr.from.valueOf(),mx=tr.to.valueOf();\n    if(Number.isFinite(mn)&&Number.isFinite(mx)&&mx>mn)return{min:mn,max:mx};}\n  return null;})();\nconst fmtT=(()=>{const tr=context.panel?.data?.timeRange||context.grafana?.timeRange;const span=tr&&tr.from&&tr.to?tr.to.valueOf()-tr.from.valueOf():86400000;return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',...(span>1.5*86400000?{day:'2-digit',month:'2-digit'}:{})});})();\nconst hasData=(P)=>{for(const e of P.byRef.values())if(e.pts&&e.pts.length)return true;return false;};\nconst EMPTY={version:2,notMerge:true,option:{backgroundColor:'transparent',graphic:{type:'text',left:'center',top:'middle',style:{text:'Waiting for data',fill:'#8A8D97',fontSize:14,fontFamily:'Inter,sans-serif'}}}};\n\nconst S=(context.panel?.data?.series||context.panelData?.series||[]);\nconst P=parseSeries(S);\n\nconst rows=[];\nconst f=(S||[])[0];\nif(f&&f.fields){\n  const nf=f.fields.find(x=>x.type==='number');\n  const sf=f.fields.find(x=>x.type==='string');\n  const len=Math.max((nf&&nf.values&&nf.values.length)||0,(sf&&sf.values&&sf.values.length)||0);\n  for(let i=0;i<len;i++){\n    const nm=sf?String(readVal(sf.values,i)??''):'';\n    const v=nf?readVal(nf.values,i):null;\n    if(typeof v==='number'&&Number.isFinite(v))rows.push([nm||'?',v]);\n  }\n}\nrows.sort((a,b)=>b[1]-a[1]);\nconst top=rows.slice(0,12);\n\nif(!top.length)return EMPTY;\nconst cats=top.map(r=>r[0]);\nconst vals=top.map(r=>r[1]);\nlet grad=T.ok;try{grad=new context.echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:T.info},{offset:1,color:T.ok}]);}catch(e){}\nreturn{version:2,notMerge:true,option:{backgroundColor:'transparent',animation:false,\ntooltip:{trigger:'axis',confine:true,backgroundColor:T.tipBg,borderColor:T.tipBd,textStyle:{color:T.tipTx,fontSize:12},extraCssText:'box-shadow:'+T.tipShadow+';',valueFormatter:(v)=>hms(v)},\ngrid:{top:6,right:56,bottom:6,left:8,containLabel:true},\nxAxis:{type:'value',axisLabel:{show:false},splitLine:{lineStyle:{color:T.split}}},\nyAxis:{type:'category',inverse:true,data:cats,axisLine:{lineStyle:{color:T.axis}},axisLabel:{color:T.tx,fontSize:11.5,width:185,overflow:'truncate'}},\nseries:[{type:'bar',data:vals,barMaxWidth:16,itemStyle:{borderRadius:[0,6,6,0],color:grad},label:{show:true,position:'right',color:T.txLo,fontSize:10.5,formatter:(p)=>hms(p.value)}}]}};\n"
       }
     },
     {
       "id": 34,
       "type": "table",
       "title": "Recent Andromeda Sessions (Temp, Battery Delta, Suspends, Exit Code)",
-      "gridPos": { "x": 0, "y": 45, "w": 24, "h": 10 },
-      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "${DS_INFINITY}" },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${DS_INFINITY}"
+      },
       "targets": [
         {
           "refId": "A",
           "type": "json",
           "source": "url",
           "parser": "backend",
-          "url": "$api_base/api/v1/sessions?device=$device&limit=100",
-          "url_options": { "method": "GET", "data": "" },
+          "url": "$api_base/api/v1/sessions?device=${device:percentencode}&limit=100",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
           "format": "table",
           "columns": [
-            { "selector": "start_at", "text": "Started", "type": "timestamp_epoch_s" },
-            { "selector": "game_name", "text": "Game", "type": "string" },
-            { "selector": "system", "text": "System", "type": "string" },
-            { "selector": "length_s", "text": "Duration", "type": "number" },
-            { "selector": "runtime", "text": "Runtime", "type": "string" },
-            { "selector": "core", "text": "Core", "type": "string" },
-            { "selector": "mode", "text": "Mode", "type": "string" },
-            { "selector": "temperature_c", "text": "Temp (°C)", "type": "number" },
-            { "selector": "battery_delta", "text": "Bat Δ%", "type": "number" },
-            { "selector": "suspends", "text": "Suspends", "type": "number" },
-            { "selector": "ended", "text": "Ended", "type": "string" },
-            { "selector": "exit_code", "text": "Exit", "type": "number" }
+            {
+              "selector": "start_at",
+              "text": "Started",
+              "type": "timestamp_epoch_s"
+            },
+            {
+              "selector": "game_name",
+              "text": "Game",
+              "type": "string"
+            },
+            {
+              "selector": "system",
+              "text": "System",
+              "type": "string"
+            },
+            {
+              "selector": "length_s",
+              "text": "Duration",
+              "type": "number"
+            },
+            {
+              "selector": "runtime",
+              "text": "Runtime",
+              "type": "string"
+            },
+            {
+              "selector": "core",
+              "text": "Core",
+              "type": "string"
+            },
+            {
+              "selector": "mode",
+              "text": "Mode",
+              "type": "string"
+            },
+            {
+              "selector": "temperature_c",
+              "text": "Temp (°C)",
+              "type": "number"
+            },
+            {
+              "selector": "battery_delta",
+              "text": "Bat Delta %",
+              "type": "number"
+            },
+            {
+              "selector": "suspends",
+              "text": "Suspends",
+              "type": "number"
+            },
+            {
+              "selector": "ended",
+              "text": "Ended",
+              "type": "string"
+            },
+            {
+              "selector": "exit_code",
+              "text": "Exit",
+              "type": "number"
+            }
           ]
         }
       ],
       "fieldConfig": {
+        "defaults": {},
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Duration" },
-            "properties": [{ "id": "unit", "value": "s" }]
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
           }
         ]
       }

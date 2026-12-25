@@ -834,7 +834,7 @@
             title: "Prometheus /metrics and standalone Grafana dashboard",
             summary: "Scrape hardware, battery, storage, and playtime gauges from /metrics while the Grafana Infinity plugin reads /api/v1/wrapped for game leaderboards.",
             bullets: [
-              "Ships a Compose stack with Prometheus and Grafana OSS 12.4 with the Infinity plugin pre-provisioned.",
+              "Ships a Compose stack with Prometheus and Grafana OSS 12.4 with the Infinity, Business Text, and Business Charts plugins pre-provisioned.",
               "Includes grafana-prometheus-only.json ready for import. Keep port 9477 on loopback or your private LAN (built-in UI and API have no login screen).",
               "Game titles, IPs, hostnames, and Wi-Fi SSIDs never enter Prometheus labels."
             ],
@@ -1354,7 +1354,7 @@
             title: "Метрики Prometheus на /metrics и\u00a0дашборд Grafana",
             summary: "Prometheus собирает метрики батареи, температуры, накопителей и\u00a0времени в\u00a0играх, а\u00a0плагин Infinity берет топ игр из /api/v1/wrapped.",
             bullets: [
-              "Готовый стек Docker Compose с\u00a0Prometheus и\u00a0Grafana OSS 12.4 с\u00a0предустановленным плагином Infinity.",
+              "Готовый стек Docker Compose с\u00a0Prometheus и\u00a0Grafana OSS 12.4 с\u00a0предустановленными плагинами Infinity, Business Text и\u00a0Business Charts.",
               "Шаблон grafana-prometheus-only.json импортируется без доработок. Держите порт 9477 на 127.0.0.1 или в\u00a0домашней сети (во встроенном UI нет авторизации).",
               "Названия игр, IP-адреса, имена хостов и\u00a0Wi-Fi SSID не попадают в\u00a0лейблы метрик."
             ],

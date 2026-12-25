@@ -8,12 +8,13 @@ Use this dashboard if you run Prometheus and Grafana without Zabbix or Loki.
 
 ![muOS Observer Prometheus and Grafana dashboard](../docs/assets/grafana-dashboard.png)
 
-This dashboard uses two data sources:
+This dashboard uses two data sources and two visualization plugins:
 
 1. Prometheus scrapes `GET /metrics` on `muos-observer` when `sinks.http.metrics.enabled` is `true`.
 2. Infinity, plugin `yesoreyeram-infinity-datasource`, reads `GET /api/v1/wrapped` for top games.
+3. Business Text (`marcusolsson-dynamictext-panel`) and Business Charts (`volkovlabs-echarts-panel`) render the `v6.1` status cards, ECharts graphs, and wrapped games table.
 
-Use [presets/grafana-prometheus-docker/docker-compose.yml](../presets/grafana-prometheus-docker/docker-compose.yml) to launch the complete Compose stack. When importing `grafana-prometheus-only.json` manually outside that stack, configure the `device` and `api_base` variables.
+Use [presets/grafana-prometheus-docker/docker-compose.yml](../presets/grafana-prometheus-docker/docker-compose.yml) to launch the complete Compose stack (it installs all three plugins automatically). When importing `grafana-prometheus-only.json` manually outside that stack, install those plugins and configure the `device` and `api_base` variables.
 
 ## 2. Zabbix template `zabbix-template-muos-observer.yaml`
 
@@ -39,6 +40,7 @@ You can select all three data sources from the dropdown menus at the top of the 
 1. Zabbix, plugin `alexanderzobnin-zabbix-datasource`, displays live telemetry, battery, SoC temperature, RAM, and sleep drain.
 2. Loki, plugin `loki`, displays operational events including `device_online`, `device_offline`, `site_changed`, `game_started`, `game_stopped`, `sleep_drain_measured`, and `session_recorded`.
 3. Infinity, plugin `yesoreyeram-infinity-datasource`, queries SQLite Gaming Wrapped endpoints `/api/v1/wrapped`, `/api/v1/games`, and `/api/v1/sessions`.
+4. Visualization plugins `marcusolsson-dynamictext-panel` (Business Text) and `volkovlabs-echarts-panel` (Business Charts) render the `v6.1` cards and ECharts panels.
 
 ### Import steps
 
