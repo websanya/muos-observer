@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"math"
 	"testing"
 	"time"
 
@@ -87,5 +88,77 @@ func TestWrappedAllTimeAndPeriodFiltering(t *testing.T) {
 	}
 	if y2026.SleepDrainSamples != 1 || y2026.FavoriteSite != "home" {
 		t.Fatalf("unexpected 2026 drain/site: %+v", y2026)
+	}
+}
+
+func TestWakeTraceUpsertAndBatteryLab(t *testing.T) {
+	st, err := Open(":memory:")
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer st.Close()
+
+	ctx := context.Background()
+	wakeInt := func(v int) *int { return &v }
+	wakeFloat := func(v float64) *float64 { return &v }
+
+	// 1. kernel_s3 record stored without wake_sources/fired_irqs -> new row.
+	kernel := model.WakeTraceRecord{
+		DeviceID: "rg40xxh", Site: "home",
+		LoggedAt: 1796376000, LoggedAtText: "2026-12-20 03:14:07", ElapsedS: 593,
+		CapacityBeforePct: wakeInt(80), CapacityAfterPct: wakeInt(79),
+		SleepMode: model.SleepModeKernelS3, RecordedAt: 1796376001,
+	}
+	isNew, err := st.UpsertWakeTrace(ctx, kernel)
+	if err != nil {
+		t.Fatalf("upsert kernel_s3: %v", err)
+	}
+	if !isNew {
+		t.Fatal("expected isNew=true for first kernel_s3 upsert")
+	}
+
+	// 2. Same natural key WITH wake details -> backfill update, not a new row.
+	kernel.WakeSources = "rtc"
+	kernel.FiredIRQs = []string{"275:rtc"}
+	isNew, err = st.UpsertWakeTrace(ctx, kernel)
+	if err != nil {
+		t.Fatalf("upsert kernel_s3 backfill: %v", err)
+	}
+	if isNew {
+		t.Fatal("expected isNew=false for repeated natural key")
+	}
+	latest, err := st.LatestWakeTrace(ctx, "rg40xxh")
+	if err != nil {
+		t.Fatalf("LatestWakeTrace: %v", err)
+	}
+	if latest == nil || latest.WakeSources != "rtc" || len(latest.FiredIRQs) != 1 || latest.FiredIRQs[0] != "275:rtc" {
+		t.Fatalf("expected backfilled wake_sources/fired_irqs, got %+v", latest)
+	}
+
+	// 3. Two userspace records: long (>=60s) and short (<60s).
+	if _, err := st.UpsertWakeTrace(ctx, model.WakeTraceRecord{
+		DeviceID: "rg40xxh", LoggedAt: 1796379600, LoggedAtText: "2026-12-20 04:14:07", ElapsedS: 593,
+		AverageCurrentMA: wakeFloat(582.8), SleepMode: model.SleepModeUserspace, RecordedAt: 1796379601,
+	}); err != nil {
+		t.Fatalf("upsert userspace long: %v", err)
+	}
+	if _, err := st.UpsertWakeTrace(ctx, model.WakeTraceRecord{
+		DeviceID: "rg40xxh", LoggedAt: 1796383200, LoggedAtText: "2026-12-20 05:14:07", ElapsedS: 25,
+		AverageCurrentMA: wakeFloat(999.0), SleepMode: model.SleepModeUserspace, RecordedAt: 1796383201,
+	}); err != nil {
+		t.Fatalf("upsert userspace short: %v", err)
+	}
+
+	lab, err := st.BatteryLab(ctx, "rg40xxh")
+	if err != nil {
+		t.Fatalf("BatteryLab: %v", err)
+	}
+	if lab.KernelS3Sessions != 1 || lab.UserspaceSessions != 2 || len(lab.WakeEvents) != 3 {
+		t.Fatalf("unexpected session counts: kernel_s3=%d userspace=%d wake_events=%d",
+			lab.KernelS3Sessions, lab.UserspaceSessions, len(lab.WakeEvents))
+	}
+	// Median must exclude the short (<60s) 999.0mA session -> only 582.8 contributes.
+	if lab.MedianWakeCurrentMA == nil || math.Abs(*lab.MedianWakeCurrentMA-582.8) > 1e-9 {
+		t.Fatalf("expected median 582.8 (short session excluded), got %v", lab.MedianWakeCurrentMA)
 	}
 }

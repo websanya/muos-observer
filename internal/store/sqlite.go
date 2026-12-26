@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	_ "github.com/ncruces/go-sqlite3/driver"
@@ -191,6 +192,28 @@ CREATE TABLE IF NOT EXISTS sleep_drain_events (
 	PRIMARY KEY (device_id, measured_at)
 );
 
+CREATE TABLE IF NOT EXISTS wake_trace_events (
+	device_id TEXT NOT NULL,
+	site TEXT NOT NULL DEFAULT '',
+	logged_at INTEGER NOT NULL,
+	logged_at_text TEXT NOT NULL,
+	elapsed_s INTEGER NOT NULL,
+	capacity_before_pct INTEGER NOT NULL DEFAULT -1,
+	capacity_after_pct INTEGER NOT NULL DEFAULT -1,
+	capacity_delta_pct INTEGER,
+	average_current_ma REAL,
+	voltage_before_mv INTEGER,
+	voltage_after_mv INTEGER,
+	suspend_resume_s REAL,
+	kernel_residency_s REAL,
+	sleep_mode TEXT NOT NULL DEFAULT 'unknown',
+	wake_sources TEXT NOT NULL DEFAULT '',
+	wake_irq TEXT NOT NULL DEFAULT '',
+	fired_irqs TEXT NOT NULL DEFAULT '',
+	recorded_at INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (device_id, logged_at_text, elapsed_s, capacity_before_pct, capacity_after_pct)
+);
+
 CREATE TABLE IF NOT EXISTS ra_games (
 	ra_game_id INTEGER PRIMARY KEY,
 	console_id INTEGER NOT NULL,
@@ -218,6 +241,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_start_desc ON sessions (device_id, start
 CREATE INDEX IF NOT EXISTS idx_sessions_start_all ON sessions (start_at DESC);
 CREATE INDEX IF NOT EXISTS idx_games_total_time ON games (device_id, total_time_s DESC);
 CREATE INDEX IF NOT EXISTS idx_sleep_drain_at ON sleep_drain_events (measured_at DESC);
+CREATE INDEX IF NOT EXISTS idx_wake_trace_at ON wake_trace_events (device_id, logged_at DESC, logged_at_text DESC);
 CREATE INDEX IF NOT EXISTS idx_ra_games_console_clean ON ra_games (console_id, clean_title);
 CREATE INDEX IF NOT EXISTS idx_ra_games_sys_clean ON ra_games (canonical_system, clean_title);
 `
@@ -562,6 +586,129 @@ INSERT OR IGNORE INTO sleep_drain_events (
 	return err
 }
 
+// wakeCapPK maps a nullable capacity percent to the -1 primary-key sentinel
+// used by wake_trace_events so Go and SQLite ON CONFLICT matching stay exact
+// even when capacity is unknown (avoiding distinct NULL keys).
+func wakeCapPK(p *int) int {
+	if p == nil {
+		return -1
+	}
+	return *p
+}
+
+// wakeCapPtr maps a stored capacity percent back to a nullable pointer,
+// treating the -1 sentinel as unknown.
+func wakeCapPtr(v sql.NullInt64) *int {
+	if !v.Valid || v.Int64 == -1 {
+		return nil
+	}
+	i := int(v.Int64)
+	return &i
+}
+
+// wakeMedian returns the median of a sorted float slice rounded to 2 decimals.
+func wakeMedian(sorted []float64) float64 {
+	mid := len(sorted) / 2
+	if len(sorted)%2 == 1 {
+		return math.Round(sorted[mid]*100) / 100
+	}
+	return math.Round((sorted[mid-1]+sorted[mid])/2.0*100) / 100
+}
+
+// UpsertWakeTrace stores a parsed wake.trace record. Wake/irq details and site
+// are backfilled only when the stored row has them empty. Returns true when a
+// new row was inserted. Atomicity comes from the engine serializing per-device
+// ingest (dr.mu) plus the PRIMARY KEY conflict handling in SQLite itself, not
+// from the single-connection pool; the existence pre-check only feeds the
+// returned "is new" flag.
+func (s *Store) UpsertWakeTrace(ctx context.Context, r model.WakeTraceRecord) (bool, error) {
+	if r.SleepMode == "" {
+		r.SleepMode = model.SleepModeUnknown
+	}
+	capBefore, capAfter := wakeCapPK(r.CapacityBeforePct), wakeCapPK(r.CapacityAfterPct)
+	fired := strings.Join(r.FiredIRQs, " ")
+	site := r.Site
+
+	var existing int
+	scanErr := s.db.QueryRowContext(ctx, `
+SELECT 1 FROM wake_trace_events
+WHERE device_id = ? AND logged_at_text = ? AND elapsed_s = ? AND capacity_before_pct = ? AND capacity_after_pct = ?`,
+		r.DeviceID, r.LoggedAtText, r.ElapsedS, capBefore, capAfter).Scan(&existing)
+	if scanErr != nil && !errors.Is(scanErr, sql.ErrNoRows) {
+		return false, scanErr
+	}
+	isNew := errors.Is(scanErr, sql.ErrNoRows)
+
+	_, err := s.db.ExecContext(ctx, `
+INSERT INTO wake_trace_events (
+	device_id, site, logged_at, logged_at_text, elapsed_s,
+	capacity_before_pct, capacity_after_pct, capacity_delta_pct,
+	average_current_ma, voltage_before_mv, voltage_after_mv,
+	suspend_resume_s, kernel_residency_s, sleep_mode,
+	wake_sources, wake_irq, fired_irqs, recorded_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(device_id, logged_at_text, elapsed_s, capacity_before_pct, capacity_after_pct) DO UPDATE SET
+	wake_sources = CASE WHEN wake_trace_events.wake_sources = '' AND excluded.wake_sources <> '' THEN excluded.wake_sources ELSE wake_trace_events.wake_sources END,
+	wake_irq = CASE WHEN wake_trace_events.wake_irq = '' AND excluded.wake_irq <> '' THEN excluded.wake_irq ELSE wake_trace_events.wake_irq END,
+	fired_irqs = CASE WHEN wake_trace_events.fired_irqs = '' AND excluded.fired_irqs <> '' THEN excluded.fired_irqs ELSE wake_trace_events.fired_irqs END,
+	site = CASE WHEN wake_trace_events.site = '' AND excluded.site <> '' THEN excluded.site ELSE wake_trace_events.site END
+WHERE (wake_trace_events.wake_sources = '' AND excluded.wake_sources <> '')
+   OR (wake_trace_events.wake_irq = '' AND excluded.wake_irq <> '')
+   OR (wake_trace_events.fired_irqs = '' AND excluded.fired_irqs <> '')
+   OR (wake_trace_events.site = '' AND excluded.site <> '')`,
+		r.DeviceID, site, r.LoggedAt, r.LoggedAtText, r.ElapsedS,
+		capBefore, capAfter, intPtrSQL(r.CapacityDeltaPct),
+		floatPtrSQL(r.AverageCurrentMA), intPtrSQL(r.VoltageBeforeMV), intPtrSQL(r.VoltageAfterMV),
+		floatPtrSQL(r.SuspendResumeS), floatPtrSQL(r.KernelResidencyS),
+		r.SleepMode, r.WakeSources, r.WakeIRQ, fired, r.RecordedAt,
+	)
+	if err != nil {
+		return isNew, err
+	}
+	return isNew, nil
+}
+
+// LatestWakeTrace returns the most recent wake trace record for a device,
+// or nil when the device has none.
+func (s *Store) LatestWakeTrace(ctx context.Context, deviceID string) (*model.WakeTraceRecord, error) {
+	row := s.db.QueryRowContext(ctx, `
+SELECT device_id, site, logged_at, logged_at_text, elapsed_s,
+       capacity_before_pct, capacity_after_pct, capacity_delta_pct,
+       average_current_ma, voltage_before_mv, voltage_after_mv,
+       suspend_resume_s, kernel_residency_s, sleep_mode,
+       wake_sources, wake_irq, fired_irqs, recorded_at
+FROM wake_trace_events
+WHERE device_id = ?
+ORDER BY logged_at DESC, logged_at_text DESC
+LIMIT 1`, deviceID)
+
+	var r model.WakeTraceRecord
+	var capBefore, capAfter, capDelta, voltBefore, voltAfter sql.NullInt64
+	var currentMA, suspendResume, kernelResidency sql.NullFloat64
+	var fired string
+	if err := row.Scan(
+		&r.DeviceID, &r.Site, &r.LoggedAt, &r.LoggedAtText, &r.ElapsedS,
+		&capBefore, &capAfter, &capDelta, &currentMA, &voltBefore, &voltAfter,
+		&suspendResume, &kernelResidency, &r.SleepMode,
+		&r.WakeSources, &r.WakeIRQ, &fired, &r.RecordedAt,
+	); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	r.CapacityBeforePct = wakeCapPtr(capBefore)
+	r.CapacityAfterPct = wakeCapPtr(capAfter)
+	r.CapacityDeltaPct = nullIntPtr(capDelta)
+	r.AverageCurrentMA = nullFloatPtr(currentMA)
+	r.VoltageBeforeMV = nullIntPtr(voltBefore)
+	r.VoltageAfterMV = nullIntPtr(voltAfter)
+	r.SuspendResumeS = nullFloatPtr(suspendResume)
+	r.KernelResidencyS = nullFloatPtr(kernelResidency)
+	r.FiredIRQs = strings.Fields(fired)
+	return &r, nil
+}
+
 // BatteryLab aggregates recent valid sleep intervals (last 7 nights) and excluded offline intervals.
 func (s *Store) BatteryLab(ctx context.Context, deviceID string) (*model.BatteryLabSummary, error) {
 	out := &model.BatteryLabSummary{
@@ -569,6 +716,7 @@ func (s *Store) BatteryLab(ctx context.Context, deviceID string) (*model.Battery
 		DeviceID:          deviceID,
 		Last7Nights:       make([]model.SleepDrainRecord, 0),
 		ExcludedIntervals: make([]model.SleepDrainRecord, 0),
+		WakeEvents:        make([]model.WakeTraceRecord, 0),
 	}
 
 	validRows, err := s.db.QueryContext(ctx, `
@@ -655,6 +803,86 @@ LIMIT 15`, deviceID, deviceID)
 	}
 	if err := exclRows.Err(); err != nil {
 		return nil, err
+	}
+
+	wakeRows, err := s.db.QueryContext(ctx, `
+SELECT device_id, site, logged_at, logged_at_text, elapsed_s,
+       capacity_before_pct, capacity_after_pct, capacity_delta_pct,
+       average_current_ma, voltage_before_mv, voltage_after_mv,
+       suspend_resume_s, kernel_residency_s, sleep_mode,
+       wake_sources, wake_irq, fired_irqs, recorded_at
+FROM wake_trace_events
+WHERE (? = '' OR device_id = ?)
+ORDER BY logged_at DESC, logged_at_text DESC
+LIMIT 20`, deviceID, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = wakeRows.Close() }()
+
+	var wakeCurrents []float64
+	for wakeRows.Next() {
+		var r model.WakeTraceRecord
+		var capBefore, capAfter, capDelta, voltBefore, voltAfter sql.NullInt64
+		var currentMA, suspendResume, kernelResidency sql.NullFloat64
+		var fired string
+		if err := wakeRows.Scan(
+			&r.DeviceID, &r.Site, &r.LoggedAt, &r.LoggedAtText, &r.ElapsedS,
+			&capBefore, &capAfter, &capDelta, &currentMA, &voltBefore, &voltAfter,
+			&suspendResume, &kernelResidency, &r.SleepMode,
+			&r.WakeSources, &r.WakeIRQ, &fired, &r.RecordedAt,
+		); err != nil {
+			return nil, err
+		}
+		r.CapacityBeforePct = wakeCapPtr(capBefore)
+		r.CapacityAfterPct = wakeCapPtr(capAfter)
+		r.CapacityDeltaPct = nullIntPtr(capDelta)
+		r.AverageCurrentMA = nullFloatPtr(currentMA)
+		r.VoltageBeforeMV = nullIntPtr(voltBefore)
+		r.VoltageAfterMV = nullIntPtr(voltAfter)
+		r.SuspendResumeS = nullFloatPtr(suspendResume)
+		r.KernelResidencyS = nullFloatPtr(kernelResidency)
+		r.FiredIRQs = strings.Fields(fired)
+		// Median wake current counts only meaningful userspace draw: kernel S3
+		// rows quantize to 0uA and sub-minute intervals average poorly.
+		if r.SleepMode == model.SleepModeUserspace && r.ElapsedS >= 60 && r.AverageCurrentMA != nil && *r.AverageCurrentMA > 0 {
+			wakeCurrents = append(wakeCurrents, *r.AverageCurrentMA)
+		}
+		out.WakeEvents = append(out.WakeEvents, r)
+	}
+	if err := wakeRows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Session totals reflect ALL stored wake rows for the device, not just the
+	// latest 20 shown in the UI table above.
+	modeRows, err := s.db.QueryContext(ctx, `
+SELECT sleep_mode, COUNT(*) FROM wake_trace_events
+WHERE (? = '' OR device_id = ?) GROUP BY sleep_mode`, deviceID, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = modeRows.Close() }()
+	for modeRows.Next() {
+		var mode string
+		var n int
+		if err := modeRows.Scan(&mode, &n); err != nil {
+			return nil, err
+		}
+		switch mode {
+		case model.SleepModeKernelS3:
+			out.KernelS3Sessions += n
+		case model.SleepModeUserspace:
+			out.UserspaceSessions += n
+		}
+	}
+	if err := modeRows.Err(); err != nil {
+		return nil, err
+	}
+	if len(wakeCurrents) > 0 {
+		sort.Float64s(wakeCurrents)
+		med := wakeMedian(wakeCurrents)
+		out.MedianWakeCurrentMA = &med
 	}
 
 	return out, nil

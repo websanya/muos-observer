@@ -17,6 +17,7 @@ func (s stubSnaps) LatestSnapshot() model.FleetSnapshot { return s.snap }
 func TestPrometheusMetricsExpositionAndCardinalitySafety(t *testing.T) {
 	bat, chg, playing, wifi := 74, 0, 1, -48
 	temp, sleepRate := 49.5, 0.42
+	wakeResidency, wakeCurrent := 591.4, 582.8
 	up, skew, seen := int64(3600), int64(-2), int64(1796376080)
 	game, host, ip, ssid := "Secret RPG Title", "muos-priv01", "192.0.2.50", "PrivateHomeWiFi"
 	offErr := "offline_timeout"
@@ -34,6 +35,7 @@ func TestPrometheusMetricsExpositionAndCardinalitySafety(t *testing.T) {
 					BatteryPercent: &bat, BatteryCharging: &chg, Playing: &playing,
 					CPUTempC: &temp, UptimeS: &up, WiFiSignalDBM: &wifi,
 					SleepDrainRatePctPerH: &sleepRate,
+					LastWakeResidencyS:    &wakeResidency, LastWakeCurrentMA: &wakeCurrent,
 					ActiveGame:            &game, Hostname: &host, DeviceIP: &ip, WiFiSSID: &ssid,
 				},
 				Storage:  []model.StorageSnapshot{{Label: "SD1", Mount: "/mnt/mmc", TotalBytes: 1000, UsedBytes: 400, UsedPercent: 40}},
@@ -42,7 +44,11 @@ func TestPrometheusMetricsExpositionAndCardinalitySafety(t *testing.T) {
 			"sleeping": {
 				ID: "sleeping", Name: "Sleeping Unit", Model: "rg35xx-sp",
 				Online: 0, Valid: 0, LastSeenAt: &seen, Error: &offErr,
-				Values: model.DeviceValues{BatteryPercent: &bat},
+				Values: model.DeviceValues{
+					BatteryPercent:     &bat,
+					LastWakeResidencyS: &wakeResidency,
+					LastWakeCurrentMA:  &wakeCurrent,
+				},
 			},
 		},
 	}
@@ -74,6 +80,9 @@ func TestPrometheusMetricsExpositionAndCardinalitySafety(t *testing.T) {
 		`muos_battery_percent{device="rg40xxh"} 74`,
 		`muos_runtime_cpu_temp_celsius{device="rg40xxh"} 49.5`,
 		`muos_analytics_sleep_drain_rate_pct_per_hour{device="rg40xxh"} 0.42`,
+		// Wake gauges export with ONLY the device label (no irq / sleep-mode labels).
+		`muos_wake_last_kernel_residency_seconds{device="rg40xxh"} 591.4`,
+		`muos_wake_last_average_current_ma{device="rg40xxh"} 582.8`,
 		`muos_activity_system_playtime_seconds{device="rg40xxh",system="Nintendo Game Boy Advance"} 5000`,
 	} {
 		if !strings.Contains(body, want) {
@@ -84,6 +93,9 @@ func TestPrometheusMetricsExpositionAndCardinalitySafety(t *testing.T) {
 	// Sleeping device must NOT emit volatile hardware metrics (avoids fake 0% drops).
 	if strings.Contains(body, `muos_battery_percent{device="sleeping"}`) {
 		t.Error("offline device must not emit volatile battery_percent metric")
+	}
+	if strings.Contains(body, `muos_wake_last_kernel_residency_seconds{device="sleeping"}`) {
+		t.Error("offline device must not emit wake residency metric")
 	}
 
 	// High-cardinality / PII fields must NEVER appear in Prometheus labels.

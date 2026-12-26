@@ -10,11 +10,14 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/websanya/muos-observer/internal/config"
 	"github.com/websanya/muos-observer/internal/engine"
+	"github.com/websanya/muos-observer/internal/model"
+	"github.com/websanya/muos-observer/internal/muos"
 	"github.com/websanya/muos-observer/internal/store"
 )
 
@@ -444,4 +447,134 @@ sinks:
 	if got := eng.LatestSnapshot().Devices["rg40xxh"].ClientVersion; got != "" {
 		t.Fatalf("expected rollback to legacy client to clear client_version, got %q", got)
 	}
+}
+
+// wakeTraceStubIngester captures parsed wake.trace records passed through the
+// optional WakeTracePushIngester extension.
+type wakeTraceStubIngester struct {
+	mu          sync.Mutex
+	wakeRecords []model.WakeTraceRecord
+}
+
+func (s *wakeTraceStubIngester) IngestPushWithMeta(_ context.Context, _ string, _ string, _ string,
+	_ *muos.StatusPayload, _ *muos.DetailPayload, _ []muos.TrackerEntry) error {
+	return nil
+}
+
+func (s *wakeTraceStubIngester) IngestPushWithWakeTrace(_ context.Context, _ string, _ string, _ string,
+	_ *muos.StatusPayload, _ *muos.DetailPayload, _ []muos.TrackerEntry, wakeRecords []model.WakeTraceRecord) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.wakeRecords = wakeRecords
+	return nil
+}
+
+func TestIngestPushWakeTrace(t *testing.T) {
+	const token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+	cfg, err := config.Parse([]byte(`
+store:
+  sqlite_path: ":memory:"
+devices:
+  - id: rg40xxh
+    name: "Anbernic RG40XX H"
+    model: rg40xx-h
+    push:
+      enabled: true
+      token: "` + token + `"
+      default_site: home
+sinks:
+  http:
+    enabled: true
+    listen: 127.0.0.1:0
+    ingest:
+      enabled: true
+`))
+	if err != nil {
+		t.Fatalf("parse cfg: %v", err)
+	}
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	defer st.Close()
+
+	stub := &wakeTraceStubIngester{}
+	srv, err := New(cfg.Sinks.HTTP, cfg.Devices, nil, stub, st)
+	if err != nil {
+		t.Fatalf("new http server: %v", err)
+	}
+
+	var statusObj map[string]any
+	if err := json.Unmarshal(loadFixture(t, "status_playing.json"), &statusObj); err != nil {
+		t.Fatalf("unmarshal status fixture: %v", err)
+	}
+	statusObj["epoch"] = time.Now().UTC().Unix()
+	freshStatus, err := json.Marshal(statusObj)
+	if err != nil {
+		t.Fatalf("marshal status fixture: %v", err)
+	}
+
+	post := func(wakeTrace json.RawMessage) *httptest.ResponseRecorder {
+		body, err := json.Marshal(map[string]any{
+			"site":       "home",
+			"status":     json.RawMessage(freshStatus),
+			"wake_trace": wakeTrace,
+		})
+		if err != nil {
+			t.Fatalf("marshal body: %v", err)
+		}
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/ingest/rg40xxh", bytes.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		srv.Handler().ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Real paired RG 40XX H wake.trace lines.
+	metricsLine := "2026-12-26 10:58:15 Suspend metrics: elapsed=29s capacity=58->58(delta=0) charge=1856000->1856000(delta=0) average_current=0uA voltage=3810000->3808000 residency=2.115457945 24.439159728"
+	resumeLine := "2026-12-26 10:58:15 Woke from sleep: no counted source (irq unknown unnamed) fired: rtc"
+
+	// Case A: JSON array of lines -> one parsed kernel_s3 record with wake IRQ and fired IRQ.
+	recA := post(json.RawMessage(mustJSONWakeTrace(t, []string{metricsLine, resumeLine})))
+	if recA.Code != http.StatusAccepted {
+		t.Fatalf("case A expected 202, got %d", recA.Code)
+	}
+	if len(stub.wakeRecords) != 1 {
+		t.Fatalf("case A expected 1 wake record, got %d", len(stub.wakeRecords))
+	}
+	if gotA := stub.wakeRecords[0]; gotA.SleepMode != "kernel_s3" || gotA.WakeIRQ == "" || len(gotA.FiredIRQs) != 1 || gotA.FiredIRQs[0] != "rtc" {
+		t.Fatalf("case A expected sleep_mode=kernel_s3 with wake_irq and fired_irqs=[rtc], got %+v", gotA)
+	}
+
+	// Case B: single raw string with the same pair -> parsed identically.
+	recB := post(json.RawMessage(mustJSONWakeTrace(t, metricsLine+"\n"+resumeLine)))
+	if recB.Code != http.StatusAccepted {
+		t.Fatalf("case B expected 202, got %d", recB.Code)
+	}
+	if len(stub.wakeRecords) != 1 || stub.wakeRecords[0].SleepMode != "kernel_s3" {
+		t.Fatalf("case B expected 1 kernel_s3 record, got %+v", stub.wakeRecords)
+	}
+
+	// Case C: malformed wake_trace payloads are soft-ignored -> still 202, no records.
+	for _, bad := range []string{`12345`, `{"bad":true}`} {
+		stub.wakeRecords = nil
+		recC := post(json.RawMessage(bad))
+		if recC.Code != http.StatusAccepted {
+			t.Fatalf("case C (%s) expected 202, got %d", bad, recC.Code)
+		}
+		if len(stub.wakeRecords) != 0 {
+			t.Fatalf("case C (%s) expected 0 wake records, got %d", bad, len(stub.wakeRecords))
+		}
+	}
+}
+
+func mustJSONWakeTrace(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal wake_trace: %v", err)
+	}
+	return string(b)
 }

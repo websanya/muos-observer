@@ -215,6 +215,32 @@ sinks:
 		Classification: model.SleepClassChargingInterrupted, Reason: "charging detected or battery increased during offline interval",
 		Excluded: true, OSVersion: "2606.0_ANDROMEDA",
 	})
+
+	// Parse the wake.trace fixture and shift its timestamps relative to now so
+	// the latest wake lands 2h ago, preserving relative gaps between events.
+	rawWake, err := andromeda.FS.ReadFile("wake.trace")
+	if err != nil {
+		return err
+	}
+	wakeEvents := muos.ParseWakeTraceRaw(string(rawWake))
+	var latestWake int64
+	for _, w := range wakeEvents {
+		if w.LoggedAt > latestWake {
+			latestWake = w.LoggedAt
+		}
+	}
+	if latestWake > 0 {
+		wakeShift := now.Add(-2*time.Hour).Unix() - latestWake
+		for i := range wakeEvents {
+			wakeEvents[i].LoggedAt += wakeShift
+			wakeEvents[i].LoggedAtText = time.Unix(wakeEvents[i].LoggedAt, 0).UTC().Format("2006-01-02 15:04:05")
+		}
+	}
+	for i := range wakeEvents {
+		wakeEvents[i].DeviceID = "rg40xxh"
+		wakeEvents[i].Site = "home"
+	}
+
 	_ = st.UpsertRAGames(ctx, []model.RAGameRecord{
 		{
 			RAGameID: 1201, ConsoleID: 5, ConsoleName: "Game Boy Advance", Title: "Metroid Fusion",
@@ -251,7 +277,7 @@ sinks:
 	}
 
 	detail.Epoch = now.Unix()
-	if err := eng.IngestPush(ctx, "rg40xxh", "home", seedStatus(stPlaying, 0), detail, tracker); err != nil {
+	if err := eng.IngestPushWithWakeTrace(ctx, "rg40xxh", "home", "1.4.0", seedStatus(stPlaying, 0), detail, tracker, wakeEvents); err != nil {
 		return fmt.Errorf("seed demo data: %w", err)
 	}
 
