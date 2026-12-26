@@ -127,6 +127,8 @@ func RenderPrometheusMetrics(snap model.FleetSnapshot) string {
 		addFloat("muos_analytics_sleep_drain_percent", "Last measured sleep battery drop in percent.", shortLbl, v.SleepDrainPct)
 		addFloat("muos_analytics_sleep_drain_rate_pct_per_hour", "Last measured sleep battery drain rate (%/h).", shortLbl, v.SleepDrainRatePctPerH)
 		addFloat("muos_analytics_play_drain_rate_pct_per_hour", "Last measured active play battery drain rate (%/h).", shortLbl, v.PlayDrainRatePctPerH)
+		addFloat("muos_wake_last_kernel_residency_seconds", "Kernel residency in seconds of the last wake.trace cycle.", shortLbl, v.LastWakeResidencyS)
+		addFloat("muos_wake_last_average_current_ma", "Average current in mA across the last wake.trace cycle.", shortLbl, v.LastWakeCurrentMA)
 
 		if dev.Integrity != nil {
 			passed := dev.Integrity.PassedCount

@@ -8,10 +8,10 @@
 
   /* __SITE_DATA_START__ */
   const RELEASE = {
-    version: "1.3.2",
-    tag: "v1.3.2",
-    date: "2026-12-17",
-    image: "ghcr.io/websanya/muos-observer:1.3.2"
+    version: "1.4.0",
+    tag: "v1.4.0",
+    date: "2026-12-26",
+    image: "ghcr.io/websanya/muos-observer:1.4.0"
   };
 
   // Centralized links (synced with https://websanya.github.io/muos-neoretro/).
@@ -636,7 +636,7 @@
         {
           tag: "Battery Lab",
           title: "Confirmed sleep vs unknown gaps",
-          body: "Classifies every offline window after wake into confirmed sleep, probable sleep, unknown gap, reboot, or charging, complete with 1% step uncertainty bounds."
+          body: "Classifies every offline window after wake into confirmed sleep, probable sleep, unknown gap, reboot, or charging, complete with 1% step uncertainty bounds and wake.trace kernel residency and fired IRQs."
         },
         {
           tag: "Home Assistant",
@@ -1156,7 +1156,7 @@
         {
           tag: "Battery Lab",
           title: "Подтвержденный сон вместо догадок",
-          body: "После пробуждения разбирает каждый перерыв в\u00a0сети на confirmed_sleep, probable_sleep, неизвестный перерыв, перезагрузку или зарядку и\u00a0показывает границы точности при шаге батареи в\u00a01%."
+          body: "После пробуждения разбирает каждый перерыв в\u00a0сети на confirmed_sleep, probable_sleep, неизвестный перерыв, перезагрузку или зарядку, показывает границы точности при шаге батареи в\u00a01%, а\u00a0также kernel residency и\u00a0сработавшие IRQ из\u00a0wake.trace."
         },
         {
           tag: "Home Assistant",

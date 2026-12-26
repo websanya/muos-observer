@@ -180,6 +180,24 @@
           <div class="k mono" style="margin-top:14px;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.05em;">Excluded offline intervals</div>
           <ul class="excl-list" id="lab-excluded"></ul>
         </div>
+        <div id="lab-wake-wrap" hidden>
+          <div class="k mono" style="margin-top:14px;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.05em;">Wake trace (kernel residency)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Mode</th>
+                  <th>Elapsed</th>
+                  <th>Residency</th>
+                  <th>Current</th>
+                  <th>IRQs</th>
+                </tr>
+              </thead>
+              <tbody id="lab-wake-body"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -338,6 +356,8 @@
       const labNights = document.getElementById('lab-nights');
       const labExclWrap = document.getElementById('lab-excluded-wrap');
       const labExcl = document.getElementById('lab-excluded');
+      const labWakeWrap = document.getElementById('lab-wake-wrap');
+      const labWakeBody = document.getElementById('lab-wake-body');
       if (lab && labKpis && labNights) {
         labKpis.replaceChildren();
         const addKpi = (label, val) => {
@@ -351,6 +371,8 @@
         addKpi('Best night', lab.best_night ? `${lab.best_night.drain_rate_pct_per_h.toFixed(2)}%/h` : 'n/a');
         addKpi('Worst night', lab.worst_night ? `${lab.worst_night.drain_rate_pct_per_h.toFixed(2)}%/h` : 'n/a');
         addKpi('Valid sleep hours', fmtDur(lab.total_valid_sleep_s || 0));
+        addKpi('Kernel S3 wakes', String(lab.kernel_s3_sessions || 0));
+        addKpi('Userspace wakes', String(lab.userspace_sessions || 0));
 
         labNights.replaceChildren();
         if (!nights.length) {
@@ -392,6 +414,37 @@
           }
         } else {
           labExclWrap.hidden = true;
+        }
+
+        const wakeEvents = lab.wake_events || [];
+        if (labWakeWrap && labWakeBody) {
+          labWakeBody.replaceChildren();
+          if (wakeEvents.length) {
+            labWakeWrap.hidden = false;
+            for (const w of wakeEvents) {
+              const tr = el('tr');
+              const t = w.logged_at_text || (w.logged_at ? new Date(w.logged_at * 1000).toLocaleString() : '-');
+              let irq = '-';
+              if (w.fired_irqs && w.fired_irqs.length) {
+                irq = w.fired_irqs.join(' ');
+              } else if (w.wake_irq && !w.wake_irq.startsWith('unknown')) {
+                irq = w.wake_irq;
+              } else if (w.wake_sources && w.wake_sources !== 'no counted source') {
+                irq = w.wake_sources;
+              }
+              tr.append(
+                el('td', 'mono', t || '-'),
+                el('td', 'mono', w.sleep_mode || 'unknown'),
+                el('td', 'mono', fmtDur(w.elapsed_s || 0)),
+                el('td', 'mono', w.kernel_residency_s != null ? `${w.kernel_residency_s.toFixed(1)}s` : 'n/a'),
+                el('td', 'mono', w.average_current_ma != null ? `${w.average_current_ma.toFixed(1)} mA` : 'n/a'),
+                el('td', 'mono', irq)
+              );
+              labWakeBody.append(tr);
+            }
+          } else {
+            labWakeWrap.hidden = true;
+          }
         }
       }
 

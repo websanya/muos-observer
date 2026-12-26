@@ -116,6 +116,9 @@ type DeviceValues struct {
 	SleepDrainConfidence     *string           `json:"sleep_drain_confidence,omitempty"`
 	SleepDrainClassification *string           `json:"sleep_drain_classification,omitempty"`
 	PlayDrainRatePctPerH     *float64          `json:"play_drain_rate_pct_per_h"`
+	LastWakeMode             *string           `json:"last_wake_mode,omitempty"`
+	LastWakeResidencyS       *float64          `json:"last_wake_residency_s,omitempty"`
+	LastWakeCurrentMA        *float64          `json:"last_wake_current_ma,omitempty"`
 }
 
 type StorageSnapshot struct {
@@ -269,6 +272,36 @@ const (
 	SleepConfidenceHigh   = "high"
 )
 
+// Sleep modes classified from wake.trace residency fields.
+const (
+	SleepModeKernelS3  = "kernel_s3"
+	SleepModeUserspace = "userspace"
+	SleepModeUnknown   = "unknown"
+)
+
+// WakeTraceRecord is one parsed /opt/muos/log/wake.trace suspend/wake cycle.
+// Pointer fields are nil when the device logged "unavailable".
+type WakeTraceRecord struct {
+	DeviceID          string   `json:"device_id"`
+	Site              string   `json:"site,omitempty"`
+	LoggedAtText      string   `json:"logged_at_text"`
+	LoggedAt          int64    `json:"logged_at"`
+	ElapsedS          int64    `json:"elapsed_s"`
+	CapacityBeforePct *int     `json:"capacity_before_pct"`
+	CapacityAfterPct  *int     `json:"capacity_after_pct"`
+	CapacityDeltaPct  *int     `json:"capacity_delta_pct"`
+	AverageCurrentMA  *float64 `json:"average_current_ma"`
+	VoltageBeforeMV   *int     `json:"voltage_before_mv"`
+	VoltageAfterMV    *int     `json:"voltage_after_mv"`
+	SuspendResumeS    *float64 `json:"suspend_resume_s"`
+	KernelResidencyS  *float64 `json:"kernel_residency_s"`
+	SleepMode         string   `json:"sleep_mode"`
+	WakeSources       string   `json:"wake_sources,omitempty"`
+	WakeIRQ           string   `json:"wake_irq,omitempty"`
+	FiredIRQs         []string `json:"fired_irqs,omitempty"`
+	RecordedAt        int64    `json:"recorded_at"`
+}
+
 // SleepDrainRecord stores a classified sleep or offline interval evaluation in SQLite.
 type SleepDrainRecord struct {
 	DeviceID         string  `json:"device_id"`
@@ -297,6 +330,10 @@ type BatteryLabSummary struct {
 	TotalValidSleepS        int64              `json:"total_valid_sleep_s"`
 	ValidSamples            int                `json:"valid_samples"`
 	ExcludedIntervals       []SleepDrainRecord `json:"excluded_intervals"`
+	WakeEvents              []WakeTraceRecord  `json:"wake_events,omitempty"`
+	KernelS3Sessions        int                `json:"kernel_s3_sessions"`
+	UserspaceSessions       int                `json:"userspace_sessions"`
+	MedianWakeCurrentMA     *float64           `json:"median_wake_current_ma,omitempty"`
 }
 
 // WrappedSummary is returned by GET /api/v1/wrapped and rendered on /wrapped.

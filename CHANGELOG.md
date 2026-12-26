@@ -4,6 +4,20 @@
 
 This file documents all notable changes to `muos-observer`.
 
+## [1.4.0], 2026-12-26
+
+### Added
+- Wake trace parsing in `internal/muos/waketrace.go`: reads `/opt/muos/log/wake.trace` (`Suspend metrics:` and `Woke from sleep:` lines), classifies each wake as `kernel_s3`, `userspace`, or `unknown` from residency floats, rejects `NaN`/`Inf` and negative `elapsed` or residency values, keeps the tail under `MaxWakeTraceBytes` (64 KiB) and `MaxWakeTraceLines` (200), and handles `residency=2.1 unavailable` and `(irq ...)` lines without source text (#8).
+- SQLite table `wake_trace_events` persists deduplicated wake records with a conditional backfill `WHERE` clause, exact `COUNT(*) GROUP BY sleep_mode` totals across all stored rows, and a `userspace`-only `MedianWakeCurrentMA` computed from records with `elapsed_s >= 60` and `average_current_ma > 0` (#8).
+- `wake_trace_recorded` events carry `logged_at`, `logged_at_text`, and dereferenced floats, and `/metrics` exposes two low-cardinality Prometheus gauges, `muos_wake_last_kernel_residency_seconds` and `muos_wake_last_average_current_ma`, with only the `device` label (#8).
+- Battery Lab in the embedded Web UI adds `Kernel S3 wakes`, `Userspace wakes`, and a `Wake trace (kernel residency)` table built with `el()`/`textContent` only, showing `logged_at_text` verbatim and prioritizing `fired_irqs` over H700 placeholders (`unknown unnamed`, `no counted source`) (#8).
+- `muos-observer demo` seeds `testdata/andromeda/wake.trace` through `IngestPushWithWakeTrace` (#8).
+
+### Changed
+- `POST /api/v1/ingest/{device_id}` accepts an optional `wake_trace` field through the backwards-compatible `WakeTracePushIngester` and soft-validating `parseWakeTrace` (`[]string` or `string`), so a missing or malformed `wake_trace` field never blocks HTTP 202 telemetry (#8).
+- `scripts/muos-push.sh` updated to `v1.4.0` with optional `WAKE_TRACE_PATH` (default `/opt/muos/log/wake.trace`), `tail -n 60 | LC_ALL=C awk` JSON escaping, a 32 KiB size cap and trailing `]` check, `/tmp`-only temporary storage, hash advancement on `400` and `413` responses so a bad wake fragment never blocks status pushes, and `422` reset (#8).
+- Version tags in `Dockerfile`, `Makefile`, `cmd/muos-observer/main.go`, `README*.md`, and Docker Compose presets updated from `1.3.2` to `1.4.0` (#8).
+
 ## [1.3.2], 2026-12-17
 
 ### Fixed

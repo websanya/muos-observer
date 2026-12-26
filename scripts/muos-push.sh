@@ -14,7 +14,7 @@
 # Zero writes to microSD (uses /tmp tmpfs only); skips immediately when Wi-Fi is offline.
 
 umask 077
-PUSH_CLIENT_VERSION="1.3.1"
+PUSH_CLIENT_VERSION="1.4.0"
 
 if SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" 2>/dev/null && pwd); then
     :
@@ -32,6 +32,7 @@ else
     ENV_FILE="/mnt/mmc/MUOS/init/muos-observer.env"
 fi
 PID_FILE="/tmp/muos-observer-push.pid"
+WAKE_TMP="/tmp/muos-push-wake.json"
 
 # Self-daemonize when invoked by muOS User Init Scripts so boot is never blocked.
 if [ "${1:-}" != "--daemon" ]; then
@@ -49,7 +50,7 @@ fi
 echo $$ > "$PID_FILE"
 
 cleanup() {
-    rm -f "$PID_FILE" /tmp/muos-push-*.json
+    rm -f "$PID_FILE" "$WAKE_TMP" /tmp/muos-push-*.json
 }
 trap cleanup EXIT
 trap 'exit 0' INT TERM
@@ -66,6 +67,7 @@ fi
 : "${DETAIL_EVERY:=4}"
 : "${SITE:=}"
 : "${CURL_TIMEOUT:=5}"
+: "${WAKE_TRACE_PATH:=/opt/muos/log/wake.trace}"
 
 case "$PUSH_INTERVAL" in ''|*[!0-9]*|0) PUSH_INTERVAL=30 ;; esac
 case "$DETAIL_EVERY" in ''|*[!0-9]*|0) DETAIL_EVERY=4 ;; esac
@@ -103,9 +105,38 @@ file_hash() {
     fi
 }
 
+# Emit the last 60 lines of wake.trace as a JSON array of escaped strings.
+# Uses tail -n 60 so memory stays bounded, and pure POSIX awk: escapes
+# backslash, quote, CR and TAB; strips every other ASCII control byte (0x01..0x1f).
+wake_trace_json() {
+    tail -n 60 "$1" | LC_ALL=C awk '
+    BEGIN { printf "[" }
+    {
+        if (NR > 1) printf ","
+        printf "\"%s\"", jesc($0)
+    }
+    END { printf "]\n" }
+    function jesc(s,  i, c, o, n) {
+        o = ""
+        n = length(s)
+        for (i = 1; i <= n; i++) {
+            c = substr(s, i, 1)
+            if (c == "\\") { o = o "\\\\"; continue }
+            if (c == "\"") { o = o "\\\""; continue }
+            if (c == "\t") { o = o "\\t"; continue }
+            if (c == "\r") { o = o "\\r"; continue }
+            if (c < " ") continue
+            o = o c
+        }
+        return o
+    }
+    '
+}
+
 TICK=0
 NEED_DETAIL=1
 LAST_TRACKER_HASH=""
+LAST_WAKE_HASH=""
 
 while true; do
     if has_default_route; then
@@ -131,6 +162,26 @@ while true; do
                 fi
             fi
 
+            INCLUDE_WAKE=0
+            CUR_WAKE_HASH=""
+            if [ -r "$WAKE_TRACE_PATH" ] && [ -s "$WAKE_TRACE_PATH" ]; then
+                if wake_trace_json "$WAKE_TRACE_PATH" > "$WAKE_TMP"; then
+                    WAKE_SIZE=$(wc -c < "$WAKE_TMP" 2>/dev/null | tr -d ' \n') || WAKE_SIZE=""
+                    case "$WAKE_SIZE" in ''|*[!0-9]*) WAKE_SIZE=0 ;; esac
+                    WAKE_END=$(tail -c 2 "$WAKE_TMP" 2>/dev/null | tr -d ' \n')
+                    if [ "$WAKE_SIZE" -gt 0 ] && [ "$WAKE_SIZE" -le 32768 ] && [ "$WAKE_END" = "]" ]; then
+                        CUR_WAKE_HASH=$(file_hash "$WAKE_TMP")
+                    else
+                        # Truncated (full tmpfs) or oversized fragment: skip wake_trace
+                        # this tick; CUR_WAKE_HASH stays empty so INCLUDE_WAKE stays 0.
+                        rm -f "$WAKE_TMP"
+                    fi
+                fi
+                if [ -n "$CUR_WAKE_HASH" ] && { [ -z "$LAST_WAKE_HASH" ] || [ "$CUR_WAKE_HASH" != "$LAST_WAKE_HASH" ]; }; then
+                    INCLUDE_WAKE=1
+                fi
+            fi
+
             # Build envelope using raw valid JSON fragments directly (no jq/python needed).
             {
                 printf '{"site":"%s","client_version":"%s","status":' "$SITE" "$PUSH_CLIENT_VERSION"
@@ -142,6 +193,10 @@ while true; do
                 if [ "$INCLUDE_TRACKER" -eq 1 ]; then
                     printf ',"tracker":'
                     cat "$TRACKER_TMP"
+                fi
+                if [ "$INCLUDE_WAKE" -eq 1 ] && [ -s "$WAKE_TMP" ]; then
+                    printf ',"wake_trace":'
+                    cat "$WAKE_TMP"
                 fi
                 printf '}\n'
             } > "$BODY_TMP"
@@ -162,10 +217,21 @@ while true; do
                 if [ "$INCLUDE_TRACKER" -eq 1 ] && [ -n "$CUR_TRACKER_HASH" ]; then
                     LAST_TRACKER_HASH="$CUR_TRACKER_HASH"
                 fi
+                if [ "$INCLUDE_WAKE" -eq 1 ] && [ -n "$CUR_WAKE_HASH" ]; then
+                    LAST_WAKE_HASH="$CUR_WAKE_HASH"
+                fi
                 TICK=$((TICK + 1))
+            elif [ "$HTTP_CODE" = "400" ] || [ "$HTTP_CODE" = "413" ]; then
+                # Bad/oversized payload: advance the wake hash so status/detail/tracker
+                # pushes are not blocked forever by one oversized wake fragment.
+                if [ "$INCLUDE_WAKE" -eq 1 ] && [ -n "$CUR_WAKE_HASH" ]; then
+                    LAST_WAKE_HASH="$CUR_WAKE_HASH"
+                fi
             elif [ "$HTTP_CODE" = "422" ]; then
                 # Server restarted and asked for detail.json to re-verify identity.
                 NEED_DETAIL=1
+                # Store was likely wiped/reseeded; re-ingest wake.trace from scratch.
+                LAST_WAKE_HASH=""
             fi
         fi
     fi

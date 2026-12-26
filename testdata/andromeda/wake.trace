@@ -1,0 +1,8 @@
+2026-12-14 14:42:50 Suspend metrics: elapsed=593s capacity=97->94(delta=-3) charge=3104000->3008000(delta=-96000) average_current=582799uA voltage=3998000->3998000 residency=0.000000000 0.000000000
+2026-12-14 14:42:50 Woke from sleep: no counted source (irq unknown unnamed) fired: rtc axp2202_irq_chip 
+2026-12-17 16:35:02 Suspend metrics: elapsed=594s capacity=52->50(delta=-2) charge=1664000->1600000(delta=-64000) average_current=387878uA voltage=3712000->3682000 residency=0.000000000 0.000000000
+2026-12-17 16:35:02 Woke from sleep: no counted source (irq unknown unnamed) fired: rtc axp2202_irq_chip 
+2026-12-26 10:58:15 Suspend metrics: elapsed=29s capacity=58->58(delta=0) charge=1856000->1856000(delta=0) average_current=0uA voltage=3810000->3808000 residency=2.115457945 24.439159728
+2026-12-26 10:58:15 Woke from sleep: no counted source (irq unknown unnamed) fired: rtc 
+2026-12-26 12:21:57 Suspend metrics: elapsed=13s capacity=48->44(delta=-4) charge=1536000->1408000(delta=-128000) average_current=0uA voltage=3750000->3745000 residency=2.204204200 8.532134664
+2026-12-26 12:21:57 Woke from sleep: no counted source (irq unknown unnamed) fired: axp2202_irq_chip 

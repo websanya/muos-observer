@@ -71,6 +71,21 @@ type PushIngester interface {
 	) error
 }
 
+// WakeTracePushIngester is an optional extension of PushIngester for engines
+// that also accept parsed wake.trace records.
+type WakeTracePushIngester interface {
+	IngestPushWithWakeTrace(
+		ctx context.Context,
+		deviceID string,
+		clientSite string,
+		clientVersion string,
+		status *muos.StatusPayload,
+		detail *muos.DetailPayload,
+		tracker []muos.TrackerEntry,
+		wakeRecords []model.WakeTraceRecord,
+	) error
+}
+
 type deviceIngestAuth struct {
 	tokenHash            [32]byte
 	maxCompressedBytes   int64
@@ -440,6 +455,7 @@ func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ing
 			Status        json.RawMessage `json:"status"`
 			Detail        json.RawMessage `json:"detail"`
 			Tracker       json.RawMessage `json:"tracker"`
+			WakeTrace     json.RawMessage `json:"wake_trace"`
 		}
 		if err := json.Unmarshal(raw, &env); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_json"})
@@ -482,7 +498,14 @@ func makeIngestHandler(authMap map[string]deviceIngestAuth, rl *rateLimiter, ing
 
 		clientVersion := parseClientVersion(env.ClientVersion)
 
-		ingestErr := ingester.IngestPushWithMeta(r.Context(), deviceID, site, clientVersion, status, detail, tracker)
+		wakeRecords := parseWakeTrace(env.WakeTrace)
+
+		var ingestErr error
+		if wtIngester, ok := ingester.(WakeTracePushIngester); ok {
+			ingestErr = wtIngester.IngestPushWithWakeTrace(r.Context(), deviceID, site, clientVersion, status, detail, tracker, wakeRecords)
+		} else {
+			ingestErr = ingester.IngestPushWithMeta(r.Context(), deviceID, site, clientVersion, status, detail, tracker)
+		}
 		if ingestErr != nil {
 			switch {
 			case errors.Is(ingestErr, engine.ErrIdentityRequired):
@@ -515,6 +538,36 @@ func parseClientVersion(raw json.RawMessage) string {
 		return ""
 	}
 	return strings.TrimPrefix(v, "v")
+}
+
+// parseWakeTrace softly parses the optional wake_trace field of a push envelope.
+// Accepts either a JSON array of wake.trace lines ([]string) or a single raw string.
+// Missing, null, empty, oversized, or malformed payloads silently yield nil so the
+// rest of the ingest (status/detail/tracker) still returns HTTP 202.
+func parseWakeTrace(raw json.RawMessage) []model.WakeTraceRecord {
+	if len(raw) == 0 || len(raw) > muos.MaxWakeTraceBytes {
+		return nil
+	}
+	var lines []string
+	if err := json.Unmarshal(raw, &lines); err == nil {
+		if len(lines) == 0 {
+			return nil
+		}
+		records := muos.ParseWakeTraceLines(lines)
+		if len(records) == 0 {
+			return nil
+		}
+		return records
+	}
+	var single string
+	if err := json.Unmarshal(raw, &single); err != nil || strings.TrimSpace(single) == "" {
+		return nil
+	}
+	records := muos.ParseWakeTraceRaw(single)
+	if len(records) == 0 {
+		return nil
+	}
+	return records
 }
 
 func securityHeadersMiddleware(next http.Handler) http.Handler {

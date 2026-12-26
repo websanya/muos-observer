@@ -2,5 +2,5 @@ package andromeda
 
 import "embed"
 
-//go:embed *.json
+//go:embed *.json wake.trace
 var FS embed.FS

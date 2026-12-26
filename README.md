@@ -43,7 +43,7 @@ The standalone Prometheus and Grafana dashboard ([dashboards/grafana-prometheus-
 Want to preview the UI without a handheld or config file? The `demo` subcommand starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements (zero disk writes, stop with `Ctrl+C`):
 
 ```bash
-docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.3.2 demo
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.4.0 demo
 ```
 
 Open these URLs in your browser:
@@ -85,7 +85,7 @@ Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead
    ```bash
    mkdir -p ./config ./state
    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/config:/out" \
-     ghcr.io/websanya/muos-observer:1.3.2 init \
+     ghcr.io/websanya/muos-observer:1.4.0 init \
      -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
    ```
 2. Validate and run live diagnostics (`doctor` verifies config, SQLite, listener, handheld reachability, identity match, clock skew, and temperature units):
@@ -93,7 +93,7 @@ Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead
    docker run --rm --user "$(id -u):$(id -g)" \
      -v "$PWD/config:/etc/muos-observer:ro" \
      -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.3.2 doctor -config /etc/muos-observer/config.yaml
+     ghcr.io/websanya/muos-observer:1.4.0 doctor -config /etc/muos-observer/config.yaml
    ```
 3. Start the container using your own host UID/GID (`--user "$(id -u):$(id -g)"` avoids `chown 65532` friction and works on rootless Docker/Podman too):
    ```bash
@@ -102,7 +102,7 @@ Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead
      -p 127.0.0.1:9477:9477 \
      -v "$PWD/config:/etc/muos-observer:ro" \
      -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.3.2
+     ghcr.io/websanya/muos-observer:1.4.0
    ```
    Verify `/healthz` (`curl -fsS http://127.0.0.1:9477/healthz`) or check Docker `HEALTHCHECK` status (`docker inspect --format '{{.State.Health.Status}}' muos-observer`).
 
@@ -111,14 +111,14 @@ Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead
 ```bash
 mkdir -p ./config ./state
 docker run --rm -v "$PWD/config:/out" \
-  ghcr.io/websanya/muos-observer:1.3.2 init \
+  ghcr.io/websanya/muos-observer:1.4.0 init \
   -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
 
 docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.3.2
+  ghcr.io/websanya/muos-observer:1.4.0
 ```
 
 ### Option C. Native binary (Linux / macOS, no Docker)
@@ -157,7 +157,7 @@ With Docker (writes into the current directory):
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD:/out" \
-  ghcr.io/websanya/muos-observer:1.3.2 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.4.0 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
@@ -176,7 +176,7 @@ See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx and Caddy reverse-proxy c
 
 - Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently. `muos-observer` merges legacy pre-Andromeda folder prefixes such as `FC` into `Nintendo NES - Famicom`, applies custom `system_aliases`, and builds 1080x1350 SVG and PNG Wrapped cards in NeoRetro Midnight, NeoRetro Daylight, or Classic Dark themes for all time, a year, a month, or the last 30 days.
 - Server-side artwork and RetroAchievements sync add game covers, achievement progress, and mastered counts to the Web UI and Wrapped cards without sending images from the handheld. Covers load from local muOS catalogues via `artwork.local_dir` or sync through `integrations.retroachievements` (RetroAchievements Web API v1).
-- `muos-observer` tracks battery drain across OS-native shutdown-to-boot drops (`power.off_delta`), active play, and overnight sleep (`suspend-to-RAM`) in `%/h`. **Battery Lab** (`/api/v1/battery-lab` and the Web UI) classifies every offline interval (`confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, `insufficient_data`), assigns quantization-aware confidence (`low` / `medium` / `high`), computes 7-night medians, and lists excluded intervals with reasons.
+- `muos-observer` tracks battery drain across OS-native shutdown-to-boot drops (`power.off_delta`), active play, and overnight sleep (`suspend-to-RAM`) in `%/h`. **Battery Lab** (`/api/v1/battery-lab` and the Web UI) classifies every offline interval (`confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, `insufficient_data`), assigns quantization-aware confidence (`low` / `medium` / `high`), computes 7-night medians, and lists excluded intervals with reasons. Since v1.4.0, Battery Lab also parses `/opt/muos/log/wake.trace` when sent by the optional [HTTPS push script](docs/HTTPS-PUSH.md), separating `kernel_s3` from `userspace` wakes by residency time, reporting average current mA and fired IRQs per wake, and exporting the `muos_wake_last_*` Prometheus gauges.
 - Typed temperature validation checks `runtime.temperature` against the millidegrees C contract and physical SoC bounds (`-20 C` to `130 C`), returning `null` plus a diagnostic warning instead of bogus values like `0.045 C` or `45000 C` on unfamiliar boards.
 - Optional **Home Assistant MQTT auto-discovery** (`sinks.mqtt`) publishes battery, charging, temperature, connectivity, last seen, active session duration, and retained overnight sleep drain with two-tier availability (observer LWT plus `expire_after` on live sensors) and `publish_game_title: false` by default.
 - Handhelds without an RTC battery boot with wrong clocks before NTP syncs. `muos-observer` detects skew in both directions against `max_clock_skew` and falls back to monotonic `uptime` so live handhelds don't trigger false stale alerts.
@@ -200,7 +200,7 @@ With Docker (writes `./muos-fixtures` owned by your user):
 ```bash
 mkdir -p ./muos-fixtures
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/muos-fixtures:/out" \
-  ghcr.io/websanya/muos-observer:1.3.2 probe -url http://192.168.1.50 -dump-sanitized /out
+  ghcr.io/websanya/muos-observer:1.4.0 probe -url http://192.168.1.50 -dump-sanitized /out
 ```
 
 The command uses a strict allowlist: known safe telemetry fields keep their values, known PII fields (serial, MAC, hostname, SSID, BSSID, LAN IPs, ROM names/paths) are replaced with placeholders, and any unknown future string fields are replaced with `<redacted-unknown-string>` while preserving JSON structure and types. Review the output files before posting publicly.

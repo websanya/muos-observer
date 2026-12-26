@@ -45,6 +45,11 @@ type deviceRuntime struct {
 	lastSleepConf     *string
 	lastSleepClass    *string
 	lastPlayRate      *float64
+
+	lastWakeMode       *string
+	lastWakeResidencyS *float64
+	lastWakeCurrentMA  *float64
+
 	lastTempWarn      string
 	lastSnapshot      model.DeviceSnapshot
 }
@@ -115,6 +120,16 @@ func New(version string, cfg *config.Config, st *store.Store, sinks []Sink, logg
 			return nil, fmt.Errorf("load active session for device %q: %w", d.ID, err)
 		}
 		dr.activeSession = active
+		if latest, werr := st.LatestWakeTrace(ctx, d.ID); werr != nil {
+			return nil, fmt.Errorf("load wake trace for device %q: %w", d.ID, werr)
+		} else if latest != nil {
+			if latest.SleepMode != "" {
+				mode := latest.SleepMode
+				dr.lastWakeMode = &mode
+			}
+			dr.lastWakeResidencyS = copyPtr(latest.KernelResidencyS)
+			dr.lastWakeCurrentMA = copyPtr(latest.AverageCurrentMA)
+		}
 		dr.lastSnapshot = e.offlineSnapshot(dr, model.ErrorNone)
 
 		e.devices[d.ID] = dr
@@ -221,7 +236,7 @@ func (e *Engine) IngestPush(
 	detail *muos.DetailPayload,
 	tracker []muos.TrackerEntry,
 ) error {
-	return e.IngestPushWithMeta(ctx, deviceID, clientSite, "", status, detail, tracker)
+	return e.IngestPushWithWakeTrace(ctx, deviceID, clientSite, "", status, detail, tracker, nil)
 }
 
 // IngestPushWithMeta processes an authenticated HTTPS push observation with optional push-client metadata.
@@ -233,6 +248,21 @@ func (e *Engine) IngestPushWithMeta(
 	status *muos.StatusPayload,
 	detail *muos.DetailPayload,
 	tracker []muos.TrackerEntry,
+) error {
+	return e.IngestPushWithWakeTrace(ctx, deviceID, clientSite, clientVersion, status, detail, tracker, nil)
+}
+
+// IngestPushWithWakeTrace processes an authenticated HTTPS push observation with optional
+// push-client metadata and parsed /opt/muos/log/wake.trace records.
+func (e *Engine) IngestPushWithWakeTrace(
+	ctx context.Context,
+	deviceID string,
+	clientSite string,
+	clientVersion string,
+	status *muos.StatusPayload,
+	detail *muos.DetailPayload,
+	tracker []muos.TrackerEntry,
+	wakeRecords []model.WakeTraceRecord,
 ) error {
 	dr, ok := e.devices[deviceID]
 	if !ok {
@@ -304,6 +334,52 @@ func (e *Engine) IngestPushWithMeta(
 	}
 	if site == "" {
 		site = dr.cfg.Push.DefaultSite
+	}
+
+	// Persist parsed wake.trace records and refresh cached last-wake values
+	// before the online snapshot is built below.
+	if len(wakeRecords) > 0 {
+		for i := range wakeRecords {
+			rec := wakeRecords[i]
+			rec.DeviceID = dr.cfg.ID
+			rec.Site = site
+			if rec.RecordedAt <= 0 {
+				rec.RecordedAt = nowUnix
+			}
+			isNew, err := e.store.UpsertWakeTrace(ctx, rec)
+			if err != nil {
+				e.logger.Error("upsert wake trace failed", "device", dr.cfg.ID, "err", err)
+				continue
+			}
+			if isNew {
+				events = append(events, model.Event{
+					TS:         now,
+					Event:      "wake_trace_recorded",
+					DeviceID:   dr.cfg.ID,
+					DeviceName: dr.cfg.Name,
+					Site:       rec.Site,
+					Payload: map[string]any{
+						"sleep_mode":         rec.SleepMode,
+						"elapsed_s":          rec.ElapsedS,
+						"logged_at":          rec.LoggedAt,
+						"logged_at_text":     rec.LoggedAtText,
+						"kernel_residency_s": ptrVal(rec.KernelResidencyS),
+						"average_current_ma": ptrVal(rec.AverageCurrentMA),
+						"fired_irqs":         rec.FiredIRQs,
+					},
+				})
+			}
+		}
+		if latest, err := e.store.LatestWakeTrace(ctx, dr.cfg.ID); err != nil {
+			e.logger.Error("load latest wake trace failed", "device", dr.cfg.ID, "err", err)
+		} else if latest != nil {
+			if latest.SleepMode != "" {
+				mode := latest.SleepMode
+				dr.lastWakeMode = &mode
+			}
+			dr.lastWakeResidencyS = copyPtr(latest.KernelResidencyS)
+			dr.lastWakeCurrentMA = copyPtr(latest.AverageCurrentMA)
+		}
 	}
 
 	events = append(events, e.applyOnlineLocked(ctx, dr, now, site, status, detail, func(_ bool) ([]muos.TrackerEntry, bool) {
@@ -1079,6 +1155,9 @@ func (e *Engine) offlineSnapshot(dr *deviceRuntime, errClass model.ErrorClass) m
 			SleepDrainRatePctPerH:    copyPtr(dr.lastSleepRate),
 			SleepDrainConfidence:     copyPtr(dr.lastSleepConf),
 			SleepDrainClassification: copyPtr(dr.lastSleepClass),
+			LastWakeMode:             copyPtr(dr.lastWakeMode),
+			LastWakeResidencyS:       copyPtr(dr.lastWakeResidencyS),
+			LastWakeCurrentMA:        copyPtr(dr.lastWakeCurrentMA),
 		},
 		FieldValid: map[string]int{
 			"battery_percent": 0,
@@ -1157,6 +1236,9 @@ func (e *Engine) onlineSnapshot(
 	vals.SleepDrainConfidence = copyPtr(dr.lastSleepConf)
 	vals.SleepDrainClassification = copyPtr(dr.lastSleepClass)
 	vals.PlayDrainRatePctPerH = copyPtr(dr.lastPlayRate)
+	vals.LastWakeMode = copyPtr(dr.lastWakeMode)
+	vals.LastWakeResidencyS = copyPtr(dr.lastWakeResidencyS)
+	vals.LastWakeCurrentMA = copyPtr(dr.lastWakeCurrentMA)
 
 	var detailSourceAt *int64
 	var integrity *model.IntegritySnapshot
