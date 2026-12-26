@@ -156,6 +156,12 @@ Copy [scripts/muos-push.sh](../scripts/muos-push.sh) to `/run/muos/storage/init/
 
 The script runs as a background daemon so boot never stalls, stores temporary buffers in `/tmp` with zero microSD writes, skips ticks immediately when Wi-Fi is off, and sends `tracker.json` only when its hash changes.
 
+## Optional. Wake trace push (kernel residency)
+
+Starting with `v1.4.0`, the push script can also read `/opt/muos/log/wake.trace` and attach a `wake_trace` array to `POST /api/v1/ingest/{device_id}`. Set `WAKE_TRACE_PATH` in `muos-observer.env` to point at a different file; the default is `/opt/muos/log/wake.trace`.
+
+The fragment is capped at 32 KiB, kept only under `/tmp`, JSON-escaped with `tail -n 60 | LC_ALL=C awk`, and soft-validated on the server: `parseWakeTrace` accepts `[]string` or `string`. If the request JSON is valid but `wake_trace` is missing or malformed, the server ignores the field and answers `202`. If the whole request is rejected with `400` or `413`, the script advances the wake trace hash so the same fragment is not resent; on `422` it resets that hash.
+
 ## Optional. Serve Wrapped JSON to an isolated Grafana container
 
 If your Grafana runs inside an internal Docker network without host-bridge access to `127.0.0.1:9477`, enable static atomic export in `sinks.file_snapshot`:

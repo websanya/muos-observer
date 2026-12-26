@@ -4,6 +4,20 @@
 
 Этот файл содержит историю всех заметных изменений в `muos-observer`.
 
+## [1.4.0], 2026-12-26
+
+### Добавлено
+- Разбор трассировки пробуждений в `internal/muos/waketrace.go`: чтение `/opt/muos/log/wake.trace` (строки `Suspend metrics:` и `Woke from sleep:`), классификация каждого пробуждения как `kernel_s3`, `userspace` или `unknown` по значениям residency, отклонение `NaN`/`Inf` и отрицательных `elapsed` или residency, сохранение хвоста в пределах `MaxWakeTraceBytes` (64 КиБ) и `MaxWakeTraceLines` (200), а также обработка строк `residency=2.1 unavailable` и `(irq ...)` без исходного текста (#8).
+- Таблица SQLite `wake_trace_events` хранит дедуплицированные записи пробуждений с условным backfill-выражением `WHERE`, точными суммами `COUNT(*) GROUP BY sleep_mode` по всем сохраненным строкам и медианой `MedianWakeCurrentMA` только для `userspace` по записям с `elapsed_s >= 60` и `average_current_ma > 0` (#8).
+- События `wake_trace_recorded` содержат `logged_at`, `logged_at_text` и разыменованные float-значения, а `/metrics` отдает две низкокардинальные метрики Prometheus `muos_wake_last_kernel_residency_seconds` и `muos_wake_last_average_current_ma` только с лейблом `device` (#8).
+- Battery Lab во встроенном Web UI получил счетчики `Kernel S3 wakes`, `Userspace wakes` и таблицу `Wake trace (kernel residency)`, собранную только через `el()`/`textContent`: дословный `logged_at_text` и приоритет `fired_irqs` над заглушками H700 (`unknown unnamed`, `no counted source`) (#8).
+- `muos-observer demo` подставляет `testdata/andromeda/wake.trace` через `IngestPushWithWakeTrace` (#8).
+
+### Изменено
+- `POST /api/v1/ingest/{device_id}` принимает необязательное поле `wake_trace` через обратно совместимый `WakeTracePushIngester` и мягкую валидацию `parseWakeTrace` (`[]string` или `string`), поэтому отсутствующее или некорректное поле `wake_trace` никогда не блокирует прием телеметрии с HTTP 202 (#8).
+- `scripts/muos-push.sh` обновлен до `v1.4.0`: необязательный `WAKE_TRACE_PATH` (по умолчанию `/opt/muos/log/wake.trace`), JSON-экранирование через `tail -n 60 | LC_ALL=C awk`, лимит 32 КиБ и проверка завершающей `]`, временные файлы только в `/tmp`, продвижение хеша при ответах `400` и `413`, чтобы испорченный фрагмент трассировки не блокировал отправку статуса, и сброс хеша при `422` (#8).
+- Теги версии в `Dockerfile`, `Makefile`, `cmd/muos-observer/main.go`, `README*.md` и пресетах Docker Compose обновлены с `1.3.2` до `1.4.0` (#8).
+
 ## [1.3.2], 2026-12-17
 
 ### Исправлено

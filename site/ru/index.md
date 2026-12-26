@@ -4,12 +4,12 @@
 
 - Каноническая страница https://websanya.github.io/muos-observer/ru/
 - GitHub https://github.com/websanya/muos-observer
-- Релиз `v1.3.2` (2026-12-17) https://github.com/websanya/muos-observer/releases/tag/v1.3.2
+- Релиз `v1.4.0` (2026-12-26) https://github.com/websanya/muos-observer/releases/tag/v1.4.0
 - `llms.txt` https://websanya.github.io/muos-observer/llms.txt
 
 ## Ключевые возможности
 
-- Подтвержденный сон вместо догадок (Battery Lab). После пробуждения разбирает каждый перерыв в сети на confirmed_sleep, probable_sleep, неизвестный перерыв, перезагрузку или зарядку и показывает границы точности при шаге батареи в 1%.
+- Подтвержденный сон вместо догадок (Battery Lab). После пробуждения разбирает каждый перерыв в сети на confirmed_sleep, probable_sleep, неизвестный перерыв, перезагрузку или зарядку, показывает границы точности при шаге батареи в 1%, а также kernel residency и сработавшие IRQ из wake.trace.
 - Датчики по MQTT из коробки (Home Assistant). Укажите свой MQTT-брокер в sinks.mqtt, и датчики появятся в Home Assistant сами. Пока консоль спит, текущие датчики переходят в unavailable, а последний расход во сне остается сохраненным.
 - Итоговые карточки и RetroAchievements (Карточки + RA). Собирает итоговые карточки 1080x1350 в SVG и PNG с обложками игр и счетчиками открытых, пройденных и закрытых на 100% наборов из RetroAchievements Web API v1.
 
@@ -36,7 +36,7 @@ mkdir -p ./config ./state
 # 1. Generate config.yaml from your handheld (Web Dashboard ON)
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/out" \
-  ghcr.io/websanya/muos-observer:1.3.2 init \
+  ghcr.io/websanya/muos-observer:1.4.0 init \
   -url http://192.168.1.50 \
   -sqlite /var/lib/muos-observer/state.db \
   -out /out/config.yaml
@@ -45,7 +45,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.3.2 doctor \
+  ghcr.io/websanya/muos-observer:1.4.0 doctor \
   -config /etc/muos-observer/config.yaml
 
 # 3. Start muos-observer with persistent SQLite
@@ -54,7 +54,7 @@ docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.3.2
+  ghcr.io/websanya/muos-observer:1.4.0
 ```
 
 После старта откройте http://127.0.0.1:9477/ (Web UI), /wrapped (карточки) и /api/v1/battery-lab (разбор сна). Как шаблон можно взять configs/quickstart.yaml.
@@ -85,7 +85,7 @@ muos-observer run -config ./config/config.yaml
 
 ```bash
 docker run --rm -p 127.0.0.1:9477:9477 \
-  ghcr.io/websanya/muos-observer:1.3.2 demo
+  ghcr.io/websanya/muos-observer:1.4.0 demo
 ```
 
 Откройте http://127.0.0.1:9477/ (дашборд), /wrapped (карточки) и /metrics (Prometheus).
@@ -103,7 +103,7 @@ muos-observer healthcheck -url http://127.0.0.1:9477/healthz
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.3.2 doctor \
+  ghcr.io/websanya/muos-observer:1.4.0 doctor \
   -config /etc/muos-observer/config.yaml
 ```
 
@@ -127,7 +127,7 @@ mkdir -p ./out
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/out:/out" \
-  ghcr.io/websanya/muos-observer:1.3.2 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.4.0 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
