@@ -123,12 +123,14 @@ muos.example.com {
 }
 ```
 
-## Step 4. Install the push script on muOS Andromeda
+## Step 4. Install the push script on muOS
 
 On your handheld, enable both settings:
 
 1. Open **Configuration**, select **Connectivity**, then **Web Services**, and enable **Web Dashboard**.
-2. Open **Configuration**, select **General Settings**, then **Advanced**, and enable **User Init Scripts**.
+2. Open **Configuration**, select **General Settings**, then **Advanced**, and enable **User Init Scripts** on 2606 or **User Hook Scripts** on 2612.
+
+On 2612, read-only Web Dashboard state remains accessible with **Authentication** enabled.
 
 ### Option A. Install with a `.muxzip` archive without SSH
 
@@ -142,6 +144,12 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
+For Supernova 2612, add `-target supernova` to this command. The archive uses `hook/startup/`. The default `init/` remains for 2606. Do not install an `init/` archive on 2612. The legacy handler moves the entire old directory and can replace unrelated files. Save a private copy of any existing `muos-observer.env` before reinstalling, as the archive replaces it.
+
+On Supernova, settings live in `MUOS/hook/startup/muos-observer.env`. On Andromeda, use `MUOS/init/muos-observer.env`. After installation, reapply your settings from the backup. Keep the new token if you rotated it. If you already installed the old archive on 2612, check `hook/startup/` and restore any missing scripts from your backup.
+
+When upgrading from 2606, save the old `muos-observer.env` privately, then remove only `muos-observer-push.sh` and `muos-observer.env` from `/run/muos/storage/init/`. Otherwise a later installation of another legacy archive can move them over the `hook/startup/` version. Check the new archive configuration before installation.
+
 Copy `muos-observer-rg40xxh.muxzip` into `/ARCHIVE` on your SD card, open **Applications**, run **Archive Manager** on the handheld, and reboot.
 
 > **Security warning:** This `.muxzip` archive contains a per-device Bearer token. FAT32 and exFAT SD cards do not enforce Unix `0600` permissions. **Delete the `.muxzip` copy from `ARCHIVE/` immediately after installation**, exclude it from cloud SD backups, and **never attach it to bug reports**.
@@ -152,9 +160,13 @@ On dual-SD muOS Andromeda setups, Archive Manager extracts `init/` to `/run/muos
 
 ### Option B. Manual SSH installation
 
-Copy [scripts/muos-push.sh](../scripts/muos-push.sh) to `/run/muos/storage/init/muos-observer-push.sh` with `chmod +x`. Create `/run/muos/storage/init/muos-observer.env` with `chmod 600` based on [scripts/muos-observer.env.example](../scripts/muos-observer.env.example), then run `/run/muos/storage/init/muos-observer-push.sh`. Placing both files in `/run/muos/storage/init/` works automatically on single-SD and dual-SD muOS setups.
+On Andromeda 2606, copy [scripts/muos-push.sh](../scripts/muos-push.sh) to `/run/muos/storage/init/muos-observer-push.sh` with `chmod +x`. Create `/run/muos/storage/init/muos-observer.env` with `chmod 600` based on [scripts/muos-observer.env.example](../scripts/muos-observer.env.example), then run `/run/muos/storage/init/muos-observer-push.sh`. Placing both files in `/run/muos/storage/init/` works automatically on single-SD and dual-SD muOS setups.
 
 The script runs as a background daemon so boot never stalls, stores temporary buffers in `/tmp` with zero microSD writes, skips ticks immediately when Wi-Fi is off, and sends `tracker.json` only when its hash changes.
+
+On 2612, place both files in `/run/muos/storage/hook/startup/` and run the script from there. Supernova refreshes its dashboard on demand. The client signals `/run/muos/landing/active` and waits up to eight seconds for a fresh status file. If the file stays unchanged, the client skips that upload.
+
+After a reboot or resume, check that `epoch` and `uptime` advance between uploads. HTTP 202 confirms receipt. If you see `403 identity_mismatch` after a firmware change, verify the physical handheld before correcting any changed fields under `identity`. Keep the device ID and identity checks in place to preserve the history and its association with the handheld.
 
 ## Optional. Wake trace push (kernel residency)
 

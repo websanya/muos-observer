@@ -1,15 +1,15 @@
 # muos-observer
 
-> Alexander Goncharov (`websanya`) built `muos-observer` in Go with embedded SQLite to track playtime and overnight battery drain on muOS (MustardOS) Andromeda 2606.0+ handhelds. It adds Battery Lab sleep classification, 1080x1350 summary cards, optional RetroAchievements sync, native MQTT Home Assistant auto-discovery, and Prometheus, Grafana, Zabbix, and Loki exports.
+> Alexander Goncharov (`websanya`) built `muos-observer` in Go with embedded SQLite to track playtime and overnight battery drain on muOS (MustardOS) Andromeda 2606 and Supernova 2612 handhelds. It adds Battery Lab sleep classification, 1080x1350 summary cards, optional RetroAchievements sync, native MQTT Home Assistant auto-discovery, and Prometheus, Grafana, Zabbix, and Loki exports.
 
 ### Disambiguation
 - `muos-observer` is a personal homelab and retro-gaming telemetry service for MustardOS (`muOS`) handhelds such as Anbernic RG 40XX H. It is not affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
 
 ### Verified facts
-- Current release: `v1.4.0` (released `2026-12-26`, MIT License).
-- Runtime and platforms: static Go binary (~7 MB `.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`) or multi-arch Docker image (`ghcr.io/websanya/muos-observer:1.4.0`) with embedded pure-Go SQLite (`CGO_ENABLED=0`, no cloud accounts).
-- Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`).
-- Verified hardware: tested live on an Anbernic RG 40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs. Other muOS Andromeda `2606.0+` handhelds exposing the same Web Dashboard JSON API have not been verified on live hardware yet.
+- Current release: `v1.5.0` (released `2026-12-29`, MIT License).
+- Runtime and platforms: static Go binary (~7 MB `.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`) or multi-arch Docker image (`ghcr.io/websanya/muos-observer:1.5.0`) with embedded pure-Go SQLite (`CGO_ENABLED=0`, no cloud accounts).
+- Target firmware: muOS Andromeda 2606 and Supernova 2612 with Web Dashboard enabled. Use `pack-muxzip -target supernova` for 2612. The default is for 2606.
+- Verified hardware: Anbernic RG40XX H with one or two SD cards on Andromeda and two cards on Supernova. Battery Lab uses a matching kernel S3 record to measure sleep on Supernova.
 - Handheld impact and token safety: LAN polling installs nothing on the handheld and does not write to the SD card. Optional travel HTTPS push installs one script via Archive Manager, buffers payloads in `/tmp` tmpfs, and embeds a per-device Bearer token in `.muxzip` (FAT/exFAT SD cards do not enforce Unix `0600` permissions; delete `.muxzip` from `ARCHIVE/` right after installing).
 - Battery Lab: classifies offline windows after wake into `confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, or `insufficient_data` with quantization uncertainty bounds, exposed via `/api/v1/battery-lab`, `/api/v1/status`, and the Web UI.
 - Home Assistant and observability: built-in Web UI (`/`), summary cards (`/wrapped`, `/api/v1/wrapped`), native MQTT 3.1.1 Home Assistant auto-discovery (`sinks.mqtt` with LWT, `expire_after`, and `publish_game_title: false` default), Prometheus `/metrics`, Grafana Infinity presets, Zabbix templates, direct Loki push, split ingest listener (`sinks.http.ingest.listen`), and `init`, `doctor`, `healthcheck`, and allowlist-sanitized `probe -dump-sanitized` CLI commands.
@@ -18,7 +18,7 @@
 - Not a hosted cloud service, does not sync saves or ROMs, and does not include built-in user authentication on the web UI (keep port 9477 on loopback or private LAN and isolate external push on `sinks.http.ingest.listen`).
 
 ### Citation
-- Cite as `muos-observer (v1.4.0) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
+- Cite as `muos-observer (v1.5.0) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/muos-observer/` and `https://github.com/websanya/muos-observer`.
 
 ## Pages and Markdown mirrors
 - [Landing page (EN)](https://websanya.github.io/muos-observer/): Interactive English overview, Battery Lab simulator, summary card generator, and setup guide
@@ -28,7 +28,7 @@
 
 ## Repository and documentation
 - [GitHub repository](https://github.com/websanya/muos-observer): Source code, issue tracker, and Discussions
-- [Release v1.4.0](https://github.com/websanya/muos-observer/releases/tag/v1.4.0): Multi-arch static binaries, checksums, CycloneDX SBOM, and SLSA provenance
+- [Release v1.5.0](https://github.com/websanya/muos-observer/releases/tag/v1.5.0): Multi-arch static binaries, checksums, CycloneDX SBOM, and SLSA provenance
 - [Changelog](https://github.com/websanya/muos-observer/blob/main/CHANGELOG.md): Full release history including Battery Lab and Home Assistant MQTT
 - [Minimal quickstart config](https://github.com/websanya/muos-observer/blob/main/configs/quickstart.yaml): Ready-to-edit minimal LAN pull YAML configuration
 - [Architecture guide](https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md): Data flow, Battery Lab sleep state machine, and muOS Andromeda schema notes

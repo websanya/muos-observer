@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -21,6 +22,12 @@ var (
 	validPrefixRe = regexp.MustCompile(`^[a-zA-Z0-9/_-]+$`)
 )
 
+const (
+	TargetAndromeda = "andromeda"
+	TargetSupernova = "supernova"
+	SupernovaPrefix = "hook/startup"
+)
+
 // Options configures a personalized muOS .muxzip archive for Archive Manager installation.
 type Options struct {
 	IngestURL    string
@@ -28,6 +35,7 @@ type Options struct {
 	Site         string
 	PushInterval int
 	DetailEvery  int
+	Target       string // Archive layout: andromeda (default) or supernova.
 	Prefix       string // Top-level archive directory; muOS Archive Manager shortcut is "init".
 }
 
@@ -61,7 +69,20 @@ func Build(opts Options) ([]byte, error) {
 		detailEvery = 4
 	}
 
+	target := strings.ToLower(strings.TrimSpace(opts.Target))
+	if target == "" {
+		target = TargetAndromeda
+	}
+	if target != TargetAndromeda && target != TargetSupernova {
+		return nil, fmt.Errorf("invalid target %q", opts.Target)
+	}
+	if target == TargetSupernova && strings.TrimSpace(opts.Prefix) != "" {
+		return nil, errors.New("prefix cannot be used with supernova target")
+	}
 	prefix := strings.Trim(strings.TrimSpace(opts.Prefix), "/")
+	if target == TargetSupernova {
+		prefix = SupernovaPrefix
+	}
 	if prefix == "" {
 		prefix = "init"
 	}
@@ -117,14 +138,17 @@ func WriteFile(outPath string, opts Options) error {
 	if err != nil {
 		return err
 	}
-	// #nosec G304 -- local CLI -out destination path chosen by operator, never HTTP input
-	f, err := os.OpenFile(outPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	f, err := os.CreateTemp(filepath.Dir(outPath), ".muos-observer-*")
 	if err != nil {
-		return fmt.Errorf("open %q: %w", outPath, err)
+		return fmt.Errorf("create temporary archive: %w", err)
 	}
+	defer func() { _ = os.Remove(f.Name()) }()
 	if _, err := f.Write(data); err != nil {
 		_ = f.Close()
 		return err
 	}
-	return f.Close()
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), outPath)
 }

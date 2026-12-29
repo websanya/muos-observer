@@ -4,6 +4,18 @@
 
 This file documents all notable changes to `muos-observer`.
 
+## [1.5.0], 2026-12-29
+
+### Supernova 2612
+
+- Build the handheld archive with `muos-observer pack-muxzip -target supernova`. It installs the push client in `hook/startup/`. Andromeda 2606 keeps the default `init/` layout. Back up `muos-observer.env` before reinstalling and [reapply your settings](https://github.com/websanya/muos-observer/blob/v1.5.0/docs/HTTPS-PUSH.md) afterwards.
+- The client requests a fresh Web Dashboard snapshot on Supernova and skips the upload if the snapshot stays stale. Keep Web Dashboard and User Hook Scripts enabled.
+
+### Battery Lab
+
+- Supernova counts sleep in uptime. Battery Lab now uses the duration and battery readings from a matching kernel S3 record. Time awake before sleep and after wake no longer inflates the interval.
+- The server can match a wake record after a stale upload or an early dashboard poll. Charging, reboots and offline play still exclude a measurement. Upgrading leaves existing records unchanged.
+
 ## [1.4.0], 2026-12-26
 
 ### Added

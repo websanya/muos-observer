@@ -1,20 +1,21 @@
 #!/bin/sh
-# muos-observer push daemon for muOS Andromeda (BusyBox / POSIX sh)
+# muos-observer push daemon for muOS Andromeda 2606 and Supernova 2612 (BusyBox / POSIX sh)
 #
 # Install on handheld:
 #   Option A (recommended, no SSH): build a .muxzip with `muos-observer pack-muxzip`,
 #     copy it to /ARCHIVE on your SD card, and install via Applications -> Archive Manager.
 #   Option B (manual SSH):
-#     1. Copy this file to /run/muos/storage/init/muos-observer-push.sh (chmod +x)
-#     2. Copy scripts/muos-observer.env.example to /run/muos/storage/init/muos-observer.env
+#     1. Copy this file to /run/muos/storage/init/ (2606) or
+#        /run/muos/storage/hook/startup/ (2612) as muos-observer-push.sh (chmod +x)
+#     2. Copy scripts/muos-observer.env.example beside it as muos-observer.env
 #        and set INGEST_URL and INGEST_TOKEN (chmod 600)
-#   3. Enable: Configuration -> General Settings -> Advanced -> User Init Scripts
+#   3. Enable User Init Scripts (2606) or User Hook Scripts (2612)
 #   4. Enable: Configuration -> Connectivity -> Web Services -> Web Dashboard
 #
 # Zero writes to microSD (uses /tmp tmpfs only); skips immediately when Wi-Fi is offline.
 
 umask 077
-PUSH_CLIENT_VERSION="1.4.0"
+PUSH_CLIENT_VERSION="1.5.0"
 
 if SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" 2>/dev/null && pwd); then
     :
@@ -89,10 +90,40 @@ has_default_route() {
 read_state_json() {
     name="$1"
     out="$2"
-    if [ -r "/run/muos/state/${name}" ]; then
-        cp "/run/muos/state/${name}" "$out" 2>/dev/null && return 0
-    fi
+    for state_dir in "/run/muos/landing/state" "/run/muos/state"; do
+        if [ -r "${state_dir}/${name}" ]; then
+            cp "${state_dir}/${name}" "$out" 2>/dev/null && return 0
+        fi
+    done
     curl -fsS -m 2 "${LOCAL_URL}/state/${name}" -o "$out" 2>/dev/null
+}
+
+# Supernova updates these files only after the dashboard's active signal.
+refresh_landing_state() {
+    landing_state=/run/muos/landing/state
+    [ -d "$landing_state" ] || return 2
+    old_status=$(stat -c %i "$landing_state/status.json" 2>/dev/null || true)
+    old_detail=$(stat -c %i "$landing_state/detail.json" 2>/dev/null || true)
+    LANDING_DETAIL_FRESH=0
+    touch /run/muos/landing/active 2>/dev/null || return 1
+    remaining=8
+    while :; do
+        new_status=$(stat -c %i "$landing_state/status.json" 2>/dev/null || true)
+        new_detail=$(stat -c %i "$landing_state/detail.json" 2>/dev/null || true)
+        if [ -n "$new_detail" ] && [ "$new_detail" != "$old_detail" ] && [ -s "$landing_state/detail.json" ]; then
+            LANDING_DETAIL_FRESH=1
+        fi
+        if [ ! -e /run/muos/landing/active ] && [ -n "$new_status" ] &&
+            [ "$new_status" != "$old_status" ] && [ -s "$landing_state/status.json" ] &&
+            [ "$LANDING_DETAIL_FRESH" -eq 1 ]; then
+            return 0
+        fi
+        [ "$remaining" -gt 0 ] || break
+        sleep 1
+        remaining=$((remaining - 1))
+    done
+    [ ! -e /run/muos/landing/active ] && [ -n "$new_status" ] &&
+        [ "$new_status" != "$old_status" ] && [ -s "$landing_state/status.json" ]
 }
 
 file_hash() {
@@ -133,6 +164,21 @@ wake_trace_json() {
     '
 }
 
+# Send the header on stdin so the token stays out of the process list.
+push_once() {
+    case "$INGEST_TOKEN" in ''|*[[:cntrl:]]*) return 1 ;; esac
+    (
+        body_gz=$(mktemp /tmp/muos-push.XXXXXX) || exit 1
+        trap 'rm -f "$body_gz"' EXIT
+        trap 'exit 1' HUP INT TERM
+        gzip -c "$BODY_TMP" > "$body_gz" && [ -s "$body_gz" ] || exit 1
+        printf 'Authorization: Bearer %s\n' "$INGEST_TOKEN" |
+            curl -q -sS -o /dev/null -w "%{http_code}" -m "$CURL_TIMEOUT" \
+                --header @- -H "Content-Encoding: gzip" -H "Content-Type: application/json" \
+                --data-binary "@$body_gz" "$INGEST_URL" 2>/dev/null
+    )
+}
+
 TICK=0
 NEED_DETAIL=1
 LAST_TRACKER_HASH=""
@@ -145,10 +191,25 @@ while true; do
         TRACKER_TMP="/tmp/muos-push-tracker.json"
         BODY_TMP="/tmp/muos-push-body.json"
 
-        if read_state_json "status.json" "$STATUS_TMP" && [ -s "$STATUS_TMP" ]; then
+        LANDING_DETAIL_FRESH=1
+        refresh_landing_state
+        REFRESH_RESULT=$?
+        if [ "$REFRESH_RESULT" -eq 0 ]; then
+            cp /run/muos/landing/state/status.json "$STATUS_TMP" 2>/dev/null || : > "$STATUS_TMP"
+        elif [ "$REFRESH_RESULT" -eq 2 ]; then
+            read_state_json "status.json" "$STATUS_TMP" || : > "$STATUS_TMP"
+        else
+            : > "$STATUS_TMP"
+        fi
+        if [ -s "$STATUS_TMP" ]; then
             INCLUDE_DETAIL=0
             if [ "$NEED_DETAIL" -eq 1 ] || [ $((TICK % DETAIL_EVERY)) -eq 0 ]; then
-                if read_state_json "detail.json" "$DETAIL_TMP" && [ -s "$DETAIL_TMP" ]; then
+                if [ "$REFRESH_RESULT" -eq 0 ]; then
+                    cp /run/muos/landing/state/detail.json "$DETAIL_TMP" 2>/dev/null || : > "$DETAIL_TMP"
+                else
+                    read_state_json "detail.json" "$DETAIL_TMP" || : > "$DETAIL_TMP"
+                fi
+                if [ "$LANDING_DETAIL_FRESH" -eq 1 ] && [ -s "$DETAIL_TMP" ]; then
                     INCLUDE_DETAIL=1
                 fi
             fi
@@ -201,14 +262,7 @@ while true; do
                 printf '}\n'
             } > "$BODY_TMP"
 
-            HTTP_CODE=$(gzip -c "$BODY_TMP" | curl -sS -o /dev/null -w "%{http_code}" \
-                -m "$CURL_TIMEOUT" \
-                -X POST \
-                -H "Authorization: Bearer ${INGEST_TOKEN}" \
-                -H "Content-Encoding: gzip" \
-                -H "Content-Type: application/json" \
-                --data-binary @- \
-                "$INGEST_URL" 2>/dev/null) || HTTP_CODE="000"
+            HTTP_CODE=$(push_once) || HTTP_CODE="000"
 
             if [ "$HTTP_CODE" = "202" ] || [ "$HTTP_CODE" = "200" ]; then
                 if [ "$INCLUDE_DETAIL" -eq 1 ]; then
@@ -230,6 +284,7 @@ while true; do
             elif [ "$HTTP_CODE" = "422" ]; then
                 # Server restarted and asked for detail.json to re-verify identity.
                 NEED_DETAIL=1
+                LAST_TRACKER_HASH=""
                 # Store was likely wiped/reseeded; re-ingest wake.trace from scratch.
                 LAST_WAKE_HASH=""
             fi

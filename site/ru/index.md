@@ -4,12 +4,12 @@
 
 - Каноническая страница https://websanya.github.io/muos-observer/ru/
 - GitHub https://github.com/websanya/muos-observer
-- Релиз `v1.4.0` (2026-12-26) https://github.com/websanya/muos-observer/releases/tag/v1.4.0
+- Релиз `v1.5.0` (2026-12-29) https://github.com/websanya/muos-observer/releases/tag/v1.5.0
 - `llms.txt` https://websanya.github.io/muos-observer/llms.txt
 
 ## Ключевые возможности
 
-- Подтвержденный сон вместо догадок (Battery Lab). После пробуждения разбирает каждый перерыв в сети на confirmed_sleep, probable_sleep, неизвестный перерыв, перезагрузку или зарядку, показывает границы точности при шаге батареи в 1%, а также kernel residency и сработавшие IRQ из wake.trace.
+- Подтвержденный сон вместо догадок (Battery Lab). На Supernova Battery Lab берет длительность сна и заряд из журнала ядра. При обрыве Wi-Fi без подтвержденного сна интервал можно найти в исключенных замерах.
 - Датчики по MQTT из коробки (Home Assistant). Укажите свой MQTT-брокер в sinks.mqtt, и датчики появятся в Home Assistant сами. Пока консоль спит, текущие датчики переходят в unavailable, а последний расход во сне остается сохраненным.
 - Итоговые карточки и RetroAchievements (Карточки + RA). Собирает итоговые карточки 1080x1350 в SVG и PNG с обложками игр и счетчиками открытых, пройденных и закрытых на 100% наборов из RetroAchievements Web API v1.
 
@@ -36,7 +36,7 @@ mkdir -p ./config ./state
 # 1. Generate config.yaml from your handheld (Web Dashboard ON)
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/out" \
-  ghcr.io/websanya/muos-observer:1.4.0 init \
+  ghcr.io/websanya/muos-observer:1.5.0 init \
   -url http://192.168.1.50 \
   -sqlite /var/lib/muos-observer/state.db \
   -out /out/config.yaml
@@ -45,7 +45,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.4.0 doctor \
+  ghcr.io/websanya/muos-observer:1.5.0 doctor \
   -config /etc/muos-observer/config.yaml
 
 # 3. Start muos-observer with persistent SQLite
@@ -54,7 +54,7 @@ docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.4.0
+  ghcr.io/websanya/muos-observer:1.5.0
 ```
 
 После старта откройте http://127.0.0.1:9477/ (Web UI), /wrapped (карточки) и /api/v1/battery-lab (разбор сна). Как шаблон можно взять configs/quickstart.yaml.
@@ -85,7 +85,7 @@ muos-observer run -config ./config/config.yaml
 
 ```bash
 docker run --rm -p 127.0.0.1:9477:9477 \
-  ghcr.io/websanya/muos-observer:1.4.0 demo
+  ghcr.io/websanya/muos-observer:1.5.0 demo
 ```
 
 Откройте http://127.0.0.1:9477/ (дашборд), /wrapped (карточки) и /metrics (Prometheus).
@@ -103,7 +103,7 @@ muos-observer healthcheck -url http://127.0.0.1:9477/healthz
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.4.0 doctor \
+  ghcr.io/websanya/muos-observer:1.5.0 doctor \
   -config /etc/muos-observer/config.yaml
 ```
 
@@ -127,14 +127,14 @@ mkdir -p ./out
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/out:/out" \
-  ghcr.io/websanya/muos-observer:1.4.0 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.5.0 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
   -out /out/muos-observer-rg40xxh.muxzip
 ```
 
-Замените https://muos.example.com на адрес вашего обратного прокси. Не публикуйте и не коммитьте готовый .muxzip.
+Для Supernova 2612 добавьте -target supernova после pack-muxzip. Без этого флага архив предназначен для Andromeda 2606. Укажите адрес своего сервера и никому не передавайте архив.
 
 ## Home Assistant, Prometheus, Grafana, Zabbix или Loki
 
@@ -229,9 +229,9 @@ sinks:
 
 ## Проверенное железо и границы проекта
 
-Проверил на Anbernic RG 40XX H с прошивкой muOS 2606.0_ANDROMEDA (одна и две SD-карты, установка .muxzip через Archive Manager).
+На Anbernic RG40XX H с Andromeda 2606 клиент работает с одной и двумя картами SD. На Supernova 2612 с двумя картами он запускается из hook/startup/.
 
-Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard отдают тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на живом железе другие модели я пока не проверял.
+Для сбора данных включите Web Dashboard. Другие модели пока не проверены.
 
 ### Чего muos-observer не делает
 Это не облачный сервис, он не синхронизирует сохранения и ROM и не содержит встроенного входа по паролю для веб-интерфейса (держите порт 9477 на 127.0.0.1 или в домашней сети, а внешний прием пушей выносите на sinks.http.ingest.listen).
@@ -251,7 +251,7 @@ sinks:
 RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker держит ограниченную историю по играм в JSON на карте microSD. muos-observer хранит неограниченную историю по всем консолям в локальном SQLite, добавляет диагностику сна Battery Lab, синхронизацию RetroAchievements, итоговые карточки 1080x1350 и выгрузку в Home Assistant (MQTT), Prometheus, Grafana, Zabbix и Loki.
 
 ### Какие консоли и версии muOS работают?
-На живом железе я проверил работу на Anbernic RG 40XX H с muOS 2606.0_ANDROMEDA (одна и две карты SD, установка .muxzip через Archive Manager). Другие консоли на muOS Andromeda 2606.0+ с включенным Web Dashboard используют тот же API /state/status.json, /state/detail.json и /state/tracker.json, но на реальных устройствах они пока не тестировались.
+На Anbernic RG40XX H с Andromeda 2606 клиент работает с одной и двумя картами SD. На Supernova 2612 с двумя картами он запускается из hook/startup/.
 
 ### Как Battery Lab отличает настоящий сон от пропавшего Wi-Fi или перезагрузки?
 Пока консоль не отвечает, muos-observer не отдает текущие метрики батареи, поэтому график не падает в 0%, и не называет перерыв сном заранее. После возвращения в сеть Battery Lab сверяет монотонный uptime, часы, зарядку и игровые сессии без сети, а затем присваивает класс confirmed_sleep, probable_sleep, offline_unknown, reboot, charging_interrupted или insufficient_data с границами погрешности.
@@ -266,7 +266,7 @@ RetroShelf работает через облачный сервер с акка
 В режиме опроса по домашней сети на консоль ничего не ставится и на карту ничего не пишется. В режиме HTTPS-пуша один небольшой скрипт ставится разово через Archive Manager, читает /run/muos/state из RAM и держит временные буферы только в /tmp (tmpfs).
 
 ### Нужен ли SSH на консоли для настройки пуша в поездках?
-Нет. Соберите архив на сервере командой muos-observer pack-muxzip -config ./config/config.yaml -device rg40xxh -base-url https://muos.example.com -out ./out/muos-observer-rg40xxh.muxzip (или командой Docker из шага 2), скопируйте .muxzip в SD1/ARCHIVE/ или SD2/ARCHIVE/, установите через Archive Manager и сразу удалите файл, так как внутри лежит Bearer-токен.
+Нет. Соберите архив на сервере через pack-muxzip. На Supernova 2612 добавьте -target supernova. Установите архив через Archive Manager и сразу удалите его с карты, поскольку в нем есть токен.
 
 ### Какие права и тома нужны Docker-контейнеру?
 Заранее создайте каталоги ./config и ./state, передайте --user "$(id -u):$(id -g)", смонтируйте ./state на локальный диск (не на NFS или SMB), а ./config подключите в режиме только чтения в /etc/muos-observer:ro. Для воспроизводимых обновлений фиксируйте образ по @sha256 из IMAGE_DIGEST.txt.

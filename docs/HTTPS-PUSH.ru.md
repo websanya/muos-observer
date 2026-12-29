@@ -123,12 +123,14 @@ muos.example.com {
 }
 ```
 
-## Шаг 4. Установите скрипт пуша на muOS Andromeda
+## Шаг 4. Установите скрипт пуша на muOS
 
 На портативной консоли включите две настройки:
 
 1. Откройте **Configuration**, выберите **Connectivity**, затем **Web Services** и включите **Web Dashboard**.
-2. Откройте **Configuration**, выберите **General Settings**, затем **Advanced** и включите **User Init Scripts**.
+2. Откройте **Configuration**, выберите **General Settings**, затем **Advanced** и включите **User Init Scripts** на 2606 или **User Hook Scripts** на 2612.
+
+На 2612 чтение состояния Web Dashboard доступно при включенной **Authentication**. Отключать ее не нужно.
 
 ### Вариант A. Установка через `.muxzip` без SSH
 
@@ -142,6 +144,12 @@ muos-observer pack-muxzip \
   -out muos-observer-rg40xxh.muxzip
 ```
 
+Для Supernova 2612 добавьте к этой команде `-target supernova`. Архив будет содержать `hook/startup/`. Без этого параметра используется `init/` для 2606. Не устанавливайте архив `init/` на 2612. Штатный обработчик переносит все содержимое старого каталога и может заменить посторонние файлы. Перед переустановкой сохраните приватную копию `muos-observer.env`, поскольку архив заменяет одноименный файл.
+
+На Supernova файл настроек находится в `MUOS/hook/startup/muos-observer.env`, на Andromeda в `MUOS/init/muos-observer.env`. После установки перенесите свои настройки из копии. Если токен менялся, сохраните новый. Если на 2612 уже установлен старый архив, проверьте содержимое `hook/startup/` и восстановите отсутствующие скрипты из резервной копии.
+
+При переходе с 2606 сохраните прежний `muos-observer.env` в приватном месте, затем удалите из `/run/muos/storage/init/` только `muos-observer-push.sh` и `muos-observer.env`. Иначе установка другого старого архива позже может перенести их поверх версии в `hook/startup/`. Проверьте конфигурацию нового архива перед установкой.
+
 Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти, затем откройте **Applications**, запустите **Archive Manager** на консоли, установите архив и перезагрузите устройство.
 
 > **Предупреждение о безопасности:** Архив `.muxzip` содержит персональный Bearer-токен устройства. Файловые системы FAT32 и exFAT на SD-картах не поддерживают права `0600`. **Удалите копию `.muxzip` из `ARCHIVE/` сразу после установки**, не сохраняйте ее в облачные резервные копии SD-карты и **никогда не прикладывайте к багрепортам**.
@@ -152,9 +160,13 @@ muos-observer pack-muxzip \
 
 ### Вариант B. Ручная установка по SSH
 
-Скопируйте [scripts/muos-push.sh](../scripts/muos-push.sh) в `/run/muos/storage/init/muos-observer-push.sh` с правами `chmod +x`. Создайте `/run/muos/storage/init/muos-observer.env` с правами `chmod 600` на основе [scripts/muos-observer.env.example](../scripts/muos-observer.env.example) и запустите `/run/muos/storage/init/muos-observer-push.sh`. Размещение файлов в `/run/muos/storage/init/` работает без дополнительных настроек в конфигурациях с одной и двумя картами SD.
+На Andromeda 2606 скопируйте [scripts/muos-push.sh](../scripts/muos-push.sh) в `/run/muos/storage/init/muos-observer-push.sh` с правами `chmod +x`. Создайте `/run/muos/storage/init/muos-observer.env` с правами `chmod 600` на основе [scripts/muos-observer.env.example](../scripts/muos-observer.env.example) и запустите `/run/muos/storage/init/muos-observer-push.sh`. Размещение файлов в `/run/muos/storage/init/` работает без дополнительных настроек в конфигурациях с одной и двумя картами SD.
 
 Скрипт запускается в фоне, чтобы не задерживать загрузку консоли, хранит временные буферы в `/tmp` без записей на карту microSD, сразу пропускает тик при отсутствии Wi-Fi и отправляет `tracker.json` только при изменении хеша.
+
+На 2612 положите оба файла в `/run/muos/storage/hook/startup/` и запустите скрипт из этого каталога. Supernova обновляет данные панели по запросу. Клиент подает сигнал через `/run/muos/landing/active` и ждет свежий файл состояния до восьми секунд. Если файл не обновился, клиент пропускает отправку.
+
+После перезагрузки или пробуждения убедитесь, что от одной отправки к другой растут `epoch` и `uptime`. Код HTTP 202 подтверждает прием пакета. Если после смены прошивки сервер отвечает `403 identity_mismatch`, сначала убедитесь, что это та же консоль. Исправьте только изменившиеся поля в `identity`. Сохраните проверки и прежний идентификатор устройства, к которому привязана история.
 
 ## Опционально. Отправка трассировки пробуждений (`wake.trace`)
 

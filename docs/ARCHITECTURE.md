@@ -8,7 +8,7 @@
 
 1. Pull without installation or push with a shell script:
    - In pull mode over LAN or VPN, the daemon polls the built-in Web Dashboard JSON endpoints on muOS Andromeda (`/state/status.json`, `/state/detail.json`, and `/state/tracker.json`). Nothing runs on the handheld.
-   - In HTTPS push mode over any network, a 5 KB BusyBox script (`scripts/muos-push.sh`) runs from the `init` directory, stages `/state/*.json` in `/tmp` tmpfs with zero microSD writes, and posts gzip-compressed payloads of about 1 KB per tick over port 443. On dual-SD muOS Andromeda `2606.0_ANDROMEDA`, Archive Manager extracts `init/` to `/run/muos/storage/init/` on SD2, and the script resolves `muos-observer.env` relative to the script's directory before falling back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`.
+   - In HTTPS push mode over any network, a BusyBox script (`scripts/muos-push.sh`) runs from `init/` on 2606 or `hook/startup/` on 2612, stages `/state/*.json` in `/tmp` tmpfs with zero microSD writes, and posts gzip-compressed payloads of about 1 KB per tick over port 443. On dual-SD muOS Andromeda `2606.0_ANDROMEDA`, Archive Manager extracts `init/` to `/run/muos/storage/init/` on SD2, and the script resolves `muos-observer.env` relative to the script's directory before falling back to `/run/muos/storage/init/` and `/mnt/mmc/MUOS/init/`.
 2. One static binary bundles pure-Go SQLite, pluggable sinks that stay disabled unless configured in YAML, and ready-to-run systemd and Docker presets in `presets/`.
 3. Offline is a normal operating state for battery-powered handhelds. Handhelds spend 85% to 95% of their time asleep or offline while moving between networks, so offline never raises a host-down alert.
 4. Freshness tracking and low-cardinality metrics:
@@ -71,6 +71,7 @@
 
 - The `power.off_delta` counter tracks OS-native battery loss between shutdown and boot directly from `detail.json` and emits `power_off_drain_measured`.
 - For S3 sleep drain on offline-to-online transitions, the engine computes `sleep_drain_pct` and `sleep_drain_pct_per_h` only when `charging == 0`, battery percentage did not increase, `uptime_s` did not reset, tracker playtime delta stayed within `delta_tolerance`, and sleep duration is between 30 minutes and 72 hours. Validated records persist in the SQLite `sleep_drain_events` table.
+- For Supernova, the engine compares the local wake time, elapsed seconds, kernel residency and battery readings with the gap between observations. One consistent S3 record supplies both battery endpoints and the duration. Ambiguous records are excluded. Without matching telemetry, the engine keeps the uptime heuristic.
 - For active play drain, the engine computes `play_drain_pct_per_h` on completed discharging live sessions that last at least 5 minutes.
 
 ### 5.3 Idempotent tracker import and system normalization

@@ -23,9 +23,27 @@ func cmdPackMuxzip(args []string) error {
 	interval := fs.Int("interval", 30, "push interval in seconds")
 	detailEvery := fs.Int("detail-every", 4, "send detail.json every N pushes")
 	prefix := fs.String("prefix", "init", "top-level archive directory (muOS Archive Manager shortcut is 'init')")
+	target := fs.String("target", muxzip.TargetAndromeda, "muOS layout: andromeda (2606) or supernova (2612)")
 	outPath := fs.String("out", "muos-observer-push.muxzip", "output .muxzip file path")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	targetName := strings.ToLower(strings.TrimSpace(*target))
+	if targetName != muxzip.TargetAndromeda && targetName != muxzip.TargetSupernova {
+		return fmt.Errorf("invalid -target %q", *target)
+	}
+	prefixExplicit := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "prefix" {
+			prefixExplicit = true
+		}
+	})
+	if targetName == muxzip.TargetSupernova && prefixExplicit {
+		return errors.New("-prefix cannot be used with -target supernova")
+	}
+	prefixValue := *prefix
+	if targetName == muxzip.TargetSupernova {
+		prefixValue = ""
 	}
 
 	resolvedURL := strings.TrimSpace(*ingestURL)
@@ -82,13 +100,20 @@ func cmdPackMuxzip(args []string) error {
 		Site:         *site,
 		PushInterval: *interval,
 		DetailEvery:  *detailEvery,
-		Prefix:       *prefix,
+		Target:       targetName,
+		Prefix:       prefixValue,
 	})
 	if err != nil {
 		return err
 	}
 
-	fmt.Printf("Created %s (mode 0600, prefix %q).\n", *outPath, *prefix)
+	if targetName == muxzip.TargetSupernova {
+		prefixValue = muxzip.SupernovaPrefix
+	}
+	fmt.Printf("Created %s (mode 0600, prefix %q).\n", *outPath, prefixValue)
+	if strings.Trim(strings.TrimSpace(prefixValue), "/") == "init" {
+		fmt.Println("For muOS 2606. Do not install an init archive on 2612; rebuild with -target supernova.")
+	}
 	fmt.Println("Install on muOS: copy to /ARCHIVE on your SD card, then run Applications -> Archive Manager.")
 	fmt.Println("Keep this file private: it contains your device Bearer token.")
 	return nil

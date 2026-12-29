@@ -84,3 +84,97 @@ func TestBuildAndSecurityValidation(t *testing.T) {
 		t.Fatalf("unexpected zip entries: %+v", seen)
 	}
 }
+
+func TestBuildSupernovaLayout(t *testing.T) {
+	data, err := Build(Options{IngestURL: "https://example.com/ingest", Token: strings.Repeat("a", 64), Target: "supernova"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, f := range zr.File {
+		seen[f.Name] = true
+	}
+	if len(seen) != 2 || !seen["hook/startup/muos-observer-push.sh"] || !seen["hook/startup/muos-observer.env"] {
+		t.Fatalf("unexpected archive entries: %v", seen)
+	}
+}
+
+func TestWriteFileReplacesExistingMode(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "archive.muxzip")
+	if err := os.WriteFile(out, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFile(out, Options{IngestURL: "https://example.com/ingest", Token: strings.Repeat("a", 64)}); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("mode = %o", info.Mode().Perm())
+	}
+}
+
+func TestWriteFileReplacesSymlinkWithoutFollowing(t *testing.T) {
+	dir := t.TempDir()
+	target, out := filepath.Join(dir, "target"), filepath.Join(dir, "archive")
+	if err := os.WriteFile(target, []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, out); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFile(out, Options{IngestURL: "https://example.com/ingest", Token: strings.Repeat("a", 64)}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(target)
+	if err != nil || string(data) != "old" {
+		t.Fatalf("symlink target changed: %v", err)
+	}
+	info, err := os.Lstat(out)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm() != 0o600 {
+		t.Fatal("destination is not a private regular file")
+	}
+}
+
+func TestWriteFileFailedRenameCleansTemporaryFile(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "existing")
+	if err := os.Mkdir(out, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "sentinel"), []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFile(out, Options{IngestURL: "https://example.com/ingest", Token: strings.Repeat("a", 64)}); err == nil {
+		t.Fatal("expected rename error")
+	}
+	data, err := os.ReadFile(filepath.Join(out, "sentinel"))
+	if err != nil || string(data) != "old" {
+		t.Fatal("existing destination changed")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 1 {
+		t.Fatal("temporary file remains")
+	}
+}
+
+func TestBuildRejectsInvalidTargetAndConflict(t *testing.T) {
+	base := Options{IngestURL: "https://example.com/ingest", Token: strings.Repeat("a", 64)}
+	for _, opts := range []Options{
+		{IngestURL: base.IngestURL, Token: base.Token, Target: "unknown"},
+		{IngestURL: base.IngestURL, Token: base.Token, Target: "supernova", Prefix: "init"},
+	} {
+		if _, err := Build(opts); err == nil {
+			t.Fatalf("expected rejection for %+v", opts)
+		}
+	}
+}
