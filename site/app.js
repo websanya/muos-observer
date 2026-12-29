@@ -8,10 +8,10 @@
 
   /* __SITE_DATA_START__ */
   const RELEASE = {
-    version: "1.5.0",
-    tag: "v1.5.0",
+    version: "1.5.1",
+    tag: "v1.5.1",
     date: "2026-12-29",
-    image: "ghcr.io/websanya/muos-observer:1.5.0"
+    image: "ghcr.io/websanya/muos-observer:1.5.1"
   };
 
   // Centralized links (synced with https://websanya.github.io/muos-neoretro/).

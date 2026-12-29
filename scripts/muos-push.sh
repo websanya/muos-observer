@@ -15,7 +15,7 @@
 # Zero writes to microSD (uses /tmp tmpfs only); skips immediately when Wi-Fi is offline.
 
 umask 077
-PUSH_CLIENT_VERSION="1.5.0"
+PUSH_CLIENT_VERSION="1.5.1"
 
 if SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" 2>/dev/null && pwd); then
     :

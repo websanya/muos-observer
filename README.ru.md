@@ -45,13 +45,13 @@
 Хотите посмотреть интерфейс без реальной консоли и конфига? Команда `demo` поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements (на диск ничего не пишется, остановка по `Ctrl+C`):
 
 ```bash
-docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.5.0 demo
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.5.1 demo
 ```
 
 Откройте в браузере:
 
 - `http://localhost:9477/` показывает состояние консоли и топ игр.
-- `http://localhost:9477/wrapped` выводит итоговую карточку 1080x1350 с фильтрами по периодам и скачиванием PNG.
+- `http://localhost:9477/wrapped` выводит итоговую карточку 1080x1350 с выбором периода и скачиванием PNG и SVG. Ссылка на Boosty остается на странице и не попадает на карточку.
 - `http://localhost:9477/metrics` отдает метрики Prometheus.
 
 ## Выберите свой стек
@@ -87,15 +87,15 @@ docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.5.0 demo
    ```bash
    mkdir -p ./config ./state
    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/config:/out" \
-     ghcr.io/websanya/muos-observer:1.5.0 init \
-     -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
+     ghcr.io/websanya/muos-observer:1.5.1 init \
+     -url http://192.0.2.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
    ```
 2. Проверьте всю цепочку командой `doctor` (конфиг, запись в SQLite, порт, доступность консоли, совпадение `identity`, расхождение часов и единицы температуры):
    ```bash
    docker run --rm --user "$(id -u):$(id -g)" \
      -v "$PWD/config:/etc/muos-observer:ro" \
      -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.5.0 doctor -config /etc/muos-observer/config.yaml
+     ghcr.io/websanya/muos-observer:1.5.1 doctor -config /etc/muos-observer/config.yaml
    ```
 3. Запустите контейнер от своего UID/GID (`--user "$(id -u):$(id -g)"` избавляет от `chown 65532` и работает в rootless Docker и Podman):
    ```bash
@@ -104,7 +104,7 @@ docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.5.0 demo
      -p 127.0.0.1:9477:9477 \
      -v "$PWD/config:/etc/muos-observer:ro" \
      -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.5.0
+     ghcr.io/websanya/muos-observer:1.5.1
    ```
    Проверьте `/healthz` (`curl -fsS http://127.0.0.1:9477/healthz`) или статус встроенного Docker `HEALTHCHECK` (`docker inspect --format '{{.State.Health.Status}}' muos-observer`).
 
@@ -113,14 +113,14 @@ docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.5.0 demo
 ```bash
 mkdir -p ./config ./state
 docker run --rm -v "$PWD/config:/out" \
-  ghcr.io/websanya/muos-observer:1.5.0 init \
-  -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
+  ghcr.io/websanya/muos-observer:1.5.1 init \
+  -url http://192.0.2.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
 
 docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.5.0
+  ghcr.io/websanya/muos-observer:1.5.1
 ```
 
 ### Вариант C. Нативный бинарник (Linux и macOS, без Docker)
@@ -128,7 +128,7 @@ docker run -d --name muos-observer \
 Скачайте архив `.tar.gz` под свою архитектуру из [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest), распакуйте `muos-observer` и храните SQLite в локальном `./state.db` (права root на `/var/lib` не требуются):
 
 ```bash
-muos-observer init -url http://192.168.1.50 -sqlite ./state.db -out ./config.yaml
+muos-observer init -url http://192.0.2.50 -sqlite ./state.db -out ./config.yaml
 muos-observer doctor -config ./config.yaml
 muos-observer run -config ./config.yaml
 ```
@@ -161,7 +161,7 @@ muos-observer pack-muxzip \
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD:/out" \
-  ghcr.io/websanya/muos-observer:1.5.0 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.5.1 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
@@ -197,7 +197,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
 Если будущая сборка muOS изменит формат `/state/*.json`, соберите обезличенные дампы бинарником из [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) или через Docker и прикрепите полученные файлы к issue:
 
 ```bash
-muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
+muos-observer probe -url http://192.0.2.50 -dump-sanitized ./muos-fixtures
 ```
 
 Через Docker (сохранит файлы в `./muos-fixtures` от вашего пользователя):
@@ -205,7 +205,7 @@ muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
 ```bash
 mkdir -p ./muos-fixtures
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/muos-fixtures:/out" \
-  ghcr.io/websanya/muos-observer:1.5.0 probe -url http://192.168.1.50 -dump-sanitized /out
+  ghcr.io/websanya/muos-observer:1.5.1 probe -url http://192.0.2.50 -dump-sanitized /out
 ```
 
 Команда использует строгий белый список полей: известные безопасные метрики сохраняют значения, приватные поля (серийный номер, MAC, имя хоста, SSID, BSSID, локальные IP, названия и пути ROM) заменяются заглушками, а любые неизвестные строковые поля будущих версий muOS заменяются на `<redacted-unknown-string>` с сохранением структуры JSON. Проверьте созданные файлы перед публикацией.
