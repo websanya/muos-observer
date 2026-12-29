@@ -29,7 +29,7 @@ import (
 	"github.com/websanya/muos-observer/internal/store"
 )
 
-var version = "1.5.0"
+var version = "1.5.1"
 
 func main() {
 	if len(os.Args) < 2 {

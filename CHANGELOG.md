@@ -4,6 +4,12 @@
 
 This file documents all notable changes to `muos-observer`.
 
+## [1.5.1], 2026-12-29
+
+### Wrapped
+
+- On `/wrapped`, you can support @websanya on [Boosty](https://boosty.to/websanya) below the download buttons. The link stays out of the PNG and SVG cards.
+
 ## [1.5.0], 2026-12-29
 
 ### Supernova 2612
