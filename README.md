@@ -2,11 +2,11 @@
 
 **English** | [Русский](README.ru.md) · [Live Preview & Docs](https://websanya.github.io/muos-observer/) · [NeoRetro Theme for muOS](https://websanya.github.io/muos-neoretro/)
 
-[![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
+[![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/muos-observer)](https://github.com/websanya/muos-observer/releases/latest)
-[![GHCR](https://img.shields.io/badge/GHCR-muos--observer-2496ED?logo=docker&logoColor=white)](https://github.com/websanya/muos-observer/pkgs/container/muos-observer)
-[![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![GHCR: muos-observer](https://img.shields.io/badge/GHCR-muos--observer-2496ED)](https://github.com/websanya/muos-observer/pkgs/container/muos-observer)
+[![muOS: 2606.0+](https://img.shields.io/badge/muOS-2606.0%2B-6753AD)](#tested-hardware)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 `muos-observer` tracks playtime, builds shareable 1080x1350 summary cards (Wrapped style), and collects battery telemetry from handhelds on muOS Andromeda 2606.0 or newer. Everything stays in a local SQLite database on your machine, with no cloud accounts. Telemetry collection makes zero microSD writes on the handheld.
 
@@ -19,6 +19,8 @@ Browse the interactive preview and documentation at [websanya.github.io/muos-obs
     <img src="docs/assets/wrapped-card-midnight.svg" alt="muOS Gaming Wrapped sample card with cover art and RetroAchievements" width="420">
   </picture>
 </p>
+
+Support on [Boosty](https://boosty.to/websanya) helps me compare battery drain across handhelds.
 
 ## Screenshots
 
