@@ -2,11 +2,11 @@
 
 [English](README.md) | **Русский** · [Превью и документация](https://websanya.github.io/muos-observer/ru/) · [Тема NeoRetro для muOS](https://websanya.github.io/muos-neoretro/ru/)
 
-[![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
+[![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/muos-observer)](https://github.com/websanya/muos-observer/releases/latest)
-[![GHCR](https://img.shields.io/badge/GHCR-muos--observer-2496ED?logo=docker&logoColor=white)](https://github.com/websanya/muos-observer/pkgs/container/muos-observer)
-[![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](go.mod)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![GHCR: muos-observer](https://img.shields.io/badge/GHCR-muos--observer-2496ED)](https://github.com/websanya/muos-observer/pkgs/container/muos-observer)
+[![muOS: 2606.0+](https://img.shields.io/badge/muOS-2606.0%2B-6753AD)](#проверенное-оборудование)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 `muos-observer` считает игровое время, строит итоговые карточки 1080x1350 (в стиле Spotify Wrapped) и собирает телеметрию батареи с портативных консолей на muOS Andromeda 2606.0 или новее. Данные лежат в локальной базе SQLite на вашем сервере. Облачные аккаунты не нужны, а на карту microSD консоли при сборе телеметрии ничего не пишется.
 
@@ -19,6 +19,8 @@
     <img src="docs/assets/wrapped-card-midnight.svg" alt="Пример карточки muOS Gaming Wrapped с обложкой и достижениями RetroAchievements" width="420">
   </picture>
 </p>
+
+На [Boosty](https://boosty.to/websanya) можно поддержать тесты расхода батареи на разных моделях консолей.
 
 ## Скриншоты
 
