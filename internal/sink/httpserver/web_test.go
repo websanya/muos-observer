@@ -63,6 +63,14 @@ func TestWebUIAndWrappedCardSVGEscaping(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET %s expected 200, got %d", path, rec.Code)
 		}
+		if path == "/wrapped" {
+			body := rec.Body.String()
+			for _, want := range []string{`@websanya`, `Support on Boosty`, `href="https://boosty.to/websanya" rel="noreferrer"`} {
+				if !strings.Contains(body, want) {
+					t.Fatalf("wrapped page missing %q", want)
+				}
+			}
+		}
 		if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
 			t.Fatalf("GET %s unexpected content-type %q", path, ct)
 		}
@@ -78,6 +86,9 @@ func TestWebUIAndWrappedCardSVGEscaping(t *testing.T) {
 		t.Fatalf("unexpected svg content-type %q", ct)
 	}
 	svg := rec.Body.String()
+	if strings.Contains(svg, "boosty.to/websanya") {
+		t.Fatal("support link leaked into SVG export")
+	}
 	if !strings.HasPrefix(svg, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg ") {
 		t.Fatalf("SVG missing unescaped XML prolog, starts with: %q", svg[:min(60, len(svg))])
 	}

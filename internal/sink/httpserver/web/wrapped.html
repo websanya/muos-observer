@@ -60,6 +60,10 @@
     button.active { background: var(--panel); border-color: var(--accent); color: var(--accent); }
     button.primary { background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-btn); }
     a.dl { background: var(--panel); box-shadow: var(--shadow-btn); }
+    .support { margin: -6px 0 20px; color: var(--muted); font-size: 0.86rem; line-height: 1.6; text-align: right; }
+    .support a { color: var(--ink); text-underline-offset: 3px; white-space: nowrap; font-weight: 600; }
+    .support a:hover, .support a:focus-visible { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+    @media (max-width: 720px) { .support { text-align: left; } }
     .stage { display: flex; justify-content: center; }
     #card-preview {
       width: 100%; max-width: 540px; height: auto; border-radius: 18px;
@@ -80,6 +84,8 @@
         <button type="button" class="primary mono" id="dl-png">Download PNG, 1080x1350</button>
       </div>
     </header>
+
+    <p class="support">Help @websanya test battery life on more handhelds. <a href="https://boosty.to/websanya" rel="noreferrer" target="_blank">Support on Boosty ↗</a></p>
 
     <div class="controls">
       <div class="ctrl-row">
