@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <title>muos-observer | Playtime and battery drain on muOS handhelds</title>
-  <meta name="description" content="Track muOS Andromeda playtime in local SQLite, inspect overnight sleep drain in Battery Lab, export 1080x1350 cards, or send sensors to Home Assistant.">
+  <meta name="description" content="Track playtime and sleep drain on muOS Andromeda and Supernova. Store data in SQLite, export game cards and send sensors to Home Assistant.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
 
@@ -28,7 +28,7 @@
   <meta property="og:locale:alternate" content="ru_RU">
   <meta property="og:url" content="https://websanya.github.io/muos-observer/">
   <meta property="og:title" content="muos-observer | Playtime and battery drain on muOS handhelds">
-  <meta property="og:description" content="Track muOS Andromeda playtime in local SQLite, inspect overnight sleep drain in Battery Lab, export 1080x1350 cards, or send sensors to Home Assistant.">
+  <meta property="og:description" content="Track playtime and sleep drain on muOS Andromeda and Supernova. Store data in SQLite, export game cards and send sensors to Home Assistant.">
   <meta property="og:image" content="https://websanya.github.io/muos-observer/og-image.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -36,7 +36,7 @@
   <meta property="og:image:alt" content="muos-observer for muOS Andromeda showing a 1080x1350 summary card, RetroAchievements, and overnight battery tracking">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="muos-observer | Playtime and battery drain on muOS handhelds">
-  <meta name="twitter:description" content="Track muOS Andromeda playtime in local SQLite, inspect overnight sleep drain in Battery Lab, export 1080x1350 cards, or send sensors to Home Assistant.">
+  <meta name="twitter:description" content="Track playtime and sleep drain on muOS Andromeda and Supernova. Store data in SQLite, export game cards and send sensors to Home Assistant.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-observer/og-image.png">
   <meta name="twitter:image:alt" content="muos-observer for muOS Andromeda showing a 1080x1350 summary card, RetroAchievements, and overnight battery tracking">
 
@@ -73,10 +73,10 @@
       "@id": "https://websanya.github.io/muos-observer/#webpage",
       "url": "https://websanya.github.io/muos-observer/",
       "name": "muos-observer | Playtime and battery drain on muOS handhelds",
-      "description": "Track muOS Andromeda playtime in local SQLite, inspect overnight sleep drain in Battery Lab, export 1080x1350 cards, or send sensors to Home Assistant.",
+      "description": "Track playtime and sleep drain on muOS Andromeda and Supernova. Store data in SQLite, export game cards and send sensors to Home Assistant.",
       "inLanguage": "en",
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-26",
+      "dateModified": "2026-12-29",
       "isPartOf": {
         "@id": "https://websanya.github.io/#website"
       },
@@ -125,20 +125,20 @@
       ],
       "@id": "https://websanya.github.io/muos-observer/#software",
       "name": "muos-observer",
-      "description": "Self-hosted Go service with embedded SQLite for muOS (MustardOS) Andromeda 2606.0+ handhelds. Tracks playtime, syncs RetroAchievements, builds 1080x1350 summary cards, classifies overnight sleep battery drain in Battery Lab, and exports to Home Assistant (MQTT), Prometheus, Grafana, Zabbix, and Loki.",
+      "description": "Self-hosted Go service with embedded SQLite for muOS (MustardOS) Andromeda 2606 and Supernova 2612 handhelds. Tracks playtime, syncs RetroAchievements, builds 1080x1350 summary cards, classifies overnight sleep battery drain in Battery Lab, and exports to Home Assistant (MQTT), Prometheus, Grafana, Zabbix, and Loki.",
       "url": "https://websanya.github.io/muos-observer/",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Retro Gaming Telemetry, Battery Diagnostics, Home Assistant",
-      "operatingSystem": "Linux, macOS, Docker (collects from muOS Andromeda 2606.0+)",
-      "softwareVersion": "1.4.0",
+      "operatingSystem": "Linux, macOS, Docker (collects from muOS Andromeda 2606 and Supernova 2612)",
+      "softwareVersion": "1.5.0",
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-26",
+      "dateModified": "2026-12-29",
       "license": "https://github.com/websanya/muos-observer/blob/main/LICENSE",
       "codeRepository": "https://github.com/websanya/muos-observer",
       "programmingLanguage": "Go",
-      "downloadUrl": "https://github.com/websanya/muos-observer/releases/tag/v1.4.0",
+      "downloadUrl": "https://github.com/websanya/muos-observer/releases/tag/v1.5.0",
       "installUrl": "https://websanya.github.io/muos-observer/#start",
-      "softwareRequirements": "Linux or macOS host (static Go binary or Docker) and a muOS Andromeda 2606.0+ handheld with Web Dashboard enabled",
+      "softwareRequirements": "Linux or macOS host (static Go binary or Docker) and a muOS Andromeda 2606 and Supernova 2612 handheld with Web Dashboard enabled",
       "softwareHelp": {
         "@type": "WebPage",
         "url": "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md"
@@ -206,7 +206,7 @@
           "name": "Which muOS handhelds and firmware versions work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tested live on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though I haven't verified other models on live hardware yet."
+            "text": "On Anbernic RG40XX H, the client works with one or two SD cards on Andromeda 2606. On Supernova 2612 with two cards it starts from hook/startup/."
           }
         },
         {
@@ -246,7 +246,7 @@
           "name": "Do I need SSH access on the handheld to set up travel HTTPS push?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Run muos-observer pack-muxzip -config ./config/config.yaml -device rg40xxh -base-url https://muos.example.com -out ./out/muos-observer-rg40xxh.muxzip (or the Docker command in Step 2), copy the .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/, install it in Archive Manager, and delete the archive immediately because it holds your Bearer token."
+            "text": "No. Run pack-muxzip on your server. Add -target supernova for Supernova 2612. Install the archive with Archive Manager and delete it from the card because it contains your token."
           }
         },
         {
@@ -274,10 +274,10 @@
   <div class="ecosystem-strip">
     <div class="container ecosystem-inner">
       <div class="ecosystem-left">
-        <span class="eco-kicker">muOS Andromeda 2606.0+</span>
+        <span class="eco-kicker">muOS Andromeda 2606 and Supernova 2612</span>
       </div>
       <div class="ecosystem-badges" role="group" aria-label="Release metadata">
-        <a class="mono-pill" href="https://github.com/websanya/muos-observer/releases/tag/v1.4.0" target="_blank" rel="noopener">v1.4.0</a>
+        <a class="mono-pill" href="https://github.com/websanya/muos-observer/releases/tag/v1.5.0" target="_blank" rel="noopener">v1.5.0</a>
         <span class="mono-pill">MIT License</span>
         <span class="mono-pill pill-jade">Local SQLite</span>
       </div>
@@ -355,7 +355,7 @@
     <section id="top" class="section hero-section">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="kicker-pill">For muOS Andromeda 2606.0+ handhelds</p>
+          <p class="kicker-pill">For muOS Andromeda 2606 and Supernova 2612 handhelds</p>
           <h1 class="hero-title">Track your playtime and overnight battery drain on muOS</h1>
           <p class="hero-lead">Your play history stays in local SQLite on your computer, Raspberry Pi, or NAS. When your handheld drops off Wi-Fi overnight, Battery Lab tells confirmed sleep apart from unexplained gaps. Sync RetroAchievements, export 1080x1350 summary cards, or send sensors straight to Home Assistant.</p>
 
@@ -447,7 +447,7 @@
             </div>
 
             <p class="caption-note" id="wrapped-period-note" hidden>Period view counts dated sessions only. Legacy totals without session history are excluded.</p>
-            <p class="caption-note muted">Sample 2026 data matching muos-observer v1.4.0 output. Only Anbernic RG 40XX H is verified on live hardware.</p>
+            <p class="caption-note muted">Sample 2026 data matching muos-observer v1.5.0 output. Only Anbernic RG 40XX H is verified on live hardware.</p>
           </div>
         </aside>
       </div>
@@ -468,7 +468,7 @@
           <article class="panel-card highlight-card">
             <span class="mono-pill pill-jade">Battery Lab</span>
             <h2>Confirmed sleep vs unknown gaps</h2>
-            <p>Classifies every offline window after wake into confirmed sleep, probable sleep, unknown gap, reboot, or charging, complete with 1% step uncertainty bounds and wake.trace kernel residency and fired IRQs.</p>
+            <p>On Supernova, Battery Lab uses kernel sleep records to measure duration and battery drain. Wi-Fi gaps without evidence of sleep appear under excluded intervals.</p>
           </article>
           <article class="panel-card highlight-card">
             <span class="mono-pill pill-cobalt">Home Assistant</span>
@@ -572,7 +572,7 @@
               </summary>
               <div class="inline-details-body">
                 <pre class="metrics-code" tabindex="0"><code id="metrics-output"><span class="prom-line">muos_observer_up 1</span>
-<span class="prom-line">muos_observer_info{version=&quot;1.4.0&quot;} 1</span>
+<span class="prom-line">muos_observer_info{version=&quot;1.5.0&quot;} 1</span>
 <span class="prom-line">muos_device_online{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
 <span class="prom-line">muos_device_valid{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
 <span class="prom-line">muos_device_source_clock_valid{device=&quot;rg40xxh&quot;,model=&quot;rg40xx-h&quot;} 1</span>
@@ -639,7 +639,7 @@
 # 1. Generate config.yaml from your handheld (Web Dashboard ON)
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/out&quot; \
-  ghcr.io/websanya/muos-observer:1.4.0 init \
+  ghcr.io/websanya/muos-observer:1.5.0 init \
   -url http://192.168.1.50 \
   -sqlite /var/lib/muos-observer/state.db \
   -out /out/config.yaml
@@ -648,7 +648,7 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
-  ghcr.io/websanya/muos-observer:1.4.0 doctor \
+  ghcr.io/websanya/muos-observer:1.5.0 doctor \
   -config /etc/muos-observer/config.yaml
 
 # 3. Start muos-observer with persistent SQLite
@@ -657,7 +657,7 @@ docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
-  ghcr.io/websanya/muos-observer:1.4.0</code></pre>
+  ghcr.io/websanya/muos-observer:1.5.0</code></pre>
                 <p class="terminal-note">Open http://127.0.0.1:9477/ for the Web UI, /wrapped for cards, and /api/v1/battery-lab for sleep diagnostics. You can also copy configs/quickstart.yaml.</p>
               </div>
             </div>
@@ -718,7 +718,7 @@ muos-observer run -config ./config/config.yaml</code></pre>
                     </button>
                 </div>
                 <pre class="terminal-code" tabindex="0"><code>docker run --rm -p 127.0.0.1:9477:9477 \
-  ghcr.io/websanya/muos-observer:1.4.0 demo</code></pre>
+  ghcr.io/websanya/muos-observer:1.5.0 demo</code></pre>
                 <p class="terminal-note">Visit http://127.0.0.1:9477/ (Web UI), /wrapped (summary cards), and /metrics (Prometheus).</p>
               </div>
             </div>
@@ -762,7 +762,7 @@ muos-observer healthcheck -url http://127.0.0.1:9477/healthz
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
-  ghcr.io/websanya/muos-observer:1.4.0 doctor \
+  ghcr.io/websanya/muos-observer:1.5.0 doctor \
   -config /etc/muos-observer/config.yaml</code></pre>
                 <p class="terminal-note">No SSH and no background scripts on the handheld. Works across single-SD and dual-SD setups.</p>
               </div>
@@ -773,7 +773,7 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
                 <ul class="bullet-list">
                   <li>Enable push.enabled and sinks.http.ingest.enabled in config.yaml, and set sinks.http.ingest.listen (for example 127.0.0.1:9478) so your reverse proxy never exposes / or /api/v1/*.</li>
                   <li>Copy the generated .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/, install it in Archive Manager, then delete the .muxzip file immediately.</li>
-                  <li>Enable Web Dashboard and User Init Scripts in muOS Configuration, then reboot. Runtime payloads buffer only in /tmp (RAM).</li>
+                  <li>Enable Web Dashboard. Choose User Hook Scripts on 2612 or User Init Scripts on 2606, then reboot.</li>
                 </ul>
                 <div class="security-callout">
                   <svg class="icon-16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
@@ -806,12 +806,12 @@ mkdir -p ./out
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/out:/out&quot; \
-  ghcr.io/websanya/muos-observer:1.4.0 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.5.0 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
   -out /out/muos-observer-rg40xxh.muxzip</code></pre>
-                <p class="terminal-note">Replace https://muos.example.com with your reverse-proxy base URL. Never commit or share the generated .muxzip.</p>
+                <p class="terminal-note">For Supernova 2612, add -target supernova after pack-muxzip. The default archive is for Andromeda 2606. Use your own server URL and keep the archive private.</p>
               </div>
             </div>
           </div>
@@ -1086,10 +1086,10 @@ sinks:
       <div class="container">
         <div class="faq-grid">
           <div class="panel-card hardware-card">
-            <span class="mono-pill pill-jade">2606.0_ANDROMEDA</span>
+            <span class="mono-pill pill-jade">Andromeda 2606 · Supernova 2612</span>
             <h2 class="card-title">Tested hardware and scope</h2>
-            <p class="card-summary">I tested this live on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs.</p>
-            <p class="card-summary">Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though I haven&#x27;t tested other models on live hardware yet.</p>
+            <p class="card-summary">On Anbernic RG40XX H, the client works with one or two SD cards on Andromeda 2606. On Supernova 2612 with two cards it starts from hook/startup/.</p>
+            <p class="card-summary">Enable Web Dashboard to collect data. Other models have not been tested yet.</p>
 
             <div class="non-goals-box">
               <h3>What muos-observer doesn&#x27;t do</h3>
@@ -1114,7 +1114,7 @@ muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
 mkdir -p ./muos-fixtures
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/muos-fixtures:/out&quot; \
-  ghcr.io/websanya/muos-observer:1.4.0 probe \
+  ghcr.io/websanya/muos-observer:1.5.0 probe \
   -url http://192.168.1.50 -dump-sanitized /out</code></pre>
               <p class="terminal-note">Strict allowlist redaction strips unknown keys, serials, MACs, SSIDs, IPs, and ROM names. Still skim the output files before posting to a public issue.</p>
             </div>
@@ -1124,12 +1124,12 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
             <h2 class="section-title faq-heading">Common questions</h2>
             <div class="faq-list" id="faq-list">
             <details class="faq-item" open><summary><span>How is muos-observer different from RetroShelf and the built-in muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf is a hosted cloud service with an account and no hardware telemetry, while the built-in muOS Activity Tracker stores recent sessions per game in JSON on your microSD card. muos-observer keeps unlimited multi-handheld history in local SQLite, adds Battery Lab overnight sleep diagnostics, RetroAchievements sync, 1080x1350 summary cards, and native Home Assistant (MQTT), Prometheus, Grafana, Zabbix, and Loki outputs.</p></details>
-            <details class="faq-item"><summary><span>Which muOS handhelds and firmware versions work?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Tested live on an Anbernic RG 40XX H running muOS 2606.0_ANDROMEDA across single-SD, dual-SD, and .muxzip Archive Manager installs. Other muOS Andromeda 2606.0+ handhelds with Web Dashboard enabled expose the same /state/status.json, /state/detail.json, and /state/tracker.json API, though I haven&#x27;t verified other models on live hardware yet.</p></details>
+            <details class="faq-item"><summary><span>Which muOS handhelds and firmware versions work?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">On Anbernic RG40XX H, the client works with one or two SD cards on Andromeda 2606. On Supernova 2612 with two cards it starts from hook/startup/.</p></details>
             <details class="faq-item"><summary><span>How does Battery Lab tell real sleep apart from a Wi-Fi drop or reboot?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">While the handheld is unreachable, muos-observer omits live battery gauges so charts never drop to 0%, and it doesn&#x27;t call the gap sleep until the handheld reconnects. On wake, Battery Lab checks monotonic uptime, clock sanity, charging events, and offline play sessions, then tags the gap as confirmed_sleep, probable_sleep, offline_unknown, reboot, charging_interrupted, or insufficient_data with quantization bounds.</p></details>
             <details class="faq-item"><summary><span>Does it work with Home Assistant without Prometheus or Grafana?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Yes. Enable sinks.mqtt in config.yaml and point it at your MQTT broker. With MQTT discovery enabled, Home Assistant creates battery, sleep drain, temperature, and online sensors automatically, with no extra exporter or database required.</p></details>
             <details class="faq-item"><summary><span>How does RetroAchievements sync work?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Add your username and Web API key under integrations.retroachievements in config.yaml. muos-observer matches played games on your server, caches unlocked, beaten, and mastered counts in SQLite, and displays them in the Web UI and summary cards without adding load to the handheld.</p></details>
             <details class="faq-item"><summary><span>Does muos-observer wear down my handheld microSD card?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">LAN polling installs nothing on the handheld and doesn&#x27;t write to the SD card. Travel HTTPS push installs one small script once via Archive Manager, reads /run/muos/state in RAM, and buffers temporary payloads only in /tmp (tmpfs).</p></details>
-            <details class="faq-item"><summary><span>Do I need SSH access on the handheld to set up travel HTTPS push?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Run muos-observer pack-muxzip -config ./config/config.yaml -device rg40xxh -base-url https://muos.example.com -out ./out/muos-observer-rg40xxh.muxzip (or the Docker command in Step 2), copy the .muxzip to SD1/ARCHIVE/ or SD2/ARCHIVE/, install it in Archive Manager, and delete the archive immediately because it holds your Bearer token.</p></details>
+            <details class="faq-item"><summary><span>Do I need SSH access on the handheld to set up travel HTTPS push?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">No. Run pack-muxzip on your server. Add -target supernova for Supernova 2612. Install the archive with Archive Manager and delete it from the card because it contains your token.</p></details>
             <details class="faq-item"><summary><span>What permissions does the Docker container need?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Create ./config and ./state first, pass --user &quot;$(id -u):$(id -g)&quot;, mount ./state read-write on local storage (never NFS or SMB), and mount ./config read-only at /etc/muos-observer:ro. Pin releases by @sha256 digest from IMAGE_DIGEST.txt for reproducible updates.</p></details>
             </div>
           </div>
@@ -1205,14 +1205,14 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
 
       <div class="footer-grid">
         <div class="footer-about">
-          <h2 class="footer-brand">muos-observer v1.4.0</h2>
+          <h2 class="footer-brand">muos-observer v1.5.0</h2>
           <p class="footer-desc">Open source under the MIT License. Written in Go with pure-Go SQLite and no runtime CGO dependencies.</p>
           <p class="footer-author">Built by <a href="https://websanya.ru/" target="_blank" rel="noopener">Alexander Goncharov (websanya)</a></p>
         </div>
 
         <nav class="footer-links" aria-label="Documentation">
           <a href="https://github.com/websanya/muos-observer" target="_blank" rel="noopener">GitHub repository</a>
-          <a href="https://github.com/websanya/muos-observer/releases/tag/v1.4.0" target="_blank" rel="noopener">Release v1.4.0</a>
+          <a href="https://github.com/websanya/muos-observer/releases/tag/v1.5.0" target="_blank" rel="noopener">Release v1.5.0</a>
           <a href="https://github.com/websanya/muos-observer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
           <a href="https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture docs</a>
           <a href="https://github.com/websanya/muos-observer/blob/main/docs/HTTPS-PUSH.md" target="_blank" rel="noopener">HTTPS push guide</a>
@@ -1222,7 +1222,7 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
       </div>
 
       <div class="footer-bottom">
-        <p>muos-observer v1.4.0 for muOS Andromeda 2606.0+. Local-first, no cloud account.</p>
+        <p>muos-observer v1.5.0 for muOS Andromeda 2606 and Supernova 2612. Local-first, no cloud account.</p>
       </div>
     </div>
   </footer>

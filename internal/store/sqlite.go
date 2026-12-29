@@ -709,6 +709,31 @@ LIMIT 1`, deviceID)
 	return &r, nil
 }
 
+// SleepWakes returns the fields needed to correlate S3 events with one
+// observation gap. Upserts preserve the first server receipt time.
+func (s *Store) SleepWakes(ctx context.Context, deviceID string, since, until int64, limit int) ([]model.WakeTraceRecord, error) {
+	rows, err := s.db.QueryContext(ctx, `
+SELECT logged_at, elapsed_s, kernel_residency_s, capacity_before_pct, capacity_after_pct
+FROM wake_trace_events
+WHERE device_id = ? AND sleep_mode = ? AND recorded_at >= ? AND recorded_at < ?
+LIMIT ?`, deviceID, model.SleepModeKernelS3, since, until, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var records []model.WakeTraceRecord
+	for rows.Next() {
+		var r model.WakeTraceRecord
+		var before, after sql.NullInt64
+		if err := rows.Scan(&r.LoggedAt, &r.ElapsedS, &r.KernelResidencyS, &before, &after); err != nil {
+			return nil, err
+		}
+		r.CapacityBeforePct, r.CapacityAfterPct = wakeCapPtr(before), wakeCapPtr(after)
+		records = append(records, r)
+	}
+	return records, rows.Err()
+}
+
 // BatteryLab aggregates recent valid sleep intervals (last 7 nights) and excluded offline intervals.
 func (s *Store) BatteryLab(ctx context.Context, deviceID string) (*model.BatteryLabSummary, error) {
 	out := &model.BatteryLabSummary{

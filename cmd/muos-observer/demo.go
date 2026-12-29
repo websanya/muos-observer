@@ -277,7 +277,7 @@ sinks:
 	}
 
 	detail.Epoch = now.Unix()
-	if err := eng.IngestPushWithWakeTrace(ctx, "rg40xxh", "home", "1.4.0", seedStatus(stPlaying, 0), detail, tracker, wakeEvents); err != nil {
+	if err := eng.IngestPushWithWakeTrace(ctx, "rg40xxh", "home", version, seedStatus(stPlaying, 0), detail, tracker, wakeEvents); err != nil {
 		return fmt.Errorf("seed demo data: %w", err)
 	}
 

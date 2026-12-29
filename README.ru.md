@@ -8,7 +8,7 @@
 [![muOS: 2606.0+](https://img.shields.io/badge/muOS-2606.0%2B-6753AD)](#проверенное-оборудование)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-`muos-observer` считает игровое время, строит итоговые карточки 1080x1350 (в стиле Spotify Wrapped) и собирает телеметрию батареи с портативных консолей на muOS Andromeda 2606.0 или новее. Данные лежат в локальной базе SQLite на вашем сервере. Облачные аккаунты не нужны, а на карту microSD консоли при сборе телеметрии ничего не пишется.
+`muos-observer` считает игровое время, строит итоговые карточки 1080x1350 (в стиле Spotify Wrapped) и собирает телеметрию батареи с портативных консолей на muOS Andromeda 2606 и Supernova 2612. Данные лежат в локальной базе SQLite на вашем сервере. Облачные аккаунты не нужны, а на карту microSD консоли при сборе телеметрии ничего не пишется.
 
 Посмотрите интерактивное превью и документацию на сайте [websanya.github.io/muos-observer/ru/](https://websanya.github.io/muos-observer/ru/).
 
@@ -45,7 +45,7 @@
 Хотите посмотреть интерфейс без реальной консоли и конфига? Команда `demo` поднимает временный сервер в оперативной памяти с тестовыми консолями, обложками и RetroAchievements (на диск ничего не пишется, остановка по `Ctrl+C`):
 
 ```bash
-docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.4.0 demo
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.5.0 demo
 ```
 
 Откройте в браузере:
@@ -71,7 +71,7 @@ docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.4.0 demo
 Вы можете выбрать один из способов доставки или использовать оба одновременно:
 
 1. По локальной сети `muos-observer` опрашивает встроенный Web Dashboard в muOS Andromeda по путям `/state/status.json`, `/state/detail.json` и `/state/tracker.json`. На консоль ничего ставить не нужно, а список из нескольких адресов позволяет находить устройство дома, в офисе или через VPN.
-2. Для HTTPS-пуша из любой сети скрипт BusyBox [scripts/muos-push.sh](scripts/muos-push.sh) размером 5 КБ запускается из `MUOS/init/`, держит временные файлы в памяти (`/tmp`) и отправляет пакеты gzip около 1 КБ на порт 443 через любой Wi-Fi или мобильную точку доступа.
+2. Для HTTPS-пуша из любой сети скрипт BusyBox [scripts/muos-push.sh](scripts/muos-push.sh) запускается из `MUOS/init/` на 2606 или `MUOS/hook/startup/` на 2612, держит временные файлы в памяти (`/tmp`) и отправляет пакеты gzip около 1 КБ на порт 443 через любой Wi-Fi или мобильную точку доступа.
 
 ## Быстрая настройка для вашей консоли (домашний Wi-Fi и опрос по локальной сети)
 
@@ -87,7 +87,7 @@ docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.4.0 demo
    ```bash
    mkdir -p ./config ./state
    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/config:/out" \
-     ghcr.io/websanya/muos-observer:1.4.0 init \
+     ghcr.io/websanya/muos-observer:1.5.0 init \
      -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
    ```
 2. Проверьте всю цепочку командой `doctor` (конфиг, запись в SQLite, порт, доступность консоли, совпадение `identity`, расхождение часов и единицы температуры):
@@ -95,7 +95,7 @@ docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.4.0 demo
    docker run --rm --user "$(id -u):$(id -g)" \
      -v "$PWD/config:/etc/muos-observer:ro" \
      -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.4.0 doctor -config /etc/muos-observer/config.yaml
+     ghcr.io/websanya/muos-observer:1.5.0 doctor -config /etc/muos-observer/config.yaml
    ```
 3. Запустите контейнер от своего UID/GID (`--user "$(id -u):$(id -g)"` избавляет от `chown 65532` и работает в rootless Docker и Podman):
    ```bash
@@ -104,7 +104,7 @@ docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.4.0 demo
      -p 127.0.0.1:9477:9477 \
      -v "$PWD/config:/etc/muos-observer:ro" \
      -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.4.0
+     ghcr.io/websanya/muos-observer:1.5.0
    ```
    Проверьте `/healthz` (`curl -fsS http://127.0.0.1:9477/healthz`) или статус встроенного Docker `HEALTHCHECK` (`docker inspect --format '{{.State.Health.Status}}' muos-observer`).
 
@@ -113,14 +113,14 @@ docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.4.0 demo
 ```bash
 mkdir -p ./config ./state
 docker run --rm -v "$PWD/config:/out" \
-  ghcr.io/websanya/muos-observer:1.4.0 init \
+  ghcr.io/websanya/muos-observer:1.5.0 init \
   -url http://192.168.1.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
 
 docker run -d --name muos-observer \
   -p 127.0.0.1:9477:9477 \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.4.0
+  ghcr.io/websanya/muos-observer:1.5.0
 ```
 
 ### Вариант C. Нативный бинарник (Linux и macOS, без Docker)
@@ -136,6 +136,8 @@ muos-observer run -config ./config.yaml
 Полный справочник всех настроек (роуминг по нескольким сетям, RetroAchievements, Home Assistant MQTT, Prometheus, Zabbix, Loki) приведен в [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml).
 
 ## Установка на консоль без SSH (опциональный HTTPS-пуш для поездок)
+
+> **Supernova 2612.** В командах ниже добавьте `-target supernova` после `pack-muxzip`. Включите Web Dashboard и User Hook Scripts. Архив по умолчанию предназначен для Andromeda 2606. На Supernova его каталог `init/` может затереть другие файлы автозапуска. [Инструкция по установке](docs/HTTPS-PUSH.ru.md)
 
 Предварительные условия перед сборкой `.muxzip`:
 
@@ -159,7 +161,7 @@ muos-observer pack-muxzip \
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD:/out" \
-  ghcr.io/websanya/muos-observer:1.4.0 pack-muxzip \
+  ghcr.io/websanya/muos-observer:1.5.0 pack-muxzip \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
@@ -179,6 +181,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
 - Встроенная база SQLite на чистом Go идемпотентно импортирует сессии из `tracker.json`. `muos-observer` сводит устаревшие префиксы каталогов вроде `FC` к `Nintendo NES - Famicom`, применяет пользовательский словарь `system_aliases` и строит карточки Wrapped 1080x1350 в SVG и PNG (NeoRetro Midnight, NeoRetro Daylight или Classic Dark) за все время, год, месяц или последние 30 дней.
 - Локальный каталог обложек `artwork.local_dir` и синхронизация с RetroAchievements Web API v1 через `integrations.retroachievements` добавляют в Web UI и на карточки Wrapped бокс-арты игр, прогресс достижений и число освоенных (mastered) игр без передачи картинок с консоли.
 - `muos-observer` считает системный разряд между выключением и включением через `power.off_delta`, расход в активной игре и скорость разряда в спящем режиме (`suspend-to-RAM`) в `%/ч`. Раздел **Battery Lab** (`/api/v1/battery-lab` и Web UI) классифицирует каждый офлайн-интервал (`confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, `insufficient_data`), оценивает достоверность с учетом шага батареи 1% (`low` / `medium` / `high`), считает медиану за 7 ночей и показывает исключенные интервалы с причинами. Начиная с v1.4.0 Battery Lab также разбирает `/opt/muos/log/wake.trace`, если файл передает опциональный [скрипт HTTPS-пуша](docs/HTTPS-PUSH.ru.md), разделяя пробуждения на `kernel_s3` и `userspace` по времени residency, показывая средний ток в мА и сработавшие прерывания каждого пробуждения и отдавая метрики Prometheus `muos_wake_last_*`.
+- В Supernova счетчик времени работы включает сон. Battery Lab определяет время сна по соответствующей записи ядра о S3. Обновление не пересчитывает прежние замеры.
 - Строгий контракт `runtime.temperature` проверяет единицы (миллиградусы Цельсия) и физические границы SoC (`-20 C` .. `130 C`), возвращая `null` и предупреждение вместо ложных значений вроде `0.045 C` или `45000 C` на незнакомых платах.
 - Опциональное автообнаружение **Home Assistant MQTT** (`sinks.mqtt`) публикует заряд, статус зарядки, температуру, присутствие, время последнего контакта, длительность текущей сессии и сохраненный ночной разряд с двухуровневой доступностью (LWT сервиса и `expire_after` на живых сенсорах); `publish_game_title: false` по умолчанию.
 - Консоли без батарейки RTC загружаются с неверным временем до синхронизации по NTP. `muos-observer` отслеживает расхождение в обе стороны относительно `max_clock_skew` и переключается на монотонный `uptime`, чтобы живая консоль не давала ложных срабатываний.
@@ -187,7 +190,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
 
 ## Проверенное оборудование
 
-На реальном железе работа пока проверена только на Anbernic RG 40XX H с прошивкой muOS `2606.0_ANDROMEDA` в конфигурациях с одной и двумя картами SD, включая установку `.muxzip` через Archive Manager. Другие портативные консоли на muOS Andromeda с включенным Web Dashboard используют тот же API `/state/*.json`, но на живом железе другие модели пока не проверялись.
+На Anbernic RG40XX H с Andromeda 2606 клиент работает с одной и двумя картами SD. На Supernova 2612 сборки `d6fe7afd8` с двумя картами клиент запускается из `MUOS/hook/startup/` и передает данные Web Dashboard в Observer по HTTPS. Для каждой прошивки нужен свой [вариант пакета](docs/HTTPS-PUSH.ru.md).
 
 ## Сообщения о новых версиях muOS и других консолях
 
@@ -202,7 +205,7 @@ muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
 ```bash
 mkdir -p ./muos-fixtures
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/muos-fixtures:/out" \
-  ghcr.io/websanya/muos-observer:1.4.0 probe -url http://192.168.1.50 -dump-sanitized /out
+  ghcr.io/websanya/muos-observer:1.5.0 probe -url http://192.168.1.50 -dump-sanitized /out
 ```
 
 Команда использует строгий белый список полей: известные безопасные метрики сохраняют значения, приватные поля (серийный номер, MAC, имя хоста, SSID, BSSID, локальные IP, названия и пути ROM) заменяются заглушками, а любые неизвестные строковые поля будущих версий muOS заменяются на `<redacted-unknown-string>` с сохранением структуры JSON. Проверьте созданные файлы перед публикацией.

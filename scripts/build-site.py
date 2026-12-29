@@ -931,7 +931,7 @@ def build_html(data: dict, lang: str) -> str:
       <div class="container">
         <div class="faq-grid">
           <div class="panel-card hardware-card">
-            <span class="mono-pill pill-jade">2606.0_ANDROMEDA</span>
+            <span class="mono-pill pill-jade">Andromeda 2606 · Supernova 2612</span>
             <h2 class="card-title">{e(d["hardwareAndFaq"]["hardwareTitle"])}</h2>
             <p class="card-summary">{e(d["hardwareAndFaq"]["hardwareVerified"])}</p>
             <p class="card-summary">{e(d["hardwareAndFaq"]["hardwareSupported"])}</p>
@@ -1106,7 +1106,7 @@ def build_llms_txt(data: dict) -> str:
     rdate = rel["date"]
     return f"""# muos-observer
 
-> Alexander Goncharov (`websanya`) built `muos-observer` in Go with embedded SQLite to track playtime and overnight battery drain on muOS (MustardOS) Andromeda 2606.0+ handhelds. It adds Battery Lab sleep classification, 1080x1350 summary cards, optional RetroAchievements sync, native MQTT Home Assistant auto-discovery, and Prometheus, Grafana, Zabbix, and Loki exports.
+> Alexander Goncharov (`websanya`) built `muos-observer` in Go with embedded SQLite to track playtime and overnight battery drain on muOS (MustardOS) Andromeda 2606 and Supernova 2612 handhelds. It adds Battery Lab sleep classification, 1080x1350 summary cards, optional RetroAchievements sync, native MQTT Home Assistant auto-discovery, and Prometheus, Grafana, Zabbix, and Loki exports.
 
 ### Disambiguation
 - `muos-observer` is a personal homelab and retro-gaming telemetry service for MustardOS (`muOS`) handhelds such as Anbernic RG 40XX H. It is not affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
@@ -1114,8 +1114,8 @@ def build_llms_txt(data: dict) -> str:
 ### Verified facts
 - Current release: `{ver}` (released `{rdate}`, MIT License).
 - Runtime and platforms: static Go binary (~7 MB `.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`) or multi-arch Docker image (`{rel["image"]}`) with embedded pure-Go SQLite (`CGO_ENABLED=0`, no cloud accounts).
-- Target firmware: muOS Andromeda `2606.0+` with Web Dashboard enabled (`/state/status.json`, `/state/detail.json`, `/state/tracker.json`).
-- Verified hardware: tested live on an Anbernic RG 40XX H (`muOS 2606.0_ANDROMEDA`) across single-SD, dual-SD, and `.muxzip` Archive Manager installs. Other muOS Andromeda `2606.0+` handhelds exposing the same Web Dashboard JSON API have not been verified on live hardware yet.
+- Target firmware: muOS Andromeda 2606 and Supernova 2612 with Web Dashboard enabled. Use `pack-muxzip -target supernova` for 2612. The default is for 2606.
+- Verified hardware: Anbernic RG40XX H with one or two SD cards on Andromeda and two cards on Supernova. Battery Lab uses a matching kernel S3 record to measure sleep on Supernova.
 - Handheld impact and token safety: LAN polling installs nothing on the handheld and does not write to the SD card. Optional travel HTTPS push installs one script via Archive Manager, buffers payloads in `/tmp` tmpfs, and embeds a per-device Bearer token in `.muxzip` (FAT/exFAT SD cards do not enforce Unix `0600` permissions; delete `.muxzip` from `ARCHIVE/` right after installing).
 - Battery Lab: classifies offline windows after wake into `confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, or `insufficient_data` with quantization uncertainty bounds, exposed via `/api/v1/battery-lab`, `/api/v1/status`, and the Web UI.
 - Home Assistant and observability: built-in Web UI (`/`), summary cards (`/wrapped`, `/api/v1/wrapped`), native MQTT 3.1.1 Home Assistant auto-discovery (`sinks.mqtt` with LWT, `expire_after`, and `publish_game_title: false` default), Prometheus `/metrics`, Grafana Infinity presets, Zabbix templates, direct Loki push, split ingest listener (`sinks.http.ingest.listen`), and `init`, `doctor`, `healthcheck`, and allowlist-sanitized `probe -dump-sanitized` CLI commands.

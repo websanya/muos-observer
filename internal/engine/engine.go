@@ -49,9 +49,10 @@ type deviceRuntime struct {
 	lastWakeMode       *string
 	lastWakeResidencyS *float64
 	lastWakeCurrentMA  *float64
+	firstWakePoll      *sleepObservation
 
-	lastTempWarn      string
-	lastSnapshot      model.DeviceSnapshot
+	lastTempWarn string
+	lastSnapshot model.DeviceSnapshot
 }
 
 func (dr *deviceRuntime) sessionGrace() time.Duration {
@@ -382,7 +383,7 @@ func (e *Engine) IngestPushWithWakeTrace(
 		}
 	}
 
-	events = append(events, e.applyOnlineLocked(ctx, dr, now, site, status, detail, func(_ bool) ([]muos.TrackerEntry, bool) {
+	events = append(events, e.applyOnlineLocked(ctx, dr, now, site, status, detail, true, func(_ bool) ([]muos.TrackerEntry, bool) {
 		if tracker != nil {
 			return tracker, true
 		}
@@ -487,7 +488,7 @@ func (e *Engine) PollDevice(ctx context.Context, deviceID string) bool {
 		dr.identityConfirmed = true
 	}
 
-	events = append(events, e.applyOnlineLocked(ctx, dr, now, site, status, detail, func(needTracker bool) ([]muos.TrackerEntry, bool) {
+	events = append(events, e.applyOnlineLocked(ctx, dr, now, site, status, detail, false, func(needTracker bool) ([]muos.TrackerEntry, bool) {
 		if !needTracker {
 			return nil, false
 		}
@@ -511,6 +512,7 @@ func (e *Engine) applyOnlineLocked(
 	site string,
 	status *muos.StatusPayload,
 	detail *muos.DetailPayload,
+	fromPush bool,
 	getTracker func(needTracker bool) ([]muos.TrackerEntry, bool),
 	maxSkewDur time.Duration,
 	freshLimitDur time.Duration,
@@ -638,20 +640,30 @@ func (e *Engine) applyOnlineLocked(
 	// Sync tracker.json on wake, on game switch/stop, every tracker_interval, or whenever pushed.
 	needTracker := wokeUp || sessionChanged || dr.lastTrackerAt.IsZero() || now.Sub(dr.lastTrackerAt) >= dr.cfg.WebDashboard.TrackerInterval.Duration
 	var trackerTotalS int64 = dr.state.LastTrackerTotalS
+	trackerRead := false
 	if entries, ok := getTracker(needTracker); ok {
+		trackerRead = true
 		dr.lastTrackerAt = now
 		total, trEvs := e.ingestTracker(ctx, dr, now, site, entries)
 		trackerTotalS = total
 		events = append(events, trEvs...)
 	}
 
-	// Evaluate sleep drain on offline -> online transition (guarded against reboot and offline play).
 	if wokeUp && dr.state.PreSleepAt > 0 {
-		events = append(events, e.evaluateSleepDrain(ctx, dr, now, site, status, trackerTotalS)...)
-		dr.state.PreSleepAt = 0
-		dr.state.PreSleepBatteryPct = nil
-		dr.state.PreSleepUptimeS = 0
-		dr.state.PreSleepTrackerTotalS = 0
+		o := &sleepObservation{now, site, status, trackerTotalS, trackerRead, sourceClockValid}
+		if !fromPush && dr.expectWakeTrace(o) {
+			// A dashboard poll can beat the push carrying wake.trace.
+			dr.firstWakePoll = o
+		} else {
+			events = append(events, e.finishSleep(ctx, dr, o)...)
+		}
+	} else if first := dr.firstWakePoll; first != nil {
+		if fromPush || now.Sub(first.at) >= dr.cfg.Push.FreshnessLimit.Duration {
+			if fromPush && !first.trackerRead {
+				first.tracker = trackerTotalS
+			}
+			events = append(events, e.finishSleep(ctx, dr, first)...)
+		}
 	}
 
 	dr.state.LastSite = site
@@ -678,6 +690,9 @@ func (e *Engine) handleOffline(ctx context.Context, dr *deviceRuntime, now time.
 	nowUnix := now.Unix()
 
 	if dr.wasOnline {
+		if dr.firstWakePoll != nil {
+			events = append(events, e.finishSleep(ctx, dr, dr.firstWakePoll)...)
+		}
 		dr.wasOnline = false
 		events = append(events, model.Event{
 			TS:         now,
@@ -717,7 +732,8 @@ func (e *Engine) handleOffline(ctx context.Context, dr *deviceRuntime, now time.
 	return events
 }
 
-func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now time.Time, site string, status *muos.StatusPayload, currentTrackerTotalS int64) []model.Event {
+func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, o *sleepObservation) []model.Event {
+	now, site, status := o.at, o.site, o.status
 	var events []model.Event
 	wallS := now.Unix() - dr.state.PreSleepAt
 	if wallS < 0 {
@@ -806,7 +822,7 @@ func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now 
 
 	// Offline play guard (tracker playtime increased during offline window).
 	tol := int64(e.cfg.Analytics.TrackerReconcile.DeltaTolerance.Duration.Seconds())
-	if currentTrackerTotalS-dr.state.PreSleepTrackerTotalS > tol {
+	if o.tracker-dr.state.PreSleepTrackerTotalS > tol {
 		recordExcluded(model.SleepClassOfflineUnknown, "activity detected during offline interval", batBefore, batAfter)
 		return events
 	}
@@ -817,9 +833,25 @@ func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now 
 		return events
 	}
 
-	// Distinguish true suspend-to-RAM (monotonic uptime paused) from Wi-Fi / router drop while awake.
+	// Linux uptime can include suspend. A matching S3 record measures the
+	// interval more precisely than the gap between two pushes.
 	classification := model.SleepClassProbable
-	if status.Uptime != nil && dr.state.PreSleepUptimeS > 0 {
+	sleepS := wallS
+	wake, conflict := e.matchingS3(ctx, dr, o, wallS, batBefore, batAfter)
+	if conflict {
+		recordExcluded(model.SleepClassOfflineUnknown, "inconsistent or ambiguous suspend measurements", batBefore, batAfter)
+		return events
+	}
+	if wake != nil {
+		sleepS = wake.ElapsedS
+		batBefore, batAfter = *wake.CapacityBeforePct, *wake.CapacityAfterPct
+		dur = time.Duration(sleepS) * time.Second
+		if dur < e.cfg.Analytics.SleepDrain.MinDuration.Duration {
+			recordExcluded(model.SleepClassInsufficientData, "measured sleep shorter than minimum sleep duration", batBefore, batAfter)
+			return events
+		}
+		classification = model.SleepClassConfirmed
+	} else if status.Uptime != nil && dr.state.PreSleepUptimeS > 0 {
 		uptimeDelta := *status.Uptime - dr.state.PreSleepUptimeS
 		if wallS >= 600 && uptimeDelta > wallS/2 {
 			recordExcluded(model.SleepClassOfflineUnknown, "device remained awake during offline interval (Wi-Fi drop or router outage)", batBefore, batAfter)
@@ -841,7 +873,7 @@ func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now 
 		DeviceID:         dr.cfg.ID,
 		MeasuredAt:       now.Unix(),
 		Site:             site,
-		SleepDurationS:   wallS,
+		SleepDurationS:   sleepS,
 		BatteryBeforePct: batBefore,
 		BatteryAfterPct:  batAfter,
 		DrainPct:         delta,
@@ -859,7 +891,7 @@ func (e *Engine) evaluateSleepDrain(ctx context.Context, dr *deviceRuntime, now 
 		DeviceName: dr.cfg.Name,
 		Site:       site,
 		Payload: map[string]any{
-			"sleep_duration_s":      wallS,
+			"sleep_duration_s":      sleepS,
 			"battery_before_pct":    batBefore,
 			"battery_after_pct":     batAfter,
 			"sleep_drain_pct":       delta,
