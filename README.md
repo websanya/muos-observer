@@ -5,10 +5,10 @@
 [![CI](https://github.com/websanya/muos-observer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/websanya/muos-observer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/muos-observer)](https://github.com/websanya/muos-observer/releases/latest)
 [![GHCR: muos-observer](https://img.shields.io/badge/GHCR-muos--observer-2496ED)](https://github.com/websanya/muos-observer/pkgs/container/muos-observer)
-[![muOS: 2606.0+](https://img.shields.io/badge/muOS-2606.0%2B-6753AD)](#tested-hardware)
+[![muOS: 2606 | 2612](https://img.shields.io/badge/muOS-2606_%7C_2612-6753AD)](#tested-hardware)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-`muos-observer` tracks playtime, builds shareable 1080x1350 summary cards (Wrapped style), and collects battery telemetry from handhelds on muOS Andromeda 2606 and Supernova 2612. Everything stays in a local SQLite database on your machine, with no cloud accounts. Telemetry collection makes zero microSD writes on the handheld.
+`muos-observer` is a self-hosted Go service that runs on your PC, Raspberry Pi, or NAS and tracks playtime and battery drain from muOS Andromeda 2606 and Supernova 2612 handhelds over Wi-Fi with zero microSD writes on the handheld, and builds 1080x1350 Wrapped-style summary cards. The `.tar.gz` download is about 7 MB and the static binary with embedded SQLite is about 12 MB, and there is no cloud account.
 
 Browse the interactive preview and documentation at [websanya.github.io/muos-observer](https://websanya.github.io/muos-observer/).
 
@@ -20,7 +20,136 @@ Browse the interactive preview and documentation at [websanya.github.io/muos-obs
   </picture>
 </p>
 
-Support on [Boosty](https://boosty.to/websanya) helps me compare battery drain across handhelds.
+## Try the demo (without a handheld)
+
+The `demo` subcommand starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements. It writes nothing to disk and stops with `Ctrl+C`.
+
+```bash
+docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.5.1 demo
+```
+
+Or run the native binary.
+
+```bash
+./muos-observer demo
+```
+
+Open these URLs in your browser:
+
+- `http://localhost:9477/` shows the live handheld dashboard and top games.
+- `http://localhost:9477/wrapped` displays the shareable 1080x1350 summary card with period filters and PNG and SVG downloads.
+- `http://localhost:9477/metrics` exports the Prometheus metrics output.
+
+The first Docker run downloads the image once, and demo data stays in memory until you stop the process.
+
+## Quick setup (Home Wi-Fi / LAN pull)
+
+In LAN pull mode nothing is installed on the handheld. Turn on the built-in Web Dashboard in muOS, then pick a deployment mode below.
+
+### Before you start on the handheld
+
+1. Turn on Web Dashboard in Configuration -> Connectivity -> Web Services -> Web Dashboard. On Supernova 2612 the read-only state works even with Authentication enabled.
+2. Note the handheld Wi-Fi IP. Examples use `192.0.2.50`, so replace it with your handheld IP and reserve that address in your router DHCP if possible.
+3. Keep the handheld awake on the home screen while you run `init` and `doctor`, because Wi-Fi turns off in sleep.
+
+### Option A. Docker on Linux, Raspberry Pi, and NAS
+
+1. Create the directories and generate a minimal config by probing the handheld (or copy [configs/quickstart.yaml](configs/quickstart.yaml) to `./config/config.yaml`).
+   ```bash
+   mkdir -p ./config ./state
+   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/config:/out" \
+     ghcr.io/websanya/muos-observer:1.5.1 init \
+     -url http://192.0.2.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
+   ```
+2. Run live diagnostics with `doctor`, which checks the config, the SQLite path, the listener, handheld reachability, identity match, clock skew, and temperature units.
+   ```bash
+   docker run --rm --user "$(id -u):$(id -g)" \
+     -v "$PWD/config:/etc/muos-observer:ro" \
+     -v "$PWD/state:/var/lib/muos-observer" \
+     ghcr.io/websanya/muos-observer:1.5.1 doctor -config /etc/muos-observer/config.yaml
+   ```
+3. Start the container under your own UID and GID. `--user "$(id -u):$(id -g)"` avoids `chown 65532` friction and also works on rootless Docker and Podman.
+   ```bash
+   docker run -d --name muos-observer \
+     --restart unless-stopped \
+     --user "$(id -u):$(id -g)" \
+     -p 127.0.0.1:9477:9477 \
+     -v "$PWD/config:/etc/muos-observer:ro" \
+     -v "$PWD/state:/var/lib/muos-observer" \
+     ghcr.io/websanya/muos-observer:1.5.1
+   ```
+
+#### Opening the Web UI and security note
+
+- On the same machine, open `http://127.0.0.1:9477/`.
+- From another device on your LAN, replace `-p 127.0.0.1:9477:9477` with `-p SERVER_LAN_IP:9477:9477`, or forward the port with `ssh -L 9477:127.0.0.1:9477 user@server`.
+
+> The Web UI has no login screen. Never expose port 9477 to the internet.
+
+#### Docker production notes
+
+- Mount the whole `./config` directory read-only (`./config:/etc/muos-observer:ro`) so `token_file` and `api_key_file` stay visible inside the container.
+- Keep `state.db` on local storage, not on NFS or SMB.
+- `MUOS_OBSERVER_LISTEN=0.0.0.0:9477` is set inside the container, so you do not edit `listen` in YAML.
+- For reproducible deployments, pin the image digest `@sha256:...` from `IMAGE_DIGEST.txt` attached to each release.
+- Check health with `curl -fsS http://127.0.0.1:9477/healthz` or `docker inspect --format '{{.State.Health.Status}}' muos-observer`.
+- To upgrade, update the image tag (for example beyond `1.5.1`), then pull the new image, remove the container, and re-run it with the same mounts.
+
+### Option B. Docker Desktop on macOS and Windows
+
+Bash (macOS or WSL2; on Windows without WSL2 use PowerShell below)
+
+```bash
+mkdir -p ./config ./state
+
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/config:/out" \
+  ghcr.io/websanya/muos-observer:1.5.1 init \
+  -url http://192.0.2.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
+
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/config:/etc/muos-observer:ro" \
+  -v "$PWD/state:/var/lib/muos-observer" \
+  ghcr.io/websanya/muos-observer:1.5.1 doctor -config /etc/muos-observer/config.yaml
+
+docker run -d --name muos-observer \
+  --restart unless-stopped \
+  --user "$(id -u):$(id -g)" \
+  -p 127.0.0.1:9477:9477 \
+  -v "$PWD/config:/etc/muos-observer:ro" \
+  -v "$PWD/state:/var/lib/muos-observer" \
+  ghcr.io/websanya/muos-observer:1.5.1
+```
+
+PowerShell
+
+```powershell
+New-Item -ItemType Directory -Force config, state
+
+docker run --rm -v "${PWD}/config:/out" ghcr.io/websanya/muos-observer:1.5.1 init -url http://192.0.2.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
+
+docker run --rm -v "${PWD}/config:/etc/muos-observer:ro" -v "${PWD}/state:/var/lib/muos-observer" ghcr.io/websanya/muos-observer:1.5.1 doctor -config /etc/muos-observer/config.yaml
+
+docker run -d --name muos-observer --restart unless-stopped -p 127.0.0.1:9477:9477 -v "${PWD}/config:/etc/muos-observer:ro" -v "${PWD}/state:/var/lib/muos-observer" ghcr.io/websanya/muos-observer:1.5.1
+```
+
+Open `http://localhost:9477/` once the container is up.
+
+### Option C. Static binary (Linux amd64/arm64, macOS arm64 Apple Silicon)
+
+Download the `.tar.gz` archive for your architecture from [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) and extract `muos-observer`. macOS builds ship for Apple Silicon (`arm64`) only, and if Gatekeeper blocks the binary clear the quarantine attribute with `xattr -d com.apple.quarantine ./muos-observer`.
+
+```bash
+mkdir -p ./config ./state
+./muos-observer init -url http://192.0.2.50 -sqlite ./state/state.db -out ./config/config.yaml
+./muos-observer doctor -config ./config/config.yaml
+./muos-observer run -config ./config/config.yaml
+```
+
+Open `http://127.0.0.1:9477/`.
+
+On Linux the systemd unit at [presets/zabbix-alloy-systemd/muos-observer.service](presets/zabbix-alloy-systemd/muos-observer.service) works standalone when the Zabbix and Alloy sinks stay disabled.
+
+Full reference options for multi-site roaming, RetroAchievements, Home Assistant MQTT, Prometheus, Zabbix, and Loki live in [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml).
 
 ## Screenshots
 
@@ -40,167 +169,120 @@ The standalone Prometheus and Grafana dashboard ([dashboards/grafana-prometheus-
   <img src="docs/assets/grafana-dashboard.png" alt="muos-observer Prometheus and Grafana dashboard with clean sleep gaps" width="840">
 </p>
 
-## Try it in 10 seconds
-
-Want to preview the UI without a handheld or config file? The `demo` subcommand starts a temporary in-memory server with sample handheld data, procedural cover art, and RetroAchievements (zero disk writes, stop with `Ctrl+C`):
-
-```bash
-docker run --rm -p 127.0.0.1:9477:9477 ghcr.io/websanya/muos-observer:1.5.1 demo
-```
-
-Open these URLs in your browser:
-
-- `http://localhost:9477/` shows the live handheld dashboard and top games.
-- `http://localhost:9477/wrapped` displays the shareable 1080x1350 summary card with period filters and PNG and SVG downloads. The Boosty link stays on the page, outside the card.
-- `http://localhost:9477/metrics` exports the Prometheus metrics output.
-
 ## Choose your stack
 
-You enable only the outputs you want. One static Go binary compiled with `CGO_ENABLED=0`, about 12 MB in size, handles every mode.
+Enable only the outputs you want. One static Go binary compiled with `CGO_ENABLED=0` handles every mode, the `.tar.gz` download is about 7 MB, and the static binary is about 12 MB.
 
 | Goal | What you run | Preset |
 | :--- | :--- | :--- |
 | Playtime stats, Battery Lab, and Wrapped cards only | One `muos-observer` container on port 9477 | Built-in Web UI at `/` and `/wrapped` |
 | Homelab charts with Prometheus and Grafana | `muos-observer`, Prometheus, and Grafana | [presets/grafana-prometheus-docker/](presets/grafana-prometheus-docker/docker-compose.yml) |
 | Home Assistant smart-home sensors | `muos-observer` with `sinks.mqtt` auto-discovery | `sinks.mqtt` in [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml) |
-| Enterprise monitoring with Zabbix and Loki | `muos-observer`, Zabbix Agent 2, Alloy, and Loki | [presets/zabbix-alloy-systemd/](presets/zabbix-alloy-systemd/muos-observer.service) |
+| Monitoring with Zabbix and Loki | `muos-observer`, Zabbix Agent 2, Alloy, and Loki | [presets/zabbix-alloy-systemd/](presets/zabbix-alloy-systemd/muos-observer.service) |
 | Direct push to Loki in Docker | `muos-observer` with the `loki_http` sink | [presets/zabbix-loki-docker/](presets/zabbix-loki-docker/docker-compose.yml) |
 
 ## How data leaves the handheld
 
-You can pick either transport mode, or run both at once:
+Pick one transport mode or run both at once:
 
-1. In LAN pull mode, `muos-observer` polls muOS Andromeda's built-in Web Dashboard at `/state/status.json`, `/state/detail.json`, and `/state/tracker.json`. You install nothing on the handheld. Multi-site endpoints let `muos-observer` reach the handheld across home, office, or VPN subnets.
-2. In HTTPS push mode, the BusyBox script [scripts/muos-push.sh](scripts/muos-push.sh) runs from `MUOS/init/` on 2606 or `MUOS/hook/startup/` on 2612, keeps temporary files in `/tmp` RAM, and posts gzip payloads of about 1 KB over HTTPS port 443 from any Wi-Fi or mobile hotspot.
+1. In LAN pull mode `muos-observer` polls the built-in Web Dashboard in muOS 2606 and 2612 at `/state/status.json`, `/state/detail.json`, and `/state/tracker.json`. You install nothing on the handheld, and a multi-site endpoint list lets `muos-observer` reach the device across home, office, or VPN subnets.
+2. In HTTPS push mode the BusyBox script [scripts/muos-push.sh](scripts/muos-push.sh) runs from `MUOS/init/` on 2606 or `MUOS/hook/startup/` on 2612, keeps temporary files in `/tmp` RAM, and posts gzip payloads of about 1 KB over HTTPS port 443 from any Wi-Fi or mobile hotspot.
 
-## Quick setup for your own handheld (Home Wi-Fi / LAN pull)
+## Optional travel mode (HTTPS push without SSH)
 
-In LAN pull mode, nothing is installed on your handheld. Turn on **Web Dashboard** in muOS Configuration, then choose your deployment mode below.
+Requirements before you build a `.muxzip` package:
 
-Keep `state.db` on **local storage** (never place SQLite on NFS or SMB). For reproducible Docker deployments, pin the immutable image digest from `IMAGE_DIGEST.txt` attached to each release (`ghcr.io/websanya/muos-observer@sha256:...`).
+1. A public hostname with a TLS certificate on port 443. Nginx or Caddy accepts HTTPS on port 443 and forwards `POST /api/v1/ingest/*` to `muos-observer`.
+2. A generated 64-hex token, for example `(umask 077; openssl rand -hex 32 > ./config/rg40xxh.token)`.
+3. `push.enabled: true` and `sinks.http.ingest.enabled: true` in `config.yaml`, with `-device` matching `devices[].id`, and point `push.token_file` at `./config/rg40xxh.token` on a native host or `/etc/muos-observer/rg40xxh.token` in Docker.
 
-### Option A. Docker on Linux (recommended for servers and Raspberry Pi)
+Then split the ingest listener between a native host and Docker:
 
-Mount the entire config **directory** (`./config:/etc/muos-observer:ro`) instead of a single `config.yaml` file so `token_file`/`api_key_file` secrets stay visible inside the container and atomic editor saves never break the bind mount. The image sets `MUOS_OBSERVER_LISTEN=0.0.0.0:9477` automatically, so you do not need to edit `listen` in YAML.
+- On a native host, set `sinks.http.ingest.listen` to `127.0.0.1:9478` and proxy to `127.0.0.1:9478`.
+- In Docker, set `sinks.http.ingest.listen` to `0.0.0.0:9478`, publish `-p 127.0.0.1:9478:9478`, and proxy to `127.0.0.1:9478`.
 
-1. Generate a minimal config by probing your handheld (or copy [configs/quickstart.yaml](configs/quickstart.yaml) to `./config/config.yaml`):
-   ```bash
-   mkdir -p ./config ./state
-   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/config:/out" \
-     ghcr.io/websanya/muos-observer:1.5.1 init \
-     -url http://192.0.2.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
-   ```
-2. Validate and run live diagnostics (`doctor` verifies config, SQLite, listener, handheld reachability, identity match, clock skew, and temperature units):
-   ```bash
-   docker run --rm --user "$(id -u):$(id -g)" \
-     -v "$PWD/config:/etc/muos-observer:ro" \
-     -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.5.1 doctor -config /etc/muos-observer/config.yaml
-   ```
-3. Start the container using your own host UID/GID (`--user "$(id -u):$(id -g)"` avoids `chown 65532` friction and works on rootless Docker/Podman too):
-   ```bash
-   docker run -d --name muos-observer \
-     --user "$(id -u):$(id -g)" \
-     -p 127.0.0.1:9477:9477 \
-     -v "$PWD/config:/etc/muos-observer:ro" \
-     -v "$PWD/state:/var/lib/muos-observer" \
-     ghcr.io/websanya/muos-observer:1.5.1
-   ```
-   Verify `/healthz` (`curl -fsS http://127.0.0.1:9477/healthz`) or check Docker `HEALTHCHECK` status (`docker inspect --format '{{.State.Health.Status}}' muos-observer`).
+> **Supernova 2612.** Never install a 2606 `init/` archive on Supernova 2612, because the legacy init handler moves the directory and can overwrite other startup files. Always pass `-target supernova`, and enable Web Dashboard plus Configuration -> General Settings -> Advanced -> User Hook Scripts on 2612 (User Init Scripts on 2606).
 
-### Option B. Docker Desktop (macOS / Windows)
+### Supernova 2612, native binary
 
 ```bash
-mkdir -p ./config ./state
-docker run --rm -v "$PWD/config:/out" \
-  ghcr.io/websanya/muos-observer:1.5.1 init \
-  -url http://192.0.2.50 -sqlite /var/lib/muos-observer/state.db -out /out/config.yaml
-
-docker run -d --name muos-observer \
-  -p 127.0.0.1:9477:9477 \
-  -v "$PWD/config:/etc/muos-observer:ro" \
-  -v "$PWD/state:/var/lib/muos-observer" \
-  ghcr.io/websanya/muos-observer:1.5.1
-```
-
-### Option C. Native binary (Linux / macOS, no Docker)
-
-Download the `.tar.gz` archive for your architecture from [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest), extract `muos-observer`, and store SQLite locally in `./state.db` (no root-owned `/var/lib` path needed):
-
-```bash
-muos-observer init -url http://192.0.2.50 -sqlite ./state.db -out ./config.yaml
-muos-observer doctor -config ./config.yaml
-muos-observer run -config ./config.yaml
-```
-
-For full reference options (multi-site roaming, RetroAchievements, Home Assistant MQTT discovery, Prometheus, Zabbix, Loki), see [configs/muos-observer.example.yaml](configs/muos-observer.example.yaml).
-
-## Install on the handheld without SSH (optional travel HTTPS push)
-
-> **Supernova 2612.** Add `-target supernova` after `pack-muxzip` in the examples below. Enable Web Dashboard and User Hook Scripts. The default Andromeda 2606 archive uses `init/` and can overwrite other startup files on Supernova. [Installation guide](docs/HTTPS-PUSH.md)
-
-Prerequisites before building `.muxzip`:
-
-1. Enable `push.enabled: true` and `token_file` (or `token_env`) for your device in `config.yaml`, with the token file inside your mounted config directory.
-2. Enable `sinks.http.ingest.enabled: true` (set `sinks.http.ingest.listen: 127.0.0.1:9478` to isolate `/api/v1/ingest/*` on its own listener so your reverse proxy never touches `/` or `/api/v1/*`).
-3. Configure an HTTPS reverse proxy (Nginx or Caddy) forwarding `POST /api/v1/ingest/*` over port 443.
-
-Generate a personalized `.muxzip` archive on your server with your ingest URL and Bearer token embedded:
-
-```bash
-muos-observer pack-muxzip \
+./muos-observer pack-muxzip \
+  -target supernova \
   -config ./config/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
-  -out muos-observer-rg40xxh.muxzip
+  -out muos-observer-supernova-rg40xxh.muxzip
 ```
 
-With Docker (writes into the current directory):
+### Andromeda 2606, native binary
+
+```bash
+./muos-observer pack-muxzip \
+  -target andromeda \
+  -config ./config/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out muos-observer-andromeda-rg40xxh.muxzip
+```
+
+### Docker
+
+On 2606 replace `-target supernova` with `-target andromeda`.
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/config:/etc/muos-observer:ro" \
   -v "$PWD:/out" \
   ghcr.io/websanya/muos-observer:1.5.1 pack-muxzip \
+  -target supernova \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
-  -out /out/muos-observer-rg40xxh.muxzip
+  -out /out/muos-observer-supernova-rg40xxh.muxzip
 ```
 
-Copy `muos-observer-rg40xxh.muxzip` to `SD1/ARCHIVE/` or `SD2/ARCHIVE/` on your SD card, then open **Applications** and select **Archive Manager** on the handheld to install it.
+Copy the `.muxzip` file to `SD1/ARCHIVE/` or `SD2/ARCHIVE/` on the SD card, open **Applications** on the handheld, select **Archive Manager**, install the archive, delete the `.muxzip` copy from `ARCHIVE/`, and reboot.
 
-> **Security warning:** This `.muxzip` archive contains a per-device Bearer token. While `pack-muxzip` writes the file with mode `0600` on Linux/macOS, FAT32 and exFAT SD cards do not enforce Unix file permissions. **Delete the `.muxzip` copy from `ARCHIVE/` immediately after installation**, keep it out of cloud SD backups, and **never attach it to bug reports**.
+> The `.muxzip` archive contains a per-device Bearer token. `pack-muxzip` writes it with mode `0600` on Linux and macOS, but FAT32 and exFAT SD cards ignore Unix file permissions. **Delete the `.muxzip` copy from `ARCHIVE/` right after installation**, keep it out of cloud SD backups, and **never attach it to bug reports**.
 >
-> **Rotating a leaked token without reinstalling the server:** Write a new 64-hex token (`openssl rand -hex 32`) into your `token_file`, restart `muos-observer`, re-run `pack-muxzip`, install the new `.muxzip` via Archive Manager on the handheld, and delete the archive from `ARCHIVE/`.
+> To rotate a leaked token without reinstalling the server, write a new 64-hex token (`openssl rand -hex 32`) into `token_file`, restart `muos-observer`, run `pack-muxzip` again with the matching `-target`, install the new `.muxzip` through Archive Manager, and delete the archive from `ARCHIVE/`.
 
 See [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) for Nginx and Caddy reverse-proxy configurations and manual SSH setup.
 
 ## What it measures
 
-- Embedded pure-Go SQLite ingests Andromeda's `tracker.json` sessions idempotently. `muos-observer` merges legacy pre-Andromeda folder prefixes such as `FC` into `Nintendo NES - Famicom`, applies custom `system_aliases`, and builds 1080x1350 SVG and PNG Wrapped cards in NeoRetro Midnight, NeoRetro Daylight, or Classic Dark themes for all time, a year, a month, or the last 30 days.
-- Server-side artwork and RetroAchievements sync add game covers, achievement progress, and mastered counts to the Web UI and Wrapped cards without sending images from the handheld. Covers load from local muOS catalogues via `artwork.local_dir` or sync through `integrations.retroachievements` (RetroAchievements Web API v1).
-- `muos-observer` tracks battery drain across OS-native shutdown-to-boot drops (`power.off_delta`), active play, and overnight sleep (`suspend-to-RAM`) in `%/h`. **Battery Lab** (`/api/v1/battery-lab` and the Web UI) classifies every offline interval (`confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, `insufficient_data`), assigns quantization-aware confidence (`low` / `medium` / `high`), computes 7-night medians, and lists excluded intervals with reasons. Since v1.4.0, Battery Lab also parses `/opt/muos/log/wake.trace` when sent by the optional [HTTPS push script](docs/HTTPS-PUSH.md), separating `kernel_s3` from `userspace` wakes by residency time, reporting average current mA and fired IRQs per wake, and exporting the `muos_wake_last_*` Prometheus gauges.
-- Battery Lab uses a matching kernel S3 record to measure sleep on Supernova, even when uptime includes sleep. Existing measurements stay unchanged after an upgrade.
-- Typed temperature validation checks `runtime.temperature` against the millidegrees C contract and physical SoC bounds (`-20 C` to `130 C`), returning `null` plus a diagnostic warning instead of bogus values like `0.045 C` or `45000 C` on unfamiliar boards.
-- Optional **Home Assistant MQTT auto-discovery** (`sinks.mqtt`) publishes battery, charging, temperature, connectivity, last seen, active session duration, and retained overnight sleep drain with two-tier availability (observer LWT plus `expire_after` on live sensors) and `publish_game_title: false` by default.
-- Handhelds without an RTC battery boot with wrong clocks before NTP syncs. `muos-observer` detects skew in both directions against `max_clock_skew` and falls back to monotonic `uptime` so live handhelds don't trigger false stale alerts.
-- When a handheld sleeps, `/metrics` omits volatile gauges and Zabbix discards `null` values. Charts show gaps instead of fake drops to 0% or 0 °C.
-- Game titles, hostnames, IPs, and Wi-Fi SSIDs never enter Prometheus labels, Loki stream labels, or Zabbix discovery keys.
+- Embedded pure-Go SQLite ingests `tracker.json` sessions idempotently, folds legacy folder prefixes such as `FC` into `Nintendo NES - Famicom`, and applies custom `system_aliases`.
+- Wrapped cards render at 1080x1350 in SVG and PNG for all time, a year, a month, or the last 30 days, with cover art and RetroAchievements progress fetched server side.
+- Battery Lab measures drain from shutdown to boot, during active play, and overnight in sleep, classifies every offline interval, and reports 7-night medians with confidence levels.
+- Typed temperature validation checks `runtime.temperature` against the millidegrees C contract and physical SoC bounds and returns a diagnostic warning instead of bogus values.
+- Optional Home Assistant MQTT auto-discovery publishes battery, charging, temperature, connectivity, last seen, and retained overnight sleep drain.
+- Clock skew is caught in both directions and sleep gaps stay clean, so `/metrics` omits volatile gauges and charts show gaps instead of fake drops to 0% or 0 °C.
+
+Game titles, hostnames, IPs, and Wi-Fi SSIDs never enter Prometheus labels, Loki stream labels, or Zabbix discovery keys. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full data flow.
+
+## What it doesn't do
+
+- It is not a cloud service. Everything stays in a local SQLite database on your own machine.
+- It does not sync saves or ROMs. The handheld keeps playing on its own.
+- It has no built-in Web UI authentication, so keep port 9477 off the internet.
 
 ## Tested hardware
 
-On Anbernic RG40XX H with Andromeda 2606, the client works with one or two SD cards. On Supernova 2612 build `d6fe7afd8` with two cards, the client starts from `MUOS/hook/startup/` and sends Web Dashboard data to Observer over HTTPS. See the [installation instructions](docs/HTTPS-PUSH.md) for the package layout on each firmware.
+| Device | Firmware | LAN pull | HTTPS push | SD layout | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Anbernic RG40XX H | Andromeda 2606 | Tested | Tested | 1 or 2 cards | Tested |
+| Anbernic RG40XX H | Supernova 2612 build `d6fe7afd8` | Expected | Tested from `MUOS/hook/startup/` | 2 cards | HTTPS push tested |
+| Other muOS 2606 and 2612 handhelds with Web Dashboard | 2606 or 2612 | Expected | Expected | 1 or 2 cards | Untested |
 
 ## Reporting new muOS versions or devices
 
-If a future muOS release changes `/state/*.json`, collect redacted sample files with the binary from [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) or via Docker and attach them to an issue:
+If a future muOS release changes `/state/*.json`, run the probe command from the [GitHub Releases](https://github.com/websanya/muos-observer/releases/latest) binary and attach the output to an issue.
 
 ```bash
-muos-observer probe -url http://192.0.2.50 -dump-sanitized ./muos-fixtures
+./muos-observer probe -url http://192.0.2.50 -dump-sanitized ./muos-fixtures
 ```
 
-With Docker (writes `./muos-fixtures` owned by your user):
+Run the same probe through Docker, which writes `./muos-fixtures` owned by your user.
 
 ```bash
 mkdir -p ./muos-fixtures
@@ -208,18 +290,18 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/muos-fixtures:/out" \
   ghcr.io/websanya/muos-observer:1.5.1 probe -url http://192.0.2.50 -dump-sanitized /out
 ```
 
-The command uses a strict allowlist: known safe telemetry fields keep their values, known PII fields (serial, MAC, hostname, SSID, BSSID, LAN IPs, ROM names/paths) are replaced with placeholders, and any unknown future string fields are replaced with `<redacted-unknown-string>` while preserving JSON structure and types. Review the output files before posting publicly.
+The command uses a strict allowlist. Known safe telemetry fields keep their values, known PII fields (serial, MAC, hostname, SSID, BSSID, LAN IPs, ROM names and paths) are replaced with placeholders, and unknown future string fields become `<redacted-unknown-string>` while the JSON structure and types stay intact. Review the output files before posting them publicly.
 
 ## Build and test
 
-Run checks and builds with Docker:
+Run checks and builds with Docker.
 
 ```bash
 make docker-test
 make docker-build
 ```
 
-Run checks and builds with local Go 1.26 or newer:
+Run checks and builds with local Go 1.26 or newer.
 
 ```bash
 make vet
@@ -229,11 +311,25 @@ make build
 
 ## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains data flow, state machine rules, and muOS Andromeda schema notes.
-- [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) covers Nginx and Caddy HTTPS push setup and isolated Grafana `wrapped_path` export.
-- [dashboards/README.md](dashboards/README.md) documents the Prometheus Grafana dashboard, Zabbix 7 and 8 template, and Zabbix and Loki Grafana dashboard.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains data flow, state machine rules, and muOS schema notes.
+- [docs/HTTPS-PUSH.md](docs/HTTPS-PUSH.md) covers Nginx and Caddy HTTPS push setup and the isolated Grafana `wrapped_path` export.
+- [dashboards/README.md](dashboards/README.md) documents the Prometheus Grafana dashboard, the Zabbix 7 and 8 template, and the Zabbix and Loki Grafana dashboard.
 - [CHANGELOG.md](CHANGELOG.md) lists release notes.
 - [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) cover contribution, security, and community guidelines.
+
+## Related muOS projects
+
+| Project | What it does |
+| :--- | :--- |
+| [muos-neoretro](https://github.com/websanya/muos-neoretro) | Dark and light themes for all 5 muOS resolutions |
+| [muos-observer](https://github.com/websanya/muos-observer) | Self-hosted playtime, Wrapped cards, and Battery Lab sleep telemetry |
+| [muos-theme-lint](https://github.com/websanya/muos-theme-lint) | Static linter for unpacked muOS themes (no handheld needed) |
+| [muos-device-lab](https://github.com/websanya/muos-device-lab) | Live UI automation, input injection, and screenshot harness over SSH |
+| [muos-sd-doctor](https://github.com/websanya/muos-sd-doctor) | Offline SD card layout and archive diagnostics (design phase) |
+
+## Support
+
+If the project saves you time, [Boosty](https://boosty.to/websanya) helps cover test hardware and electricity.
 
 ## License
 
