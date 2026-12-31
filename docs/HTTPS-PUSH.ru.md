@@ -7,15 +7,16 @@
 ## Как это работает
 
 ```text
-Консоль (/run/muos/storage/init/muos-observer-push.sh)
+Консоль на 2606 (/run/muos/storage/init/muos-observer-push.sh)
+Консоль на 2612 (/run/muos/storage/hook/startup/muos-observer-push.sh)
   |  POST https://muos.example.com/api/v1/ingest/rg40xxh
   |  Authorization: Bearer <64-hex-token>
   |  Content-Encoding: gzip, около 1 КБ за тик
   v
 Обратный прокси (Nginx или Caddy, TLS на порту 443, только POST и лимит частоты)
-  |  proxy_pass на http://127.0.0.1:9477
+  |  proxy_pass на http://127.0.0.1:9478
   v
-muos-observer (127.0.0.1:9477)
+muos-observer (127.0.0.1:9478 прием, 127.0.0.1:9477 UI и API)
   |- Проверяет Bearer-токен устройства через SHA-256 за постоянное время
   |- Ограничивает сжатый и распакованный размер тела запроса
   |- Сверяет серийный номер и MAC устройства через detail.json
@@ -66,14 +67,19 @@ sinks:
       enabled: true
       # Рекомендуется: вынести POST /api/v1/ingest/* на отдельный loopback-порт,
       # чтобы обратный прокси физически не имел доступа к / и /api/v1/*.
+      # 127.0.0.1:9478 подходит для запуска прямо на хосте. В Docker укажите
+      # 0.0.0.0:9478 и опубликуйте порт флагом -p 127.0.0.1:9478:9478, чтобы
+      # обратный прокси на хосте достал 9478, а публичные интерфейсы остались закрыты.
       listen: 127.0.0.1:9478
 ```
 
 Проверьте конфигурацию:
 
 ```bash
-muos-observer validate -config /etc/muos-observer/config.yaml
+./muos-observer validate -config /etc/muos-observer/config.yaml
 ```
+
+Бинарники из распакованного релиза не лежат в `PATH`, поэтому запускайте `./muos-observer` из каталога распаковки. Если бинарник лежит в `PATH`, та же команда сработает и без `./`.
 
 ## Шаг 3. Откройте только `POST /api/v1/ingest/*` за HTTPS
 
@@ -93,7 +99,7 @@ location ~ ^/api/v1/ingest/[a-zA-Z0-9_-]+$ {
     limit_req zone=muos_ingest burst=10 nodelay;
     client_max_body_size 1m;
 
-    proxy_pass http://127.0.0.1:9477;
+    proxy_pass http://127.0.0.1:9478;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
@@ -115,13 +121,15 @@ muos.example.com {
         request_body {
             max_size 1MB
         }
-        reverse_proxy 127.0.0.1:9477
+        reverse_proxy 127.0.0.1:9478
     }
     handle {
         respond 403
     }
 }
 ```
+
+Оба прокси выше указывают на отдельный слушатель приема из Шага 2. Если прием не вынесен на отдельный порт, укажите в прокси `127.0.0.1:9477`. Если Nginx или Caddy тоже запущен в Docker в той же пользовательской сети, проксируйте на `muos-observer:9478` вместо `127.0.0.1:9478`.
 
 ## Шаг 4. Установите скрипт пуша на muOS
 
@@ -134,27 +142,43 @@ muos.example.com {
 
 ### Вариант A. Установка через `.muxzip` без SSH
 
-Это рекомендуемый способ установки. Соберите персональный архив на сервере:
+Это рекомендуемый способ установки.
+
+> **Риск перезаписи на Supernova 2612.** Не устанавливайте архив `init/` на 2612. Штатный обработчик переносит все содержимое старого каталога и может заменить посторонние файлы автозапуска. Перед переустановкой сохраните приватную копию `muos-observer.env`, поскольку архив заменяет одноименный файл.
+
+Соберите архив для Supernova 2612.
 
 ```bash
-muos-observer pack-muxzip \
+./muos-observer pack-muxzip \
+  -target supernova \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
-  -out muos-observer-rg40xxh.muxzip
+  -out muos-observer-supernova-rg40xxh.muxzip
 ```
 
-Для Supernova 2612 добавьте к этой команде `-target supernova`. Архив будет содержать `hook/startup/`. Без этого параметра используется `init/` для 2606. Не устанавливайте архив `init/` на 2612. Штатный обработчик переносит все содержимое старого каталога и может заменить посторонние файлы. Перед переустановкой сохраните приватную копию `muos-observer.env`, поскольку архив заменяет одноименный файл.
+Соберите архив для Andromeda 2606.
+
+```bash
+./muos-observer pack-muxzip \
+  -target andromeda \
+  -config /etc/muos-observer/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out muos-observer-andromeda-rg40xxh.muxzip
+```
+
+Архив 2612 содержит `hook/startup/`. Архив Andromeda использует обычный `init/`.
 
 На Supernova файл настроек находится в `MUOS/hook/startup/muos-observer.env`, на Andromeda в `MUOS/init/muos-observer.env`. После установки перенесите свои настройки из копии. Если токен менялся, сохраните новый. Если на 2612 уже установлен старый архив, проверьте содержимое `hook/startup/` и восстановите отсутствующие скрипты из резервной копии.
 
 При переходе с 2606 сохраните прежний `muos-observer.env` в приватном месте, затем удалите из `/run/muos/storage/init/` только `muos-observer-push.sh` и `muos-observer.env`. Иначе установка другого старого архива позже может перенести их поверх версии в `hook/startup/`. Проверьте конфигурацию нового архива перед установкой.
 
-Скопируйте `muos-observer-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти, затем откройте **Applications**, запустите **Archive Manager** на консоли, установите архив и перезагрузите устройство.
+Скопируйте `muos-observer-supernova-rg40xxh.muxzip` или `muos-observer-andromeda-rg40xxh.muxzip` в каталог `/ARCHIVE` на карте памяти, затем откройте **Applications**, запустите **Archive Manager** на консоли, установите архив и перезагрузите устройство.
 
-> **Предупреждение о безопасности:** Архив `.muxzip` содержит персональный Bearer-токен устройства. Файловые системы FAT32 и exFAT на SD-картах не поддерживают права `0600`. **Удалите копию `.muxzip` из `ARCHIVE/` сразу после установки**, не сохраняйте ее в облачные резервные копии SD-карты и **никогда не прикладывайте к багрепортам**.
+> **Предупреждение о безопасности.** Архив `.muxzip` содержит персональный Bearer-токен устройства. Файловые системы FAT32 и exFAT на SD-картах не поддерживают права `0600`. **Удалите копию `.muxzip` из `ARCHIVE/` сразу после установки**, не сохраняйте ее в облачные резервные копии SD-карты и **никогда не прикладывайте к багрепортам**.
 >
-> **Замена токена при утечке без переустановки сервера:** Запишите новый 64-символьный hex-токен (`openssl rand -hex 32`) в `token_file`, перезапустите `muos-observer`, соберите новый `.muxzip` командой `pack-muxzip`, установите его через Archive Manager и удалите файл из `ARCHIVE/`.
+> **Замена токена при утечке без переустановки сервера.** Запишите новый 64-символьный hex-токен (`openssl rand -hex 32`) в `token_file`, перезапустите `muos-observer`, соберите новый `.muxzip` командой `pack-muxzip` с нужным `-target`, установите его через Archive Manager и удалите файл из `ARCHIVE/`.
 
 На конфигурациях muOS Andromeda с двумя картами SD приложение Archive Manager распаковывает `init/` в каталог `/run/muos/storage/init/` на SD2, а `muos-observer-push.sh` сначала ищет `muos-observer.env` в каталоге самого скрипта, затем в `/run/muos/storage/init/` и `/mnt/mmc/MUOS/init/`.
 

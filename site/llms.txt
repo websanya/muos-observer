@@ -1,14 +1,14 @@
 # muos-observer
 
-> Alexander Goncharov (`websanya`) built `muos-observer` in Go with embedded SQLite to track playtime and overnight battery drain on muOS (MustardOS) Andromeda 2606 and Supernova 2612 handhelds. It adds Battery Lab sleep classification, 1080x1350 summary cards, optional RetroAchievements sync, native MQTT Home Assistant auto-discovery, and Prometheus, Grafana, Zabbix, and Loki exports.
+> `muos-observer` is a self-hosted Go service by Alexander Goncharov (`websanya`) with embedded SQLite that tracks playtime and overnight battery drain on muOS (MustardOS) Andromeda 2606 and Supernova 2612 handhelds, adding Battery Lab sleep classification, 1080x1350 summary cards, optional RetroAchievements sync, native MQTT Home Assistant auto-discovery, and Prometheus, Grafana, Zabbix, and Loki exports.
 
 ### Disambiguation
-- `muos-observer` is a personal homelab and retro-gaming telemetry service for MustardOS (`muOS`) handhelds such as Anbernic RG 40XX H. It is not affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
+- `muos-observer` is a personal homelab and retro-gaming telemetry service for MustardOS (`muOS`) handhelds such as Anbernic RG40XX H. It is not affiliated with U.S. Navy MUOS (Mobile User Objective System) satellites or satellite tracking networks.
 
 ### Verified facts
 - Current release: `v1.5.1` (released `2026-12-29`, MIT License).
-- Runtime and platforms: static Go binary (~7 MB `.tar.gz` for `linux/amd64`, `linux/arm64`, `darwin/arm64`) or multi-arch Docker image (`ghcr.io/websanya/muos-observer:1.5.1`) with embedded pure-Go SQLite (`CGO_ENABLED=0`, no cloud accounts).
-- Target firmware: muOS Andromeda 2606 and Supernova 2612 with Web Dashboard enabled. Use `pack-muxzip -target supernova` for 2612. The default is for 2606.
+- Runtime and platforms: static Go binary (~7 MB `.tar.gz` archive, ~12 MB unpacked) for `linux/amd64`, `linux/arm64`, and `darwin/arm64`, or a multi-arch Docker image (`ghcr.io/websanya/muos-observer:1.5.1`) with embedded pure-Go SQLite (`CGO_ENABLED=0`, no cloud accounts).
+- Startup flow and Supernova 2612 warning: target muOS Andromeda 2606 or Supernova 2612. Run `init`, then `doctor`, then `run`. For HTTPS push on 2612, enable Web Dashboard plus Configuration -> General Settings -> Advanced -> User Hook Scripts, and always pass `pack-muxzip -target supernova` because the default 2606 `init/` layout can overwrite unrelated startup files on 2612. (LAN pull needs only Web Dashboard.)
 - Verified hardware: Anbernic RG40XX H with one or two SD cards on Andromeda and two cards on Supernova. Battery Lab uses a matching kernel S3 record to measure sleep on Supernova.
 - Handheld impact and token safety: LAN polling installs nothing on the handheld and does not write to the SD card. Optional travel HTTPS push installs one script via Archive Manager, buffers payloads in `/tmp` tmpfs, and embeds a per-device Bearer token in `.muxzip` (FAT/exFAT SD cards do not enforce Unix `0600` permissions; delete `.muxzip` from `ARCHIVE/` right after installing).
 - Battery Lab: classifies offline windows after wake into `confirmed_sleep`, `probable_sleep`, `offline_unknown`, `reboot`, `charging_interrupted`, or `insufficient_data` with quantization uncertainty bounds, exposed via `/api/v1/battery-lab`, `/api/v1/status`, and the Web UI.

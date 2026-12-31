@@ -192,6 +192,7 @@ body {
   background-image: radial-gradient(var(--dot) 1px, transparent 1px);
   background-size: 16px 16px;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img,
@@ -1578,6 +1579,14 @@ details[id],
 }
 
 /* 8. Comparison Table */
+.table-scroll-hint {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
 .table-frame {
   background: var(--panel);
   border: 2px solid var(--border);
@@ -1797,7 +1806,7 @@ details[id],
 }
 
 .footer-links a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .footer-bottom {
@@ -1832,13 +1841,33 @@ details[id],
     flex-wrap: wrap;
   }
 
+  section[id],
+  aside[id],
+  details[id],
+  .panel-card[id] {
+    scroll-margin-top: 124px;
+  }
+
   .main-nav {
     order: 3;
     width: 100%;
     overflow-x: auto;
+    scrollbar-width: none;
     padding-top: 6px;
     border-top: 1px solid var(--border-soft);
     gap: 14px;
+  }
+
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .main-nav a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .table-scroll-hint {
+    display: block;
   }
 
   .highlights-grid,
@@ -1860,6 +1889,16 @@ details[id],
     padding-top: 24px;
   }
 
+  .hero-title {
+    margin-bottom: 12px;
+  }
+
+  .hero-lead {
+    font-size: 15px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+
   .header-inner {
     gap: 8px;
     flex-wrap: wrap;
@@ -1878,13 +1917,31 @@ details[id],
     font-size: 14px;
   }
 
+  .main-nav {
+    gap: 9px;
+    padding-bottom: 2px;
+  }
+
+  .main-nav a {
+    font-size: 12.5px;
+    padding: 4px 0;
+  }
+
   .header-controls {
     gap: 5px;
   }
 
   .seg-label,
   .gh-label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+    margin: -1px;
+    padding: 0;
+    border: 0;
   }
 
   .seg-btn {
@@ -1896,16 +1953,38 @@ details[id],
     padding: 5px 7px;
   }
 
+  .site-header .seg-btn {
+    min-height: 32px;
+    padding: 5px 8px;
+  }
+
+  .site-header .btn-icon {
+    min-height: 32px;
+    padding: 5px 8px;
+  }
+
+  .fact-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+
+  .fact-chip {
+    font-size: 11px;
+    padding: 5px 8px;
+    line-height: 1.3;
+  }
+
+  .cta-row {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
   .eng-grid,
   .stack-tabs,
   .kv-grid,
-  .footer-author {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.footer-links {
+  .footer-links {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1928,19 +2007,29 @@ details[id],
   .compare-table td:first-child {
     position: sticky;
     left: 0;
+    min-width: 112px;
+    max-width: 138px;
     background: var(--panel);
     border-right: 1px solid var(--border-soft);
+    box-shadow: 1px 0 0 var(--border-soft);
+    z-index: 1;
   }
 
   .compare-table thead th:first-child {
     background: var(--panel-2);
   }
+
+  .compare-table tbody tr:last-child th:first-child,
+  .compare-table tbody tr:last-child td:first-child {
+    background: var(--panel);
+  }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 360px) {
   .compare-table th:first-child,
   .compare-table td:first-child {
-    position: static;
+    min-width: 96px;
+    max-width: 112px;
   }
 }
 

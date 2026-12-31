@@ -33,12 +33,12 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="muos-observer для muOS Andromeda, итоговая карточка 1080x1350, RetroAchievements и ночной разряд батареи">
+  <meta property="og:image:alt" content="muos-observer для muOS Andromeda 2606 и Supernova 2612, итоговая карточка 1080x1350, RetroAchievements и ночной разряд батареи">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="muos-observer | История игр и расход батареи на muOS">
   <meta name="twitter:description" content="Следите за временем в играх и расходом батареи во сне на muOS Andromeda и Supernova. Храните данные в SQLite и передавайте их в Home Assistant.">
   <meta name="twitter:image" content="https://websanya.github.io/muos-observer/og-image-ru.png">
-  <meta name="twitter:image:alt" content="muos-observer для muOS Andromeda, итоговая карточка 1080x1350, RetroAchievements и ночной разряд батареи">
+  <meta name="twitter:image:alt" content="muos-observer для muOS Andromeda 2606 и Supernova 2612, итоговая карточка 1080x1350, RetroAchievements и ночной разряд батареи">
 
   <link rel="icon" href="../favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png">
@@ -138,7 +138,7 @@
       "programmingLanguage": "Go",
       "downloadUrl": "https://github.com/websanya/muos-observer/releases/tag/v1.5.1",
       "installUrl": "https://websanya.github.io/muos-observer/ru/#start",
-      "softwareRequirements": "Компьютер, Raspberry Pi или NAS на Linux или macOS (статический бинарник Go или Docker) и консоль на muOS Andromeda 2606 и Supernova 2612 с включенным Web Dashboard",
+      "softwareRequirements": "Компьютер, Raspberry Pi или NAS на Linux или macOS (статический бинарник Go или Docker) и консоль на muOS Andromeda 2606 или Supernova 2612 с включенным Web Dashboard",
       "softwareHelp": {
         "@type": "WebPage",
         "url": "https://github.com/websanya/muos-observer/blob/main/docs/ARCHITECTURE.ru.md"
@@ -206,7 +206,7 @@
           "name": "Какие консоли и версии muOS работают?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "На Anbernic RG40XX H с Andromeda 2606 клиент работает с одной и двумя картами SD. На Supernova 2612 с двумя картами он запускается из hook/startup/."
+            "text": "Проверено на Anbernic RG40XX H с Andromeda 2606 (1 или 2 карты SD) и Supernova 2612 (2 карты SD, HTTPS-пуш из hook/startup/). Другие консоли на muOS 2606 и 2612 с включенным Web Dashboard должны работать, но на железе пока не проверялись."
           }
         },
         {
@@ -246,7 +246,7 @@
           "name": "Нужен ли SSH на консоли для настройки пуша в поездках?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Нет. Соберите архив на сервере через pack-muxzip. На Supernova 2612 добавьте -target supernova. Установите архив через Archive Manager и сразу удалите его с карты, поскольку в нем есть токен."
+            "text": "Нет. Соберите архив на сервере через pack-muxzip и на 2612 передайте -target supernova, потому что архивы init/ по умолчанию могут перезаписать чужие файлы автозапуска на Supernova. Включите Web Dashboard и Configuration -> General Settings -> Advanced -> User Hook Scripts на 2612 (User Init Scripts на 2606), установите архив через Archive Manager и сразу удалите его с карты, поскольку в нем есть токен."
           }
         },
         {
@@ -356,8 +356,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <p class="kicker-pill">Для портативок на muOS Andromeda 2606 и Supernova 2612</p>
-          <h1 class="hero-title">Сколько вы играли и как за ночь разрядилась консоль</h1>
-          <p class="hero-lead">История игр хранится в локальном SQLite на вашем компьютере, Raspberry Pi или NAS. Если консоль ночью пропала из сети, Battery Lab отличит подтвержденный сон от неизвестного перерыва. Можно собирать итоговые карточки 1080x1350, подтягивать RetroAchievements и отправлять датчики прямо в Home Assistant.</p>
+          <h1 class="hero-title">История игр и ночной разряд батареи на muOS</h1>
+          <p class="hero-lead">Сервис для вашего компьютера, Raspberry Pi или NAS. История игр хранится в локальном SQLite, а дома на консоль на muOS ничего ставить не нужно. Battery Lab отличает подтвержденный сон от неизвестных перерывов. Сервис также подтягивает RetroAchievements, собирает карточки 1080x1350 и передает показания в Home Assistant.</p>
 
           <ul class="fact-chips" aria-label="Главные особенности">
             <li class="fact-chip chip-jade">Battery Lab для ночного сна</li>
@@ -394,7 +394,7 @@
 
           <div class="hw-body">
             <div class="wrapped-stage" id="wrapped-svg-stage">
-              <img src="../assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Пример итоговой карточки 1080x1350 из muos-observer для Anbernic RG 40XX H с прогрессом RetroAchievements и расходом во сне" fetchpriority="high" decoding="async">
+              <img src="../assets/wrapped-preview-rg40xxh.webp" width="540" height="675" alt="Пример итоговой карточки 1080x1350 из muos-observer для Anbernic RG40XX H с прогрессом RetroAchievements и расходом во сне" fetchpriority="high" decoding="async">
             </div>
 
             <p class="wrapped-summary-line" id="wrapped-summary-line" aria-live="polite">Anbernic RG 40XX H, ALL TIME. 38.6h в 6 играх, лидер Metroid Fusion, расход во сне 0.41%/h.</p>
@@ -609,7 +609,7 @@
                 <h3 class="card-title">Создайте конфиг и запустите muos-observer</h3>
               </div>
               <div class="mode-tabs" role="tablist" aria-label="Способ запуска">
-                <button type="button" class="mode-tab" role="tab" id="tab-run-docker" aria-selected="true" aria-controls="run-panel-docker" data-run-tab="docker">Docker (рекомендую)</button>
+                <button type="button" class="mode-tab" role="tab" id="tab-run-docker" aria-selected="true" aria-controls="run-panel-docker" data-run-tab="docker">Docker (рекомендуется)</button>
                 <button type="button" class="mode-tab" role="tab" id="tab-run-native" aria-selected="false" aria-controls="run-panel-native" tabindex="-1" data-run-tab="native">Бинарник (Linux / macOS)</button>
                 <button type="button" class="mode-tab" role="tab" id="tab-run-demo" aria-selected="false" aria-controls="run-panel-demo" tabindex="-1" data-run-tab="demo">Демо (без консоли)</button>
               </div>
@@ -618,6 +618,7 @@
               <div class="start-panel-copy">
                 <p class="card-summary">Создает каталоги ./config и ./state, генерирует config.yaml по опросу консоли, проверяет все командой doctor и запускает контейнер на http://127.0.0.1:9477/.</p>
                 <ul class="bullet-list">
+                  <li>Включите на консоли Configuration -&gt; Connectivity -&gt; Web Services -&gt; Web Dashboard, держите ее активной во время init и doctor и замените 192.0.2.50 на ее Wi-Fi IP.</li>
                   <li>Сначала выполните init, чтобы ./config/config.yaml появился до старта контейнера.</li>
                   <li>Монтируйте каталог ./config целиком в режиме только чтения, чтобы контейнер видел файлы токенов и ключей.</li>
                   <li>Храните ./state на локальном диске (не на NFS или SMB). Встроенный HEALTHCHECK контейнера сам вызывает muos-observer healthcheck.</li>
@@ -636,11 +637,12 @@
                 </div>
                 <pre class="terminal-code" tabindex="0"><code>mkdir -p ./config ./state
 
+# Replace 192.0.2.50 with your handheld Wi-Fi IP
 # 1. Generate config.yaml from your handheld (Web Dashboard ON)
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/out&quot; \
   ghcr.io/websanya/muos-observer:1.5.1 init \
-  -url http://192.168.1.50 \
+  -url http://192.0.2.50 \
   -sqlite /var/lib/muos-observer/state.db \
   -out /out/config.yaml
 
@@ -655,17 +657,19 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
 docker run -d --name muos-observer \
   --user &quot;$(id -u):$(id -g)&quot; \
   -p 127.0.0.1:9477:9477 \
+  --restart unless-stopped \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/state:/var/lib/muos-observer&quot; \
   ghcr.io/websanya/muos-observer:1.5.1</code></pre>
-                <p class="terminal-note">После старта откройте http://127.0.0.1:9477/ (Web UI), /wrapped (карточки) и /api/v1/battery-lab (разбор сна). Как шаблон можно взять configs/quickstart.yaml.</p>
+                <p class="terminal-note">На том же компьютере откройте http://127.0.0.1:9477/ (Web UI, /wrapped карточки, /api/v1/battery-lab разбор сна). Для Raspberry Pi или NAS без монитора опубликуйте -p SERVER_LAN_IP:9477:9477 или пробросьте ssh -L 9477:127.0.0.1:9477 user@server. У Web UI нет экрана входа, поэтому порт 9477 никогда не выставляйте в интернет.</p>
               </div>
             </div>
             <div class="start-panel-grid" id="run-panel-native" role="tabpanel" aria-labelledby="tab-run-native" data-run-panel="native" hidden>
               <div class="start-panel-copy">
                 <p class="card-summary">Скачайте архив около 7 МБ под Linux (amd64/arm64) или macOS (arm64) из GitHub Releases. Во всех командах используется один путь ./config/config.yaml.</p>
                 <ul class="bullet-list">
-                  <li>Не требует установленного Go, CGO и отдельной базы данных.</li>
+                  <li>Включите на консоли Configuration -&gt; Connectivity -&gt; Web Services -&gt; Web Dashboard, держите ее активной и замените 192.0.2.50 на ее Wi-Fi IP.</li>
+                  <li>./muos-observer работает напрямую после распаковки (macOS-сборка только arm64 Apple Silicon). Не требует установленного Go, CGO и отдельной базы данных.</li>
                   <li>Команда init сама считывает серийник и MAC из Web Dashboard и пишет готовый конфиг.</li>
                   <li>Команда doctor проверяет запись в SQLite, порт, расхождение часов и единицы температуры SoC.</li>
                 </ul>
@@ -683,17 +687,18 @@ docker run -d --name muos-observer \
                 </div>
                 <pre class="terminal-code" tabindex="0"><code>mkdir -p ./config ./state
 
+# Replace 192.0.2.50 with your handheld Wi-Fi IP
 # 1. Probe handheld and write ./config/config.yaml
-muos-observer init \
-  -url http://192.168.1.50 \
+./muos-observer init \
+  -url http://192.0.2.50 \
   -sqlite ./state/state.db \
   -out ./config/config.yaml
 
 # 2. Check handheld, database, clock, and temperature units
-muos-observer doctor -config ./config/config.yaml
+./muos-observer doctor -config ./config/config.yaml
 
 # 3. Start the server (UI opens on http://127.0.0.1:9477/)
-muos-observer run -config ./config/config.yaml</code></pre>
+./muos-observer run -config ./config/config.yaml</code></pre>
                 <p class="terminal-note">По умолчанию слушает 127.0.0.1:9477. Если до этого запускали демо, остановите его, чтобы освободить порт 9477.</p>
               </div>
             </div>
@@ -756,7 +761,7 @@ muos-observer run -config ./config/config.yaml</code></pre>
                     </button>
                 </div>
                 <pre class="terminal-code" tabindex="0"><code># Verify healthcheck endpoint once muos-observer is running
-muos-observer healthcheck -url http://127.0.0.1:9477/healthz
+./muos-observer healthcheck -url http://127.0.0.1:9477/healthz
 
 # Or re-run full live diagnostics via Docker
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
@@ -771,9 +776,10 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
               <div class="start-panel-copy">
                 <p class="card-summary">В поездках без VPN консоль сама шлет сжатые пакеты около 1 КБ по HTTPS (порт 443) через ваш Nginx или Caddy. Архив ставится один раз через Archive Manager.</p>
                 <ul class="bullet-list">
-                  <li>Включите push.enabled и sinks.http.ingest.enabled в config.yaml и задайте отдельный sinks.http.ingest.listen (например 127.0.0.1:9478), чтобы прокси не открывал наружу / и /api/v1/*.</li>
-                  <li>Скопируйте .muxzip в SD1/ARCHIVE/ или SD2/ARCHIVE/, установите через Archive Manager и сразу удалите архив с карты.</li>
-                  <li>Включите Web Dashboard. На 2612 включите User Hook Scripts, на 2606 выберите User Init Scripts. Перезагрузите консоль.</li>
+                  <li>Заранее подготовьте публичный HTTPS-прокси на порту 443, сгенерированный Bearer-токен, включите push.enabled и sinks.http.ingest.enabled, проверьте совпадение -device с devices[].id и укажите в push.token_file путь ./config/rg40xxh.token для нативного запуска или /etc/muos-observer/rg40xxh.token в Docker.</li>
+                  <li>На Supernova 2612 всегда передавайте -target supernova, потому что архив init/ от 2606 использует старый init-обработчик, который переносит каталог и может перезаписать чужие файлы автозапуска на Supernova 2612.</li>
+                  <li>Включите Web Dashboard плюс Configuration -&gt; General Settings -&gt; Advanced -&gt; User Hook Scripts на 2612 (User Init Scripts на 2606).</li>
+                  <li>Скопируйте .muxzip в SD1/ARCHIVE/ или SD2/ARCHIVE/, установите через Archive Manager, сразу удалите архив с карты и затем перезагрузите консоль.</li>
                 </ul>
                 <div class="security-callout">
                   <svg class="icon-16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
@@ -794,24 +800,36 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
                       <span class="copy-label">Копировать</span>
                     </button>
                 </div>
-                <pre class="terminal-code" tabindex="0"><code># Native binary
-muos-observer pack-muxzip \
+                <pre class="terminal-code" tabindex="0"><code># Run ONLY the block for your firmware (do not paste all three at once).
+mkdir -p ./out
+
+# Supernova 2612 (writes MUOS/hook/startup/)
+./muos-observer pack-muxzip \
+  -target supernova \
   -config ./config/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
-  -out ./out/muos-observer-rg40xxh.muxzip
+  -out ./out/muos-observer-supernova-rg40xxh.muxzip
 
-# Or via Docker
-mkdir -p ./out
+# Andromeda 2606 (writes MUOS/init/)
+./muos-observer pack-muxzip \
+  -target andromeda \
+  -config ./config/config.yaml \
+  -device rg40xxh \
+  -base-url https://muos.example.com \
+  -out ./out/muos-observer-andromeda-rg40xxh.muxzip
+
+# Docker example (Supernova 2612; change -target to andromeda on 2606)
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/config:/etc/muos-observer:ro&quot; \
   -v &quot;$PWD/out:/out&quot; \
   ghcr.io/websanya/muos-observer:1.5.1 pack-muxzip \
+  -target supernova \
   -config /etc/muos-observer/config.yaml \
   -device rg40xxh \
   -base-url https://muos.example.com \
-  -out /out/muos-observer-rg40xxh.muxzip</code></pre>
-                <p class="terminal-note">Для Supernova 2612 добавьте -target supernova после pack-muxzip. Без этого флага архив предназначен для Andromeda 2606. Укажите адрес своего сервера и никому не передавайте архив.</p>
+  -out /out/muos-observer-supernova-rg40xxh.muxzip</code></pre>
+                <p class="terminal-note">Замените https://muos.example.com на адрес своего сервера. Внутри .muxzip лежит ваш Bearer-токен, поэтому удалите копию из ARCHIVE/ до перезагрузки.</p>
               </div>
             </div>
           </div>
@@ -876,6 +894,7 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
                     <pre class="terminal-code" tabindex="0"><code>sinks:
   mqtt:
     enabled: true
+    # 127.0.0.1 is for native host runs; in Docker use your broker LAN IP or Compose service name
     broker: tcp://127.0.0.1:1883
     client_id: muos-observer
     discovery_prefix: homeassistant
@@ -1026,9 +1045,11 @@ sinks:
     ingest:
       enabled: true
       # Separate listener for reverse proxy (isolates /api/v1/ingest/* from / and /api/v1/*)
+      # For Docker split ingest set listen to 0.0.0.0:9478 and publish -p 127.0.0.1:9478:9478
       listen: 127.0.0.1:9478
   loki_http:
     enabled: true
+    # For Docker replace 127.0.0.1 with the Loki LAN IP or Compose service name
     url: http://127.0.0.1:3100/loki/api/v1/push</code></pre>
                   </div>
               </div>
@@ -1047,6 +1068,7 @@ sinks:
           <p class="section-subhead">Хранение истории, диагностика батареи и интеграции в трех способах учета игр на muOS (на декабрь 2026 года).</p>
         </div>
 
+        <p class="table-scroll-hint">Проведите по таблице вбок, чтобы увидеть все колонки.</p>
         <div class="table-frame" role="region" aria-label="Таблица сравнения" tabindex="0">
           <table class="compare-table">
             <thead>
@@ -1061,7 +1083,7 @@ sinks:
                   <span class="mono-pill">Облако</span>
                 </th>
                 <th scope="col">
-                  <span class="th-name">muOS Activity Tracker</span>
+                  <span class="th-name">Только штатный трекер muOS</span>
                   <span class="mono-pill">В прошивке</span>
                 </th>
               </tr>
@@ -1072,9 +1094,9 @@ sinks:
               <tr><th scope="row">RetroAchievements</th><td class="col-observer">Опциональная синхронизация Web API v1 (открыто, пройдено, 100%)</td><td>Не интегрировано</td><td>Не отслеживается</td></tr>
               <tr><th scope="row">Разряд батареи во сне и в игре</th><td class="col-observer">Классы сна и границы в Battery Lab, расход в игре (%/ч)</td><td>Не отслеживается</td><td>Не отслеживается</td></tr>
               <tr><th scope="row">Телеметрия железа (SoC, RAM, Wi-Fi)</th><td class="col-observer">Текущие метрики и история в SQLite</td><td>Не отслеживается</td><td>Только текущий экран Web Dashboard</td></tr>
-              <tr><th scope="row">Запись на microSD консоли</th><td class="col-observer">Нет при домашнем опросе; HTTPS-пуш буферизует в /tmp</td><td>Зависит от клиента синхронизации</td><td>Пишет файлы сессий на карту SD</td></tr>
+              <tr><th scope="row">Запись на microSD консоли</th><td class="col-observer">Опрос по LAN не пишет на SD; HTTPS-пуш буферизует в /tmp</td><td>Зависит от клиента синхронизации</td><td>Пишет файлы сессий на карту SD</td></tr>
               <tr><th scope="row">История сессий и несколько консолей</th><td class="col-observer">Без лимита в SQLite по всем консолям</td><td>Хранение в облаке, общий профиль</td><td>Ограниченная история на игру, отдельно на каждом устройстве</td></tr>
-              <tr><th scope="row">Интеграции и прошивки</th><td class="col-observer">Home Assistant (MQTT), Prometheus, Grafana, Zabbix, Loki (muOS 2606.0+)</td><td>Только веб (muOS, OnionOS, Knulli, ROCKNIX, Android)</td><td>Сырой локальный JSON (штатный muOS)</td></tr>
+              <tr><th scope="row">Интеграции и прошивки</th><td class="col-observer">Home Assistant (MQTT), Prometheus, Grafana, Zabbix, Loki (muOS 2606 и 2612)</td><td>Только веб (muOS, OnionOS, Knulli, ROCKNIX, Android)</td><td>Сырой локальный JSON (штатный muOS)</td></tr>
             </tbody>
           </table>
         </div>
@@ -1088,8 +1110,8 @@ sinks:
           <div class="panel-card hardware-card">
             <span class="mono-pill pill-jade">Andromeda 2606 · Supernova 2612</span>
             <h2 class="card-title">Проверенное железо и границы проекта</h2>
-            <p class="card-summary">На Anbernic RG40XX H с Andromeda 2606 клиент работает с одной и двумя картами SD. На Supernova 2612 с двумя картами он запускается из hook/startup/.</p>
-            <p class="card-summary">Для сбора данных включите Web Dashboard. Другие модели пока не проверены.</p>
+            <p class="card-summary">Проверено на Anbernic RG40XX H с Andromeda 2606 (1 или 2 карты SD) и Supernova 2612 (2 карты SD, HTTPS-пуш через hook/startup/).</p>
+            <p class="card-summary">Для сбора данных включите Web Dashboard. Другие консоли на muOS 2606 и 2612 должны работать, но на железе пока не проверялись.</p>
 
             <div class="non-goals-box">
               <h3>Чего muos-observer не делает</h3>
@@ -1107,15 +1129,16 @@ sinks:
                       <span class="copy-label">Копировать</span>
                     </button>
               </div>
-              <pre class="terminal-code" tabindex="0"><code># Native binary
-muos-observer probe -url http://192.168.1.50 -dump-sanitized ./muos-fixtures
+              <pre class="terminal-code" tabindex="0"><code># Replace 192.0.2.50 with your handheld Wi-Fi IP
+# Native binary
+./muos-observer probe -url http://192.0.2.50 -dump-sanitized ./muos-fixtures
 
 # Or via Docker
 mkdir -p ./muos-fixtures
 docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
   -v &quot;$PWD/muos-fixtures:/out&quot; \
   ghcr.io/websanya/muos-observer:1.5.1 probe \
-  -url http://192.168.1.50 -dump-sanitized /out</code></pre>
+  -url http://192.0.2.50 -dump-sanitized /out</code></pre>
               <p class="terminal-note">Строгий allowlist вырезает неизвестные поля, серийники, MAC, SSID, IP и названия ROM. Перед публикацией в issue все равно бегло просмотрите получившиеся файлы.</p>
             </div>
           </div>
@@ -1124,12 +1147,12 @@ docker run --rm --user &quot;$(id -u):$(id -g)&quot; \
             <h2 class="section-title faq-heading">Частые вопросы</h2>
             <div class="faq-list" id="faq-list">
             <details class="faq-item" open><summary><span>Чем muos-observer отличается от RetroShelf и встроенного muOS Activity Tracker?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">RetroShelf работает через облачный сервер с аккаунтом и не собирает телеметрию железа, а встроенный muOS Activity Tracker держит ограниченную историю по играм в JSON на карте microSD. muos-observer хранит неограниченную историю по всем консолям в локальном SQLite, добавляет диагностику сна Battery Lab, синхронизацию RetroAchievements, итоговые карточки 1080x1350 и выгрузку в Home Assistant (MQTT), Prometheus, Grafana, Zabbix и Loki.</p></details>
-            <details class="faq-item"><summary><span>Какие консоли и версии muOS работают?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">На Anbernic RG40XX H с Andromeda 2606 клиент работает с одной и двумя картами SD. На Supernova 2612 с двумя картами он запускается из hook/startup/.</p></details>
+            <details class="faq-item"><summary><span>Какие консоли и версии muOS работают?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Проверено на Anbernic RG40XX H с Andromeda 2606 (1 или 2 карты SD) и Supernova 2612 (2 карты SD, HTTPS-пуш из hook/startup/). Другие консоли на muOS 2606 и 2612 с включенным Web Dashboard должны работать, но на железе пока не проверялись.</p></details>
             <details class="faq-item"><summary><span>Как Battery Lab отличает настоящий сон от пропавшего Wi-Fi или перезагрузки?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Пока консоль не отвечает, muos-observer не отдает текущие метрики батареи, поэтому график не падает в 0%, и не называет перерыв сном заранее. После возвращения в сеть Battery Lab сверяет монотонный uptime, часы, зарядку и игровые сессии без сети, а затем присваивает класс confirmed_sleep, probable_sleep, offline_unknown, reboot, charging_interrupted или insufficient_data с границами погрешности.</p></details>
             <details class="faq-item"><summary><span>Можно ли подключить Home Assistant без Prometheus и Grafana?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Да. Включите sinks.mqtt в config.yaml и укажите адрес вашего MQTT-брокера. При включенном MQTT Discovery Home Assistant сам создаст датчики батареи, ночного разряда, температуры и присутствия без дополнительных экспортеров.</p></details>
             <details class="faq-item"><summary><span>Как работает синхронизация с RetroAchievements?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Укажите свой ник и ключ Web API в разделе integrations.retroachievements файла config.yaml. Сервер сам сопоставит сыгранные игры, сохранит открытые, пройденные и закрытые на 100% наборы в SQLite и покажет их в Web UI и на итоговых карточках без нагрузки на консоль.</p></details>
             <details class="faq-item"><summary><span>Изнашивает ли трекер карту памяти microSD?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">В режиме опроса по домашней сети на консоль ничего не ставится и на карту ничего не пишется. В режиме HTTPS-пуша один небольшой скрипт ставится разово через Archive Manager, читает /run/muos/state из RAM и держит временные буферы только в /tmp (tmpfs).</p></details>
-            <details class="faq-item"><summary><span>Нужен ли SSH на консоли для настройки пуша в поездках?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Соберите архив на сервере через pack-muxzip. На Supernova 2612 добавьте -target supernova. Установите архив через Archive Manager и сразу удалите его с карты, поскольку в нем есть токен.</p></details>
+            <details class="faq-item"><summary><span>Нужен ли SSH на консоли для настройки пуша в поездках?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Нет. Соберите архив на сервере через pack-muxzip и на 2612 передайте -target supernova, потому что архивы init/ по умолчанию могут перезаписать чужие файлы автозапуска на Supernova. Включите Web Dashboard и Configuration -&gt; General Settings -&gt; Advanced -&gt; User Hook Scripts на 2612 (User Init Scripts на 2606), установите архив через Archive Manager и сразу удалите его с карты, поскольку в нем есть токен.</p></details>
             <details class="faq-item"><summary><span>Какие права и тома нужны Docker-контейнеру?</span><span class="faq-toggle-icon" aria-hidden="true"></span></summary><p class="faq-answer">Заранее создайте каталоги ./config и ./state, передайте --user &quot;$(id -u):$(id -g)&quot;, смонтируйте ./state на локальный диск (не на NFS или SMB), а ./config подключите в режиме только чтения в /etc/muos-observer:ro. Для воспроизводимых обновлений фиксируйте образ по @sha256 из IMAGE_DIGEST.txt.</p></details>
             </div>
           </div>
